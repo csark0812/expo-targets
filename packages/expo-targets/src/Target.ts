@@ -212,12 +212,25 @@ function shouldRefreshAfterSetData(
   return widgetProduct ? options?.refresh !== false : options?.refresh === true;
 }
 
+/** expo-ui layouts render through expo-widgets on iOS, and on Android when opted in. */
+function rendersThroughExpoWidgets(config: TargetConfig): boolean {
+  if (Platform.OS === 'ios') {
+    return true;
+  }
+  return (
+    Platform.OS === 'android' &&
+    (config.android as { widgetType?: string } | undefined)?.widgetType ===
+      'expo-ui'
+  );
+}
+
 function mirrorExpoUiSnapshot(
   targetName: string,
+  config: TargetConfig,
   data: Record<string, any>
 ): void {
   const widget = expoUiWidgets.get(targetName);
-  if (widget && Platform.OS === 'ios') {
+  if (widget && rendersThroughExpoWidgets(config)) {
     widget.updateSnapshot(data);
   }
 }
@@ -252,7 +265,7 @@ function createBaseTarget(opts: {
     config,
     setData(data: Record<string, any>, options?: SetDataOptions) {
       storage.setData(data);
-      mirrorExpoUiSnapshot(targetName, data);
+      mirrorExpoUiSnapshot(targetName, config, data);
       if (shouldRefreshAfterSetData(widgetProduct, options)) {
         reloadWidgetSurface(targetName, storage);
       }
