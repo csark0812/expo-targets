@@ -16,11 +16,33 @@ import {
 } from './ensureHostAppGroups';
 import { ensureHostLiveActivities } from './ensureHostLiveActivities';
 import { withIOSTarget } from './ios/config-plugins/withIOSTarget';
-import { resolveLiveActivityConfig } from './ios/utils/resolveIosKinds';
+import type { LiveActivityConfig } from './config';
+import {
+  type IosKindSource,
+  resolveLiveActivityConfig,
+  resolveLiveActivityConfigs,
+} from './ios/utils/resolveIosKinds';
 import { evaluateTargetConfigModule } from './loadTargetConfigModule';
 import { Logger } from './logger';
 import { resolveNativeUnlink } from './resolveExcludedPackages';
 import { discoverTargetConfigFiles } from './targetConfigFile';
+
+/**
+ * Normalize Live Activity props for `withIOSTarget`. `ios.*` is spread into the
+ * props, so injecting a singular `liveActivity` next to an authored
+ * `ios.liveActivities` array would make the planner see both forms and reject
+ * the target. Pass one canonical `liveActivities` list instead.
+ */
+function liveActivityProps(evaluatedConfig: { ios?: IosKindSource }): {
+  liveActivity: undefined;
+  liveActivities: LiveActivityConfig[] | undefined;
+} {
+  const liveActivities = resolveLiveActivityConfigs(evaluatedConfig);
+  return {
+    liveActivity: undefined,
+    liveActivities: liveActivities.length > 0 ? liveActivities : undefined,
+  };
+}
 
 interface EvaluatedTarget {
   config: any;
@@ -315,7 +337,7 @@ const withTargetIos: ConfigPlugin<{
     appGroup: evaluatedConfig.appGroup,
     entry: evaluatedConfig.entry,
     ui: evaluatedConfig.ui,
-    liveActivity: resolveLiveActivityConfig(evaluatedConfig),
+    ...liveActivityProps(evaluatedConfig),
     excludedPackages,
     linkerTokens,
     runtimeVersion: runtimeVersion || undefined,

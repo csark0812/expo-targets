@@ -10,6 +10,7 @@ import { loadPbx } from '../../../test-utils/loadPbx';
 import { makeTempDir, removeTempDir } from '../../../test-utils/tempDir';
 import { Logger } from '../../logger';
 import type { IOSTargetProps } from '../plan/types';
+import withExpoTargets from '../../index';
 import { withXcodeChanges } from './withXcodeChanges';
 
 /**
@@ -317,3 +318,112 @@ function embeddedProductNames(project: any): string[] {
   }
   return names;
 }
+
+const LIVE_WIDGETS_CONFIG = {
+  type: 'widget',
+  name: 'LiveWidgets',
+  platforms: ['ios'],
+  ios: {
+    kinds: [{ name: 'HomeWidget' }],
+    liveActivities: [
+      {
+        attributesName: 'DeliveryAttributes',
+        static: { orderId: 'string' },
+        contentState: { eta: 'string' },
+      },
+      {
+        attributesName: 'WorkoutAttributes',
+        static: { name: 'string' },
+        contentState: { heartRate: 'int' },
+      },
+    ],
+  },
+};
+
+/** A project with a native widget target folder and the Podfile prebuild expects. */
+function scaffoldLiveWidgetsProject(): {
+  projectRoot: string;
+  pbxprojPath: string;
+} {
+  const scaffold = scaffoldProject();
+  const directory = path.join(scaffold.projectRoot, 'targets', 'live-widgets');
+  fs.mkdirSync(path.join(directory, 'ios'), { recursive: true });
+  fs.writeFileSync(
+    path.join(directory, 'target.config.json'),
+    JSON.stringify(LIVE_WIDGETS_CONFIG)
+  );
+  fs.writeFileSync(
+    path.join(directory, 'ios', 'HomeWidget.swift'),
+    '// HomeWidget\n'
+  );
+  fs.copyFileSync(
+    path.join(__dirname, '../../../__fixtures__/podfile/plain.Podfile'),
+    path.join(scaffold.projectRoot, 'ios', 'Podfile')
+  );
+  return scaffold;
+}
+
+/** Compose the whole plugin, then run its iOS mods in prebuild order. */
+async function runExpoTargetsIosMods(
+  projectRoot: string,
+  project: any
+): Promise<void> {
+  const config: any = withExpoTargets(
+    {
+      name: PROJECT_NAME,
+      slug: 'app',
+      version: '1.2.3',
+      ios: { bundleIdentifier: 'com.example.app', buildNumber: '7' },
+      _internal: { projectRoot },
+    } as any,
+    {}
+  );
+  const modRequest = (modName: string) => ({
+    projectRoot,
+    platformProjectRoot: path.join(projectRoot, 'ios'),
+    modName,
+    platform: 'ios',
+    projectName: PROJECT_NAME,
+  });
+
+  await config.mods.ios.dangerous({
+    ...config,
+    modResults: {},
+    modRequest: modRequest('dangerous'),
+  });
+  await config.mods.ios.xcodeproj({
+    ...config,
+    modResults: project,
+    modRequest: modRequest('xcodeproj'),
+  });
+}
+
+function generatedHostSwift(projectRoot: string): string[] {
+  return fs
+    .readdirSync(
+      path.join(projectRoot, 'ios', PROJECT_NAME, 'ExpoTargetsGenerated')
+    )
+    .filter((file) => file.endsWith('.swift'))
+    .sort();
+}
+
+describe('withExpoTargets integration multiple Live Activities', () => {
+  test('integration: a native widget with two ios.liveActivities entries prebuilds', async () => {
+    const { projectRoot, pbxprojPath } = scaffoldLiveWidgetsProject();
+    const project = loadPbx(pbxprojPath);
+
+    await runExpoTargetsIosMods(projectRoot, project);
+
+    expect(generatedHostSwift(projectRoot)).toEqual([
+      'DeliveryAttributes.swift',
+      'DeliveryAttributesBridge.swift',
+      'WorkoutAttributes.swift',
+      'WorkoutAttributesBridge.swift',
+    ]);
+    const widget = findNativeTargetByProductName(project, 'LiveWidgetsTarget');
+    expect(buildPhaseFileNames(project, widget?.target, 'Sources')).toEqual([
+      'HomeWidget.swift',
+      'LiveWidgetsBundle.swift',
+    ]);
+  });
+});

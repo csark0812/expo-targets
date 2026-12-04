@@ -34,6 +34,15 @@ export interface DoctorReport {
 
 function collectFailures(ctx: ReturnType<typeof loadProject>): CheckResult[] {
   const results: CheckResult[] = [];
+  if (ctx.configError) {
+    results.push({
+      ok: false,
+      level: 'error',
+      title: 'App config',
+      message: `Could not read the Expo app config: ${ctx.configError}`,
+      fix: 'Run `npx expo config` to see the same error from Expo CLI.',
+    });
+  }
   const plugin = checkPlugin(ctx);
   if (plugin) {
     results.push(plugin);
