@@ -2,7 +2,7 @@
 
 **Source of truth for** first-run setup (React Native share extension).
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-08-10 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 Build a React Native **share extension** with expo-targets.
 
@@ -10,9 +10,9 @@ Build a React Native **share extension** with expo-targets.
 
 ## Prerequisites
 
-- macOS with Xcode 14+
-- **Tested on Expo SDK 57** (development builds; not Expo Go)
-- iOS Simulator or device running iOS 14+
+- macOS with a current Xcode (EAS builds for SDK 58 use Xcode 27.1)
+- **Tested on Expo SDK 58** (development builds; not Expo Go)
+- iOS Simulator or device running iOS 16.4+ (the Expo SDK 58 floor for the host app)
 
 > **Device testing**
 >

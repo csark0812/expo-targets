@@ -616,8 +616,8 @@ export function ensureMainTargetUsesFrameworks(
  * Update the Podfile platform line to match the highest deployment target.
  * This ensures consistency between the main app platform and extension targets.
  *
- * Fixes deployment target mismatch where Podfile defaults to 15.1 but extension
- * targets require a higher version (e.g., 17.0), causing linker errors.
+ * Fixes deployment target mismatch where Podfile defaults to 16.4 (Expo SDK 58) but extension
+ * targets require a higher version (e.g., 18.0), causing linker errors.
  */
 export function updatePodfilePlatform(
   podfileContent: string,
