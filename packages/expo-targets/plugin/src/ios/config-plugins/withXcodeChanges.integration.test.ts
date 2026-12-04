@@ -8,9 +8,9 @@ import {
 } from '../../../test-utils/assertPbx';
 import { loadPbx } from '../../../test-utils/loadPbx';
 import { makeTempDir, removeTempDir } from '../../../test-utils/tempDir';
+import withExpoTargets from '../../index';
 import { Logger } from '../../logger';
 import type { IOSTargetProps } from '../plan/types';
-import withExpoTargets from '../../index';
 import { withXcodeChanges } from './withXcodeChanges';
 
 /**

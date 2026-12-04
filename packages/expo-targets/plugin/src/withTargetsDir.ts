@@ -10,13 +10,13 @@ import {
   writeTargetsTypesFile,
 } from './codegen/typedTargets';
 import { widgetKindNamesForCodegen } from './codegen/widgetKindNames';
+import type { LiveActivityConfig } from './config';
 import {
   ensureHostAppGroups,
   warnMissingMetroWrapper,
 } from './ensureHostAppGroups';
 import { ensureHostLiveActivities } from './ensureHostLiveActivities';
 import { withIOSTarget } from './ios/config-plugins/withIOSTarget';
-import type { LiveActivityConfig } from './config';
 import {
   type IosKindSource,
   resolveLiveActivityConfig,
