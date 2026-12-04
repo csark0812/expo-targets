@@ -2,9 +2,7 @@
   "type": "app-intent",
   "name": "AppIntent",
   "displayName": "ET AppIntent Target",
-  "platforms": [
-    "ios"
-  ],
+  "platforms": ["ios"],
   "appGroup": "group.com.expotargets.example.app-intent",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.app-intent.app-intent",
