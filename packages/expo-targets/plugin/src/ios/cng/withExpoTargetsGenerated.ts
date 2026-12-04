@@ -104,7 +104,7 @@ export function pushControlPlans(
   for (const control of resolveControlConfigs(target)) {
     plans.push({
       fileName: `${controlIntentName(control)}.swift`,
-      contents: generateControlIntentSwift(control),
+      contents: generateControlIntentSwift(control, target.appGroup),
       targetNames: ['MAIN', widgetProductName(target)],
     });
     plans.push({

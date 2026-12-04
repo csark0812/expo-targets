@@ -274,3 +274,23 @@ describe('resolveControlConfigs', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('resolveControlConfigs kinds', () => {
+  const controlRow = {
+    name: 'FocusControl',
+    title: 'Focus',
+    systemImageName: 'moon',
+  };
+
+  test('accepts button and toggle kinds, rejects others', () => {
+    const toggle = { ...controlRow, kind: 'toggle' as const };
+    expect(resolveControlConfigs({ ios: { controls: [toggle] } })).toEqual([
+      toggle,
+    ]);
+    expect(() =>
+      resolveControlConfigs({
+        ios: { controls: [{ ...controlRow, kind: 'slider' as never }] },
+      })
+    ).toThrow(/"button" or "toggle"/);
+  });
+});
