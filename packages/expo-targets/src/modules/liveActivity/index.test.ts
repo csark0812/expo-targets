@@ -15,6 +15,19 @@ const trickWidget: TargetConfig = {
 };
 
 const nativeStart = mock(async () => 'act-99');
+const nativeStartWithOptions = mock(async () => 'act-opts');
+const nativeUpdate = mock(async () => true);
+const nativeUpdateWithOptions = mock(async () => true);
+const nativeEnd = mock(async () => {});
+const nativeEndWithOptions = mock(async () => {});
+const nativeObserve = mock(async () => true);
+const listeners: Record<string, (event: unknown) => void> = {};
+const nativeAddListener = mock(
+  (name: string, listener: (event: unknown) => void) => {
+    listeners[name] = listener;
+    return { remove: mock() };
+  }
+);
 const nativeEndAll = mock(async () => {});
 const nativeEndAllForAttributes = mock(async () => {});
 
@@ -25,8 +38,14 @@ mock.module('react-native', () => ({
 mock.module('expo-modules-core', () => ({
   requireNativeModule: () => ({
     start: nativeStart,
-    update: mock(async () => true),
-    end: mock(async () => {}),
+    startWithOptions: nativeStartWithOptions,
+    update: nativeUpdate,
+    updateWithOptions: nativeUpdateWithOptions,
+    end: nativeEnd,
+    endWithOptions: nativeEndWithOptions,
+    getPushToken: mock(async () => 'abcd'),
+    observe: nativeObserve,
+    addListener: nativeAddListener,
     endAll: nativeEndAll,
     endAllForAttributes: nativeEndAllForAttributes,
     areActivitiesEnabled: mock(async () => true),
@@ -45,6 +64,7 @@ mock.module('../../liveActivityLayout', () => ({
 
 const {
   buildLiveActivityHandle,
+  encodeOptions,
   createLiveActivity,
   endAllLiveActivities,
   LiveActivity,
@@ -122,5 +142,101 @@ describe('liveActivity module endAll', () => {
     expect(() => buildLiveActivityHandle('MissingAttributes')).toThrow(
       /createTarget\('Folder'\)\.liveActivity/
     );
+  });
+});
+
+describe('liveActivity start options', () => {
+  test('start without extras keeps the plain native call', async () => {
+    nativeStart.mockClear();
+    nativeStartWithOptions.mockClear();
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    await handle.start({
+      attributes: {},
+      contentState: { status: 'x' },
+      replaceExisting: false,
+    });
+    expect(nativeStart).toHaveBeenCalled();
+    expect(nativeStartWithOptions).not.toHaveBeenCalled();
+  });
+
+  test('start with staleDate routes to startWithOptions in ms', async () => {
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    const id = await handle.start({
+      attributes: {},
+      contentState: { status: 'x' },
+      replaceExisting: false,
+      staleDate: new Date(5000),
+      relevanceScore: 50,
+    });
+    expect(id).toBe('act-opts');
+    const call = nativeStartWithOptions.mock.calls.at(
+      -1
+    ) as unknown as string[];
+    expect(JSON.parse(call[3]!)).toEqual({
+      staleDate: 5000,
+      relevanceScore: 50,
+    });
+  });
+});
+
+describe('liveActivity update and end options', () => {
+  test('update with alert routes to updateWithOptions', async () => {
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    await handle.update(
+      'a1',
+      { status: 'y' },
+      { alert: { title: 'Hi', body: 'There' } }
+    );
+    const call = nativeUpdateWithOptions.mock.calls.at(
+      -1
+    ) as unknown as string[];
+    expect(call[0]).toBe('a1');
+    expect(JSON.parse(call[2]!)).toEqual({
+      alert: { title: 'Hi', body: 'There' },
+    });
+  });
+
+  test('end with final state and dismissal date', async () => {
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    await handle.end('a1', {
+      contentState: { status: 'done' },
+      dismissalPolicy: 9000,
+    });
+    const call = nativeEndWithOptions.mock.calls.at(-1) as unknown as string[];
+    expect(JSON.parse(call[1]!)).toEqual({
+      contentStateJson: JSON.stringify({ status: 'done' }),
+      dismissalPolicy: 9000,
+    });
+    nativeEnd.mockClear();
+    await handle.end('a2');
+    expect(nativeEnd).toHaveBeenCalledWith('a2');
+  });
+});
+
+describe('liveActivity push tokens', () => {
+  test('encodeOptions returns null when nothing is set', () => {
+    expect(encodeOptions({})).toBeNull();
+    expect(encodeOptions({ dismissalPolicy: 'default' })).toBe(
+      '{"dismissalPolicy":"default"}'
+    );
+  });
+
+  test('push token listener observes and filters by attributesName', async () => {
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    expect(await handle.getPushToken('a1')).toBe('abcd');
+    const seen: string[] = [];
+    handle.addPushTokenListener((event) => seen.push(event.token));
+    expect(nativeObserve).toHaveBeenCalledWith('TrickActivityAttributes');
+    listeners.onPushToken?.({
+      activityId: 'a1',
+      attributesName: 'TrickActivityAttributes',
+      token: 't1',
+    });
+    listeners.onPushToken?.({
+      activityId: 'b1',
+      attributesName: 'OtherAttributes',
+      token: 't2',
+    });
+    expect(seen).toEqual(['t1']);
   });
 });
