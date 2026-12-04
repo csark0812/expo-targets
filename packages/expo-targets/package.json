@@ -52,7 +52,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "bun run build:main && bun run build:plugin && bun run build:metro && bun run build:cli",
+    "build": "bun run build:plugin && bun run build:main && bun run build:metro && bun run build:cli",
     "build:main": "tsc",
     "build:plugin": "tsc --project plugin/tsconfig.build.json && bun run copy:templates",
     "build:metro": "tsc --project metro/tsconfig.build.json",

@@ -22,6 +22,7 @@ import { evaluateTargetConfigModule } from './loadTargetConfigModule';
 import { Logger } from './logger';
 import { resolveNativeUnlink } from './resolveExcludedPackages';
 import { discoverTargetConfigFiles } from './targetConfigFile';
+import { DEFAULT_TARGETS_ROOT } from './targetsRoot';
 
 interface EvaluatedTarget {
   config: any;
@@ -496,7 +497,7 @@ export const withTargetsDir: ConfigPlugin<{
   targetsRoot?: string;
   debug?: boolean;
 }> = (config, options) => {
-  const targetsRoot = options?.targetsRoot || './targets';
+  const targetsRoot = options?.targetsRoot || DEFAULT_TARGETS_ROOT;
   const logger = new Logger(options?.debug ?? false);
   const projectRoot = config._internal?.projectRoot;
 

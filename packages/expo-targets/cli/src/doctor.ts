@@ -1,6 +1,7 @@
 import process from 'node:process';
 
 import { checkAppGroups } from './checks/appGroups';
+import { checkBundleIds } from './checks/bundleIds';
 import { warnLegacyConfigName } from './checks/configFilename';
 import { warnDualWidgets } from './checks/dualWidgets';
 import {
@@ -43,6 +44,7 @@ function collectFailures(ctx: ReturnType<typeof loadProject>): CheckResult[] {
     results.push(metro);
   }
   results.push(...checkAppGroups(ctx));
+  results.push(...checkBundleIds(ctx));
   results.push(...checkEntries(ctx));
   results.push(...checkNameSync(ctx));
   results.push(...checkLiveActivityKind(ctx));
