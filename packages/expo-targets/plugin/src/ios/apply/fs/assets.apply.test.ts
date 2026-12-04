@@ -218,3 +218,57 @@ describe('applyAssetPlan leftover imageset', () => {
     expect(readContents(imageset).images[0].filename).toBe('logo.png');
   });
 });
+
+const SYMBOL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
+<g id="Notes"/><g id="Guides"/>
+<g id="Symbols"><g id="Regular-M"><path d="M0 0h10v10z"/></g></g>
+</svg>`;
+
+describe('applyAssetPlan SF Symbol templates', () => {
+  test('writes a symbolset for an SF Symbols template SVG', () => {
+    const root = makeRoot();
+    const sourcePath = path.join(root, 'targets/widget/assets/star.svg');
+    const buildAssetsPath = path.join(root, 'catalog');
+    writeFile(sourcePath, SYMBOL_SVG);
+
+    applyAssetPlan(
+      planFor({
+        buildAssetsPath,
+        imagesets: [logoPlan(buildAssetsPath, sourcePath)],
+      })
+    );
+
+    const symbolset = path.join(buildAssetsPath, 'Logo.symbolset');
+    expect(fs.existsSync(path.join(buildAssetsPath, 'Logo.imageset'))).toBe(
+      false
+    );
+    expect(fs.existsSync(path.join(symbolset, 'star.svg'))).toBe(true);
+    expect(readContents(symbolset).symbols).toEqual([
+      { filename: 'star.svg', idiom: 'universal' },
+    ]);
+  });
+
+  test('keeps a plain SVG as a template imageset and drops a stale symbolset', () => {
+    const root = makeRoot();
+    const sourcePath = path.join(root, 'targets/widget/assets/logo.svg');
+    const buildAssetsPath = path.join(root, 'catalog');
+    writeFile(sourcePath, SVG);
+    fs.mkdirSync(path.join(buildAssetsPath, 'Logo.symbolset'), {
+      recursive: true,
+    });
+
+    applyAssetPlan(
+      planFor({
+        buildAssetsPath,
+        imagesets: [logoPlan(buildAssetsPath, sourcePath)],
+      })
+    );
+
+    expect(fs.existsSync(path.join(buildAssetsPath, 'Logo.symbolset'))).toBe(
+      false
+    );
+    expect(fs.existsSync(path.join(buildAssetsPath, 'Logo.imageset'))).toBe(
+      true
+    );
+  });
+});

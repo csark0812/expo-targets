@@ -317,7 +317,8 @@ Paths are relative to the target directory (`targets/<name>/`).
 On iOS, prebuild copies each file into a generated `.imageset` in ExpoTargetsGenerated.
 If `logo@2x.png` and `logo@3x.png` are in the same folder as `logo.png`, those scales are included.
 SVG and PDF files use template rendering so SwiftUI can tint them.
-A user imageset of the same name in `targets/<name>/ios/Assets.xcassets` is not replaced.
+An SVG exported from the SF Symbols app as a custom symbol template (File > Export Template) becomes a `.symbolset` instead, so it scales with text and supports symbol weights and rendering modes. Draw it with `Image("Logo")` or `Label("Title", image: "Logo")`.
+A user imageset or symbolset of the same name in `targets/<name>/ios/Assets.xcassets` is not replaced.
 
 On Android, prebuild copies each file into `targets/<name>/android/res/drawable*`.
 The resource name is `{sanitizedTarget}_{sanitizedKey}`.
