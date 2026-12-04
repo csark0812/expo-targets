@@ -140,7 +140,8 @@ function toResolvedProvider(
       packageName: input.packageName,
       targetSegment: sanitizeWidgetResourceName(input.targetName),
       providerName: provider.name,
-      widgetType: android.widgetType || 'glance',
+      widgetType:
+        android.widgetType === 'remoteviews' ? 'remoteviews' : 'glance',
       className: provider.className,
     }),
     xmlName: `widgetprovider_${resourceName}`,

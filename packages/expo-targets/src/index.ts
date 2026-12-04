@@ -62,9 +62,19 @@ export type { FileProviderDomainOpts } from './modules/fileProvider/index';
 // File Provider domain
 export { FileProviderDomain } from './modules/fileProvider/index';
 export type {
+  LiveActivityAlert,
+  LiveActivityContentOptions,
   LiveActivityContentState,
+  LiveActivityDate,
+  LiveActivityEndOptions,
   LiveActivityHandle,
+  LiveActivityPushTokenEvent,
+  LiveActivityPushToStartTokenEvent,
+  LiveActivityStartExtras,
   LiveActivityStartOptions,
+  LiveActivityState,
+  LiveActivityStateEvent,
+  LiveActivityUpdateOptions,
 } from './modules/liveActivity/index';
 // Live Activity — target handles preferred; global helpers for OS / id-based ops
 export {
@@ -73,6 +83,7 @@ export {
   createLiveActivity,
   endAllLiveActivities,
   endLiveActivity,
+  getLiveActivityPushToken,
   LiveActivity,
   startLiveActivity,
   updateLiveActivity,

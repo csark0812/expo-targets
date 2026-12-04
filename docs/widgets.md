@@ -21,7 +21,7 @@ expo-targets can depend on `expo-widgets` **as a private library** for the layou
 | Mode | Config | iOS | Android |
 | --- | --- | --- | --- |
 | **native** | no `entry` | SwiftUI deepen under `targets/<name>/ios/` | Glance / RemoteViews deepen under `targets/<name>/android/` (chrome + Bump) |
-| **expo-ui** | `entry` + `createTarget(name, Layout)` with `'widget'` directive | expo-widgets layout sandbox (`WidgetsEntryView`) | Same `setData` props → Glance deepen with chrome + Bump (no JS sandbox in App Widget process) |
+| **expo-ui** | `entry` + `createTarget(name, Layout)` with `'widget'` directive | expo-widgets layout sandbox (`WidgetsEntryView`) | Default: same `setData` props → Glance deepen with chrome + Bump. With `android.widgetType: "expo-ui"`: the layout renders through expo-widgets' Android widget runtime ([below](#android-expo-ui-widgets)) |
 
 `type: 'widget' | 'watch-widget'` + `entry` **infers** `expo-ui` (full React Native Views are illegal in WidgetKit).
 
@@ -93,6 +93,60 @@ const id = await orderLive.start({
 await orderLive.update(id, { status: 'ready', progress: 1 });
 await LiveActivity.endAll();
 ```
+
+### Push updates, alerts and dismissal
+
+Set `"pushType": "token"` on the `liveActivity` config so ActivityKit issues an APNs update token for each activity. Then send the tokens to your server:
+
+```ts
+// Register before start so the first token is not missed. Tokens can rotate.
+const tokenSub = orderLive.addPushTokenListener(({ activityId, token }) => {
+  api.saveLiveActivityToken(activityId, token); // hex string
+});
+// iOS 17.2+: token your server uses to start an activity remotely.
+const startSub = orderLive.addPushToStartTokenListener(({ token }) => {
+  api.savePushToStartToken(token);
+});
+// active | stale | ended | dismissed | pending
+const stateSub = orderLive.addStateListener(({ activityId, state }) => {
+  if (state === 'dismissed') api.forgetLiveActivity(activityId);
+});
+
+const id = await orderLive.start({
+  attributes: { orderId: '12' },
+  contentState: { status: 'preparing', progress: 0.1 },
+  staleDate: Date.now() + 15 * 60_000, // Date or ms since epoch
+  relevanceScore: 50,
+  // channelId: 'abc', // iOS 18+ broadcast push, overrides pushType
+});
+await orderLive.getPushToken(id); // current token or null
+
+await orderLive.update(
+  id,
+  { status: 'ready', progress: 1 },
+  { alert: { title: 'Order ready', body: 'Pick up at counter 2' } }
+);
+
+await orderLive.end(id, {
+  contentState: { status: 'picked up', progress: 1 },
+  dismissalPolicy: 'default', // 'immediate' (default) | 'default' | Date | ms
+});
+```
+
+The APNs payload's `content-state` keys are the `contentState` fields from the config, because the generated Swift `ContentState` is `Codable` with those names:
+
+```json
+{
+  "aps": {
+    "timestamp": 1765000000,
+    "event": "update",
+    "content-state": { "status": "ready", "progress": 1 },
+    "alert": { "title": "Order ready", "body": "Pick up at counter 2" }
+  }
+}
+```
+
+Send it with `apns-push-type: liveactivity` and topic `<bundle id>.push-type.liveactivity`. On Android, these calls resolve to `null` or return a no-op subscription; use the FCM notification path instead. For expo-ui Live Activities, `getPushToken` works but the listeners and options apply to native (CNG) Live Activities only.
 
 ## Scaffolding
 
@@ -182,7 +236,7 @@ Use the same `appGroup` as `target.config.json`.
 
 - `addUserInteractionListener` — widget Button presses (iOS AppIntent → host; Android Glance/RemoteViews Bump → `ExpoTargetsStorage` `onUserInteraction` with the same event shape).
 - `createLiveActivityLayout(name, slots)` — multi-slot LA UI in the same entry as the home Layout; host code uses `createTarget('Folder').liveActivity('AttributesName')` to start/update/end.
-- `ios.liveActivity.pushType: "token"` — native CNG requests ActivityKit push tokens; `addPushToStartTokenListener` for push-to-start. Simulator cannot prove APNs — agent-device CLAIMS for DI / push / StandBy.
+- `ios.liveActivity.pushType: "token"` — native CNG requests ActivityKit push tokens. Read them with the handle's `addPushTokenListener` / `getPushToken`, and push-to-start tokens with the handle's `addPushToStartTokenListener` (see [Push updates](#push-updates-alerts-and-dismissal)). The top-level `addPushToStartTokenListener` still covers expo-ui (expo-widgets) Live Activities. Simulator cannot prove APNs — agent-device CLAIMS for DI / push / StandBy.
 
 ## Control Center controls
 
@@ -230,6 +284,54 @@ Simulator cannot prove Control Center placement or the Action button — agent-d
 
 ## Android widgets
 
+### Android expo-ui widgets
+
+Set `android.widgetType: "expo-ui"` on a widget target that has an `entry` to render its layout on Android through expo-widgets' widget runtime (Expo SDK 58+) instead of a Glance stub. expo-targets hands these widgets to expo-widgets' Android plugin and generates no Glance or RemoteViews provider for them, so each widget still has one generator.
+
+```json
+{
+  "type": "widget",
+  "name": "HelloCompose",
+  "platforms": ["android"],
+  "entry": "./targets/hello-compose/index.tsx",
+  "android": {
+    "widgetType": "expo-ui",
+    "minWidth": "180dp",
+    "minHeight": "110dp",
+    "resizeMode": "horizontal|vertical"
+  }
+}
+```
+
+```tsx
+// targets/hello-compose/index.tsx (index.android.tsx when the target also ships iOS)
+import { Button, Column, Text } from '@expo/ui/jetpack-compose';
+import { createTarget } from 'expo-targets';
+
+function HelloComposeLayout(props: { message?: string }) {
+  'widget';
+  return (
+    <Column>
+      <Text>{props.message ?? 'No message yet'}</Text>
+      <Button onClick={(() => ({ message: 'tapped' })) as () => void}>
+        <Text>Bump</Text>
+      </Button>
+    </Column>
+  );
+}
+
+export const helloCompose = createTarget('HelloCompose', HelloComposeLayout);
+// app code: helloCompose.setData({ message: 'hi' }) updates the widget
+```
+
+- **Layout components.** Android widgets render Jetpack Compose components from `@expo/ui/jetpack-compose`, not the SwiftUI ones. For a target on both platforms, put the iOS layout in `index.ios.tsx` and the Android one in `index.android.tsx`; Metro picks the right file.
+- **Widget names.** One Android widget per `android.providers[]` row, else per `ios.kinds` row, else the target name. Names must be Kotlin identifiers and unique across targets.
+- **Sizes.** `minWidth`, `minHeight`, `targetCellWidth`, `targetCellHeight` and `resizeMode` come from the provider row or the scalar `android.*` fields.
+- **APIs.** `setData` and `refresh` update the widget; `setTimeline` and `getTimeline` stay iOS-only, as in expo-widgets.
+- **Requirements.** expo-widgets 58 or newer in the app. Keep the expo-widgets config plugin out of `plugins` (doctor fails when both generate widgets).
+
+### Glance and RemoteViews
+
 Android home-screen widgets (Glance / RemoteViews) are **first-class** in expo-targets (Kotlin Compose deepen under `targets/<name>/android/*.kt`, same layout as `ios/*.swift`). Same agent-device DoD as iOS when green.
 
 **Parity with iOS expo-ui is Glance deepen, not a JS sandbox.** App Widget cannot run the `'widget'` layout. The demo contract is:
@@ -244,7 +346,7 @@ For QR tiles, set `android.qr: true` (injects ZXing) and call `ExpoTargetsQr.enc
 
 One `type: widget` folder can list many iOS picker products in `ios.kinds` (one `.appex`) and many Android `AppWidgetProvider` rows in `android.providers[]`. `supportedFamilies` on a kind is sizes of that row, not extra products.
 
-One generator per app if official `expo-widgets` Android lands. ActivityKit / Dynamic Island / StandBy remain iOS-only; `LiveActivity.*` on Android maps to an **ongoing-notification helper** (same JS API; see `examples/widgets`). See [limits.md](./limits.md) and [configuration.md](./configuration.md) Android matrix.
+One generator per widget: an `expo-ui` Android widget is generated by expo-widgets, every other one by expo-targets. ActivityKit / Dynamic Island / StandBy remain iOS-only; `LiveActivity.*` on Android maps to an **ongoing-notification helper** (same JS API; see `examples/widgets`). See [limits.md](./limits.md) and [configuration.md](./configuration.md) Android matrix.
 
 ## Related
 

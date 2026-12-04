@@ -11,6 +11,280 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A native widget target with two or more `ios.liveActivities` entries prebuilds again. The plugin passed the first entry as `liveActivity` next to the authored `ios.liveActivities` list, so the sealed WidgetBundle planner saw both forms and failed with "Use ios.liveActivities OR ios.liveActivity on a widget target, not both."
 - `npx expo-targets doctor` reads the app config through `@expo/config` (`getConfig`), like Expo CLI. An ESM `app.config.js` (`export default`) no longer reports a missing plugin or App Groups. A config that fails to evaluate is reported as an error instead of being read as empty.
+
+## [2.2.0] - 2026-12-04
+
+### Added
+
+- Android: expo-ui widgets through expo-widgets' Android runtime ([#113](https://github.com/csark0812/expo-targets/pull/113))
+
+## [2.1.0] - 2026-12-04
+
+### Added
+
+- Native build CI and Live Activity push API ([#110](https://github.com/csark0812/expo-targets/pull/110))
+
+## [2.0.0] - 2026-12-04
+
+### Changed
+
+- **Breaking:** Deps: bump to Expo SDK 58 / React Native 0.88 ([#109](https://github.com/csark0812/expo-targets/pull/109))
+
+## [1.10.0] - 2026-12-04
+
+### Added
+
+- Widget: iOS 18 Control Center controls via ios.controls ([#108](https://github.com/csark0812/expo-targets/pull/108))
+
+## [1.9.12] - 2026-10-27
+
+### Fixed
+
+- Deps: patch vulnerable transitive dependencies
+
+## [1.9.11] - 2026-10-12
+
+### Fixed
+
+- Keep EAS build number on App Clip and watch targets
+
+### Changed
+
+- Add CLAUDE.md that imports AGENTS.md
+
+## [1.9.10] - 2026-09-28
+
+### Fixed
+
+- Preserve simulator App Group entitlements
+
+## [1.9.9] - 2026-09-28
+
+### Fixed
+
+- Enable Native Action on iOS 27
+
+## [1.9.8] - 2026-09-28
+
+### Fixed
+
+- Ios: keep the loose Clip app icon in the product
+
+## [1.9.7] - 2026-09-28
+
+### Changed
+
+- Finish agent-device et3 cutover ([#103](https://github.com/csark0812/expo-targets/pull/103))
+
+## [1.9.6] - 2026-09-28
+
+### Fixed
+
+- Ios: include every Clip AppIcon size in the product
+
+## [1.9.5] - 2026-09-28
+
+### Fixed
+
+- Ios: compile Clip AppIcon when the catalog is present
+
+### Changed
+
+- Add package status badges
+
+## [1.9.4] - 2026-09-25
+
+### Fixed
+
+- Plugin: load TypeScript target configs on Node 22.13 without NODE_OPTIONS
+
+## [1.9.3] - 2026-09-24
+
+### Fixed
+
+- Ios: copy the host development team onto signed targets
+
+## [1.9.2] - 2026-09-15
+
+### Changed
+
+- Format target.config.js path.join in plugin tests
+
+## [1.9.1] - 2026-09-15
+
+### Fixed
+
+- Metro: read entry from target.config.ts and .js
+
+## [1.9.0] - 2026-09-15
+
+### Added
+
+- Rename expo-target.config.* to target.config.*
+
+## [1.8.7] - 2026-09-01
+
+### Fixed
+
+- Ios: strip invert companion pods with unused packages
+
+### Changed
+
+- Fix linkerCompanions indent for biome
+- Format linkerCompanions for biome ci
+
+## [1.8.6] - 2026-09-01
+
+### Fixed
+
+- Ios: keep invert -framework flags as whole argv
+
+## [1.8.5] - 2026-09-01
+
+### Fixed
+
+- Ios: strip XCFramework linker names and keep product from config name
+
+### Changed
+
+- Format planners identity assertion for biome ci
+
+## [1.8.4] - 2026-09-01
+
+### Changed
+
+- Add public adoption evidence ([#93](https://github.com/csark0812/expo-targets/pull/93))
+
+## [1.8.3] - 2026-09-01
+
+### Fixed
+
+- Ios: invert unused autolinked packages off RN entry native link
+
+### Changed
+
+- Split long test describes so biome ci can pass
+
+## [1.8.2] - 2026-09-01
+
+### Fixed
+
+- Ios: init ExpoReactNativeFactory before bundleURL()
+
+## [1.8.1] - 2026-08-31
+
+### Fixed
+
+- Ios: stamp host NSSupportsLiveActivities when a widget declares Live Activity
+
+## [1.8.0] - 2026-08-31
+
+### Added
+
+- Ios: emit sealed @main WidgetBundle for native kinds
+
+## [1.7.2] - 2026-08-28
+
+### Fixed
+
+- Cli: import App Group helpers from plugin build
+
+### Changed
+
+- Split clip App Group describes under Biome line budget
+
+## [1.7.1] - 2026-08-28
+
+### Fixed
+
+- Metro: ship packaged extension-bundle-assets stub ([#87](https://github.com/csark0812/expo-targets/pull/87))
+
+## [1.7.0] - 2026-08-27
+
+### Added
+
+- Absorb Popl CNG workarounds into expo-targets
+
+### Fixed
+
+- Clear Biome complexity, format, and unused-import gates
+- Cli: import plugin build artifacts for excluded-package checks
+
+## [1.6.1] - 2026-08-27
+
+### Fixed
+
+- Ios: stop excluded-packages Podfile markers from breaking CocoaPods ([#85](https://github.com/csark0812/expo-targets/pull/85))
+
+## [1.6.0] - 2026-08-26
+
+### Added
+
+- Ios: generate iMessage app icon from targetIcon for messages
+
+## [1.5.0] - 2026-08-26
+
+### Added
+
+- Generate ios.images imagesets and android.images drawables
+
+## [1.4.0] - 2026-08-26
+
+### Added
+
+- Widgets: multi liveActivities config and target-scoped LA handles
+
+## [1.3.1] - 2026-08-26
+
+### Fixed
+
+- Cli: sync codegen ambient types with RuntimeTargetConfig
+- Types: narrow createTarget to WidgetFolderTarget for multi-kind folders
+
+## [1.3.0] - 2026-08-26
+
+### Added
+
+- Runtime: align host API with widget folder, kind, and Live Activity
+
+## [1.2.1] - 2026-08-26
+
+### Added
+
+- Android: flatten widget Kotlin to targets/<name>/android ([#84](https://github.com/csark0812/expo-targets/pull/84))
+
+## [1.2.0] - 2026-08-26
+
+### Added
+
+- Widgets: put Live Activity on ios.liveActivity ([#83](https://github.com/csark0812/expo-targets/pull/83))
+
+## [1.1.0] - 2026-08-14
+
+### Added
+
+- Widgets: colocate many iOS kinds and Android providers on one target
+
+## [1.0.5] - 2026-08-14
+
+### Changed
+
+- Readme: note Android RN host in How It Works section
+- Readme: clarify RN share/action support on Android
+
+## [1.0.4] - 2026-08-13
+
+### Changed
+
+- Prove Android RN share/action and wire FCM notification receive.
+- Cut changelog into 1.0.x and STE-clean registry surfaces
+
+## Release notes for 1.0.4 – 1.9.x
+
+Detailed notes for the 1.0.4 – 1.9.x releases, written by hand at the time. The per-version entries above list each release's commits.
+
+#### Fixed
+
 - SwiftUI App Clip, watch, and watch-widget targets set `GENERATE_INFOPLIST_FILE = NO`. A generated Info.plist overrides `CFBundleVersion` and `CFBundleShortVersionString` from build settings, so Xcode discarded the build number that EAS remote versioning writes into each target Info.plist. EAS workflow builds then failed with "The CFBundleVersion of an App Clip ('1') must match that of its containing parent app". The planned Info.plist now carries the keys that generation added (`LSRequiresIPhoneOS`, `UIApplicationSceneManifest`, `UILaunchScreen` for SwiftUI clips; `WKApplication` for watch apps). Prebuild removes the old "[expo-targets] Sync App Clip CFBundleVersion" build phase and the clip `INFOPLIST_KEY_*_Generation` settings.
 - App Clip targets with `AppIcon.appiconset` set `ASSETCATALOG_COMPILER_STANDALONE_ICON_BEHAVIOR` to `default`. The App Clip product type sets this to `none`, which omits `AppIcon60x60@2x.png` and `CFBundleIconFiles`.
 - App Clip targets with `AppIcon.appiconset` set `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS` to `YES`. App Store Connect rejects a Clip that has the icon only inside `Assets.car` and omits `AppIcon60x60@2x.png`.
@@ -22,7 +296,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - App Clips no longer inherit host App Groups. An empty or absent group list omits `com.apple.security.application-groups` so AdHoc codesign matches Clip profiles that have no App Groups capability.
 - Metro `withTargets` no longer writes `expo-targets/extension-bundle-assets` under gitignored `.expo/` during `resolveRequest` (EAS `export:embed` SHA-1 failure). Missing host assets resolve to a packaged empty stub.
 
-### Added
+#### Added
 
 - `npx expo-targets doctor` fails when `.expo/types/expo-targets.d.ts` is missing or stale; `npx expo-targets generate` stays the no-prebuild fix.
 - Host App Groups union target `appGroup` / target entitlement groups into a non-empty host list.
@@ -30,12 +304,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - RN `entry` targets infer unused heavy host packages (Sentry, reanimated, screens, netinfo) into `excludedPackages`.
 - Opt-in Android `android.qr` / `android.implementation` plus `ExpoTargetsQr.encode`.
 
-### Changed
+#### Changed
 
 - Target config filename is now `target.config.json` / `.ts` / `.js` (was `expo-target.config.*`). Existing `expo-target.config.*` files still load; `npx expo-targets doctor` warns to rename.
 - Android widget Kotlin lives at `targets/<name>/android/<File>.kt` (same layout as `ios/*.swift`). The `package` line still holds the FQCN.
 
-### Added
+#### Added
 
 - Prebuild generates `ios.images` imagesets and `android.images` drawables from a name-to-path map.
 - One `widget` target can list many iOS WidgetKit picker products in `ios.kinds` (one `.appex`) and many Android `AppWidgetProvider` rows in `android.providers[]`.
@@ -169,7 +443,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `widget` - Home screen widgets (Glance API or RemoteViews)
 
-[Unreleased]: https://github.com/csark0812/expo-targets/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/csark0812/expo-targets/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/csark0812/expo-targets/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/csark0812/expo-targets/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/csark0812/expo-targets/compare/v1.10.0...v2.0.0
+[1.10.0]: https://github.com/csark0812/expo-targets/compare/v1.9.12...v1.10.0
+[1.9.12]: https://github.com/csark0812/expo-targets/compare/v1.9.11...v1.9.12
+[1.9.11]: https://github.com/csark0812/expo-targets/compare/v1.9.10...v1.9.11
+[1.9.10]: https://github.com/csark0812/expo-targets/compare/v1.9.9...v1.9.10
+[1.9.9]: https://github.com/csark0812/expo-targets/compare/v1.9.8...v1.9.9
+[1.9.8]: https://github.com/csark0812/expo-targets/compare/v1.9.7...v1.9.8
+[1.9.7]: https://github.com/csark0812/expo-targets/compare/v1.9.6...v1.9.7
+[1.9.6]: https://github.com/csark0812/expo-targets/compare/v1.9.5...v1.9.6
+[1.9.5]: https://github.com/csark0812/expo-targets/compare/v1.9.4...v1.9.5
+[1.9.4]: https://github.com/csark0812/expo-targets/compare/v1.9.3...v1.9.4
+[1.9.3]: https://github.com/csark0812/expo-targets/compare/v1.9.2...v1.9.3
+[1.9.2]: https://github.com/csark0812/expo-targets/compare/v1.9.1...v1.9.2
+[1.9.1]: https://github.com/csark0812/expo-targets/compare/v1.9.0...v1.9.1
+[1.9.0]: https://github.com/csark0812/expo-targets/compare/v1.8.7...v1.9.0
+[1.8.7]: https://github.com/csark0812/expo-targets/compare/v1.8.6...v1.8.7
+[1.8.6]: https://github.com/csark0812/expo-targets/compare/v1.8.5...v1.8.6
+[1.8.5]: https://github.com/csark0812/expo-targets/compare/v1.8.4...v1.8.5
+[1.8.4]: https://github.com/csark0812/expo-targets/compare/v1.8.3...v1.8.4
+[1.8.3]: https://github.com/csark0812/expo-targets/compare/v1.8.2...v1.8.3
+[1.8.2]: https://github.com/csark0812/expo-targets/compare/v1.8.1...v1.8.2
+[1.8.1]: https://github.com/csark0812/expo-targets/compare/v1.8.0...v1.8.1
+[1.8.0]: https://github.com/csark0812/expo-targets/compare/v1.7.2...v1.8.0
+[1.7.2]: https://github.com/csark0812/expo-targets/compare/v1.7.1...v1.7.2
+[1.7.1]: https://github.com/csark0812/expo-targets/compare/v1.7.0...v1.7.1
+[1.7.0]: https://github.com/csark0812/expo-targets/compare/v1.6.1...v1.7.0
+[1.6.1]: https://github.com/csark0812/expo-targets/compare/v1.6.0...v1.6.1
+[1.6.0]: https://github.com/csark0812/expo-targets/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/csark0812/expo-targets/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/csark0812/expo-targets/compare/v1.3.1...v1.4.0
+[1.3.1]: https://github.com/csark0812/expo-targets/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/csark0812/expo-targets/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/csark0812/expo-targets/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/csark0812/expo-targets/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/csark0812/expo-targets/compare/v1.0.5...v1.1.0
+[1.0.5]: https://github.com/csark0812/expo-targets/compare/v1.0.4...v1.0.5
+[1.0.4]: https://github.com/csark0812/expo-targets/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/csark0812/expo-targets/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/csark0812/expo-targets/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/csark0812/expo-targets/compare/v1.0.0...v1.0.1

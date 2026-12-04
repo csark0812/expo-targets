@@ -1,0 +1,15 @@
+{
+  "type": "widget",
+  "name": "HelloCompose",
+  "displayName": "Hello Compose",
+  "platforms": ["android"],
+  "appGroup": "group.com.expotargets.example.widgets",
+  "entry": "./targets/hello-compose/index.tsx",
+  "android": {
+    "widgetType": "expo-ui",
+    "description": "ET Widgets Hello Compose (expo-ui layout via expo-widgets runtime)",
+    "minWidth": "180dp",
+    "minHeight": "110dp",
+    "resizeMode": "horizontal|vertical"
+  }
+}
