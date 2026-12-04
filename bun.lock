@@ -939,7 +939,7 @@
     },
     "packages/expo-targets": {
       "name": "expo-targets",
-      "version": "1.10.0",
+      "version": "2.2.1",
       "bin": {
         "expo-targets": "./bin/expo-targets.js",
       },

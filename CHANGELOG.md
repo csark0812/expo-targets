@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- iOS: the generated Live Activity bridge's `update` now returns `false` for an activity that was dismissed or ended, instead of `true` ([#107](https://github.com/csark0812/expo-targets/issues/107))
 
 ## [2.2.0] - 2026-12-04
 
