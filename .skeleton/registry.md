@@ -1,6 +1,6 @@
 # Registry
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-08-10 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 **Source of truth for** topic routing in this repo. Edit rows here; edit content in canonical files only.
 
@@ -14,6 +14,7 @@
 | Agent cold-start | [AGENTS.md](../AGENTS.md) |
 | Getting started | [getting-started.md](../docs/getting-started.md) |
 | Widgets / Live Activities | [widgets.md](../docs/widgets.md) |
+| Comparison with other libraries | [comparison.md](../docs/comparison.md) |
 | React Native extensions | [react-native-extensions.md](../docs/react-native-extensions.md) |
 | Configuration | [configuration.md](../docs/configuration.md) |
 | API | [api.md](../docs/api.md) |

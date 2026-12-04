@@ -76,37 +76,6 @@ export function hasUserSafariSwiftHandler(targetDirectory: string): boolean {
   return fs.existsSync(userSwiftPath);
 }
 
-/**
- * Write Safari Swift handler to the build directory (if user hasn't provided one)
- * Returns the path to the Swift file (either user's or generated)
- */
-export function ensureSafariSwiftHandler(
-  targetDirectory: string,
-  targetBuildPath: string,
-  targetName: string
-): { path: string; isGenerated: boolean } {
-  // Check if user provided their own handler in ios/
-  const userSwiftPath = path.join(
-    targetDirectory,
-    'ios',
-    'SafariWebExtensionHandler.swift'
-  );
-
-  if (fs.existsSync(userSwiftPath)) {
-    return { path: userSwiftPath, isGenerated: false };
-  }
-
-  // Generate in build directory
-  const generatedSwiftPath = path.join(
-    targetBuildPath,
-    'SafariWebExtensionHandler.swift'
-  );
-  const swiftContent = generateSafariSwiftHandler(targetName);
-  File.writeFileSafe(generatedSwiftPath, swiftContent);
-
-  return { path: generatedSwiftPath, isGenerated: true };
-}
-
 export interface SafariManifestConfig {
   name: string;
   version?: string;

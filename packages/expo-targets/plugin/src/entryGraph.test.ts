@@ -57,3 +57,43 @@ describe('unusedAutolinkedPackages invert', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 });
+
+describe('entry import scan', () => {
+  test('keeps side-effect, dynamic and transitive native imports', () => {
+    const { root, entry } = makeEntry(
+      [
+        "import 'react-native-gesture-handler';",
+        "const haptics = () => import('expo-haptics');",
+        "import { createNativeStackNavigator } from '@react-navigation/native-stack';",
+        'export default function App() { return null; }',
+      ].join('\n')
+    );
+    const nm = path.join(
+      root,
+      'node_modules',
+      '@react-navigation',
+      'native-stack'
+    );
+    fs.mkdirSync(nm, { recursive: true });
+    fs.writeFileSync(
+      path.join(nm, 'package.json'),
+      JSON.stringify({
+        name: '@react-navigation/native-stack',
+        peerDependencies: { 'react-native-screens': '*' },
+      })
+    );
+    expect(
+      unusedAutolinkedPackages({
+        projectRoot: root,
+        entry,
+        autolinked: [
+          'react-native-gesture-handler',
+          'expo-haptics',
+          'react-native-screens',
+          'expo-camera',
+        ],
+      })
+    ).toEqual(['expo-camera']);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+});

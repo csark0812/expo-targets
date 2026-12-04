@@ -549,3 +549,31 @@ describe('checkBundleIds', () => {
     expect(result?.message).toContain('"bundleIdentifier": ".b"');
   });
 });
+
+describe('runDoctor severity', () => {
+  test('error-level results from "warn*" checks fail doctor', async () => {
+    const { runDoctor, printDoctorReport } = await import('./doctor');
+    const root = makeProject({
+      'app.json': JSON.stringify({
+        expo: { plugins: ['expo-targets', 'expo-widgets'] },
+      }),
+      'metro.config.js':
+        "const { withTargets } = require('expo-targets/metro');\nmodule.exports = withTargets({});\n",
+      'targets/w/target.config.json': JSON.stringify({
+        type: 'widget',
+        name: 'W',
+        platforms: ['ios'],
+      }),
+    });
+    const report = runDoctor(root);
+    expect(report.errors.some((r) => r.title === 'Dual widgets')).toBe(true);
+    expect(report.warnings.some((r) => r.level === 'error')).toBe(false);
+    const log = console.log;
+    console.log = () => {};
+    try {
+      expect(printDoctorReport(report)).toBe(1);
+    } finally {
+      console.log = log;
+    }
+  });
+});

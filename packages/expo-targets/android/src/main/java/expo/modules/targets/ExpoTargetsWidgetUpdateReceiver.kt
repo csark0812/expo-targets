@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.glance.appwidget.GlanceAppWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -18,11 +19,16 @@ abstract class ExpoTargetsWidgetUpdateReceiver<T : GlanceAppWidget>(
     override fun onReceive(context: Context, intent: Intent) {
         ExpoTargetsLogger.init(context)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        // goAsync keeps the process alive until the sync finishes; without it
+        // the system may kill us as soon as onReceive returns.
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 ExpoTargetsWidgetSync.syncAndUpdate(context, widgetClass, prefsName)
             } catch (e: Exception) {
                 ExpoTargetsLogger.e("UpdateReceiver", "Sync failed: ${widgetClass.simpleName}", e)
+            } finally {
+                pending.finish()
             }
         }
     }

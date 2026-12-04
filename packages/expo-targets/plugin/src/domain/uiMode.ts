@@ -68,3 +68,15 @@ export function isIllegalUiMode(config: {
 
   return null;
 }
+
+/** WidgetKit target (widget / watch-widget) rendered from an expo-ui `entry`. */
+export function isExpoUiWidget(config: {
+  type?: string;
+  entry?: string;
+  ui?: UiMode;
+}): boolean {
+  return (
+    WIDGET_SANDBOX_TYPES.has((config.type ?? '') as ExtensionType) &&
+    resolveUiMode(config) === 'expo-ui'
+  );
+}

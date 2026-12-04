@@ -72,6 +72,8 @@ export type SwiftTemplatePlan =
         entry?: string;
         appGroup?: string;
         runtimeVersion?: string;
+        /** Host app URL scheme (its bundle id, which Expo registers). */
+        hostScheme?: string;
         maxBundleBytes?: number;
       };
     }

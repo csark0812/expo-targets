@@ -5,7 +5,7 @@ import {
   isWidgetKitType,
   maxBundleBytesForType,
 } from '../../domain';
-import { resolveUiMode } from '../../domain/uiMode';
+import { isExpoUiWidget } from '../../domain/uiMode';
 import type { TargetWorkspace } from '../observe/workspace';
 import {
   hasExplicitGalleryKinds,
@@ -27,16 +27,6 @@ const REACT_NATIVE_VIEW_CONTROLLER = 'ReactNativeViewController.swift';
 const REACT_NATIVE_CLIP_APP = 'ReactNativeClipApp.swift';
 const MESSAGES_VIEW_CONTROLLER = 'MessagesViewController.swift';
 const SAFARI_HANDLER = 'SafariWebExtensionHandler.swift';
-
-function isExpoUiWidget(props: IOSTargetProps): boolean {
-  return (
-    resolveUiMode({
-      type: props.type,
-      entry: props.entry,
-      ui: props.ui,
-    }) === 'expo-ui' && isWidgetKitType(props.type)
-  );
-}
 
 function isNativeWidgetKitTarget(props: IOSTargetProps): boolean {
   return isWidgetKitType(props.type) && !isExpoUiWidget(props);
@@ -171,6 +161,7 @@ function reactNativeTemplate(
       entry: props.entry,
       appGroup: props.appGroup,
       runtimeVersion: props.runtimeVersion,
+      hostScheme: identity.mainBundleIdentifier,
       maxBundleBytes: isReactNativeNativeType(props.type)
         ? maxBundleBytesForType(props.type)
         : DEFAULT_EXTENSION_BUNDLE_MAX_BYTES,

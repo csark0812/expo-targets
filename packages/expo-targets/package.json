@@ -1,6 +1,6 @@
 {
   "name": "expo-targets",
-  "version": "2.1.0",
+  "version": "2.2.1",
   "description": "Expo config plugin for Apple targets and Android app extensions",
   "main": "build/src/index.js",
   "types": "build/src/index.d.ts",
@@ -56,7 +56,7 @@
   },
   "scripts": {
     "build": "bun run build:plugin && bun run build:main && bun run build:metro && bun run build:cli",
-    "build:main": "tsc",
+    "build:main": "rm -rf build && tsc --project tsconfig.build.json",
     "build:plugin": "tsc --project plugin/tsconfig.build.json && bun run copy:templates",
     "build:metro": "tsc --project metro/tsconfig.build.json",
     "build:cli": "tsc --project cli/tsconfig.build.json",

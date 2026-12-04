@@ -2,17 +2,14 @@ import type {
   AndroidTargetConfig,
   AndroidWidgetProviderConfig,
 } from '../config';
+import { toPascalName } from './activationMime';
 
 export function sanitizeWidgetResourceName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
 }
 
-export function toWidgetNamePascal(name: string): string {
-  return (
-    name.charAt(0).toUpperCase() +
-    name.slice(1).replace(/[-_]([a-z])/g, (_, letter) => letter.toUpperCase())
-  );
-}
+/** Same rule as {@link toPascalName}; kept as a named export for widget callers. */
+export const toWidgetNamePascal = toPascalName;
 
 export interface ResolveAndroidWidgetProvidersInput {
   packageName: string;
@@ -140,7 +137,8 @@ function toResolvedProvider(
       packageName: input.packageName,
       targetSegment: sanitizeWidgetResourceName(input.targetName),
       providerName: provider.name,
-      widgetType: android.widgetType || 'glance',
+      widgetType:
+        android.widgetType === 'remoteviews' ? 'remoteviews' : 'glance',
       className: provider.className,
     }),
     xmlName: `widgetprovider_${resourceName}`,

@@ -17,17 +17,6 @@ export function writePlist(filePath: string, data: Record<string, any>): void {
 }
 
 /**
- * Read a plist file into an object.
- */
-export function readPlist(filePath: string): Record<string, any> {
-  const content = FileUtils.readFileIfExists(filePath);
-  if (!content) {
-    throw new Error(`Plist file not found: ${filePath}`);
-  }
-  return plist.parse(content);
-}
-
-/**
  * Check if a target type should use App Groups by default.
  * Delegates to the domain layer so the answer has a single source of truth.
  */

@@ -2,59 +2,9 @@ import type { XcodeProject } from '@expo/config-plugins';
 
 import type { Logger } from '../../../logger';
 import type { SafariWebBundlePlan } from '../../plan/types';
+import { ensureShellScriptPhase } from './shellScriptPhase';
 
 const PHASE_NAME = 'Export Safari Web Bundle';
-
-function toPbxString(value: string): string {
-  return `"${value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')}"`;
-}
-
-function findShellScriptPhase({
-  project,
-  targetUuid,
-  phaseName,
-}: {
-  project: XcodeProject;
-  targetUuid: string;
-  phaseName: string;
-}): { uuid: string; phase: any } | undefined {
-  const xcodeProject = project as any;
-  const target = xcodeProject.hash.project.objects.PBXNativeTarget[targetUuid];
-  const section = xcodeProject.hash.project.objects.PBXShellScriptBuildPhase;
-  if (!(target?.buildPhases && section)) {
-    return;
-  }
-
-  const quoted = `"${phaseName}"`;
-  for (const ref of target.buildPhases) {
-    const phase = section[ref.value];
-    if (!phase) continue;
-    if (phase.name === phaseName || phase.name === quoted) {
-      return { uuid: ref.value, phase };
-    }
-  }
-}
-
-function applyPhaseFields(
-  phase: any,
-  shellScript: string,
-  plan: SafariWebBundlePlan
-): void {
-  phase.name = `"${PHASE_NAME}"`;
-  phase.shellPath = '/bin/sh';
-  phase.shellScript = toPbxString(shellScript);
-  phase.alwaysOutOfDate = 1;
-  phase.inputPaths = [
-    `"$(SRCROOT)/${plan.entryFile}"`,
-    '"$(SRCROOT)/.xcode.env"',
-    '"$(SRCROOT)/.xcode.env.local"',
-  ];
-  phase.outputPaths = [`"$(SRCROOT)/${plan.popupJsReferencePath}"`];
-  phase.runOnlyForDeploymentPostprocessing = 0;
-}
 
 /**
  * Shell phase that invokes the expo-targets Safari web export helper.
@@ -102,32 +52,17 @@ export function ensureSafariWebBundlePhase({
   plan: SafariWebBundlePlan;
   logger?: Logger;
 }): void {
-  const xcodeProject = project as any;
-  const shellScript = buildSafariWebBundleShellScript(plan);
-  const existing = findShellScriptPhase({
-    project,
-    targetUuid,
-    phaseName: PHASE_NAME,
+  const result = ensureShellScriptPhase(project, targetUuid, {
+    name: PHASE_NAME,
+    script: buildSafariWebBundleShellScript(plan),
+    inputPaths: [
+      `"$(SRCROOT)/${plan.entryFile}"`,
+      '"$(SRCROOT)/.xcode.env"',
+      '"$(SRCROOT)/.xcode.env.local"',
+    ],
+    outputPaths: [`"$(SRCROOT)/${plan.popupJsReferencePath}"`],
   });
-
-  if (existing) {
-    applyPhaseFields(existing.phase, shellScript, plan);
-    logger?.log(`Updated ${PHASE_NAME} for entry ${plan.entryFile}`);
-    return;
-  }
-
-  const { buildPhase } = xcodeProject.addBuildPhase(
-    [],
-    'PBXShellScriptBuildPhase',
-    PHASE_NAME,
-    targetUuid,
-    {
-      shellPath: '/bin/sh',
-      shellScript: ':',
-      inputPaths: [],
-      outputPaths: [],
-    }
+  logger?.log(
+    `${result === 'added' ? 'Added' : 'Updated'} ${PHASE_NAME} for entry ${plan.entryFile}`
   );
-  applyPhaseFields(buildPhase, shellScript, plan);
-  logger?.log(`Added ${PHASE_NAME} for entry ${plan.entryFile}`);
 }

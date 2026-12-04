@@ -12,6 +12,7 @@ import type {
   TargetConfig,
 } from '../../config';
 import { DEFAULT_TARGETS_ROOT } from '../../targetsRoot';
+import { writeFileIfChanged } from '../../writeFileIfChanged';
 import {
   addExternalFileReference,
   addFileToBuildPhase,
@@ -19,6 +20,7 @@ import {
   getApplicationNativeTarget,
   getProjectName,
 } from '../apply/pbx';
+import { withDeterministicUuids } from '../apply/pbx/deterministicUuids';
 import * as Paths from '../utils/paths';
 import {
   resolveControlConfigs,
@@ -166,11 +168,15 @@ function writeGeneratedSwiftFiles(options: {
   const outDir = path.join(platformRoot, projectName, Paths.GENERATED_DIR_NAME);
   fs.mkdirSync(outDir, { recursive: true });
 
-  clearRootGeneratedSwiftFiles(outDir);
+  clearRootGeneratedSwiftFiles(
+    outDir,
+    new Set(plans.map((plan) => plan.fileName))
+  );
 
   written.length = 0;
   for (const plan of plans) {
-    fs.writeFileSync(path.join(outDir, plan.fileName), plan.contents);
+    // Unchanged files keep their mtime, so Xcode does not recompile the host.
+    writeFileIfChanged(path.join(outDir, plan.fileName), plan.contents);
     written.push({
       relativePath: `${projectName}/${Paths.GENERATED_DIR_NAME}/${plan.fileName}`,
       fileName: plan.fileName,
@@ -182,13 +188,17 @@ function writeGeneratedSwiftFiles(options: {
 /**
  * Host CNG invariant: only delete root-level `*.swift` under ExpoTargetsGenerated.
  * Never recursively wipe product subdirs (sealed target build output).
+ * Files in `keep` are about to be rewritten and are left in place.
  */
-export function clearRootGeneratedSwiftFiles(outDir: string): void {
+export function clearRootGeneratedSwiftFiles(
+  outDir: string,
+  keep: ReadonlySet<string> = new Set()
+): void {
   if (!fs.existsSync(outDir)) {
     return;
   }
   for (const existing of fs.readdirSync(outDir)) {
-    if (existing.endsWith('.swift')) {
+    if (existing.endsWith('.swift') && !keep.has(existing)) {
       fs.unlinkSync(path.join(outDir, existing));
     }
   }
@@ -393,8 +403,16 @@ function withGeneratedSwiftOnDisk(
     'ios',
     async (cfg) => {
       const plans = collectPlans(targetsFromConfig(cfg));
-      if (plans.length === 0) return cfg;
       const platformRoot = cfg.modRequest.platformProjectRoot;
+      if (plans.length === 0) {
+        // Last generated feature removed: drop its stale root files too.
+        const projectName =
+          cfg.modRequest.projectName || getProjectName(platformRoot);
+        clearRootGeneratedSwiftFiles(
+          path.join(platformRoot, projectName, Paths.GENERATED_DIR_NAME)
+        );
+        return cfg;
+      }
       const projectName =
         cfg.modRequest.projectName || getProjectName(platformRoot);
       writeGeneratedSwiftFiles({ platformRoot, projectName, plans, written });
@@ -421,21 +439,23 @@ function withGeneratedSwiftInXcode(
     ensureWrittenPaths(written, plans, projectName);
 
     const mainTarget = getApplicationNativeTarget({ project, projectName });
-    const groupForFiles = ensureGeneratedGroup(project, projectName);
-    wireGeneratedFilesToXcode({
-      project,
-      written,
-      groupForFiles,
-      mainTargetUuid: mainTarget.uuid,
-    });
-    wirePerformHooksToMainApp({
-      project,
-      projectRoot,
-      platformRoot,
-      targets,
-      targetsRoot,
-      groupForFiles,
-      mainTargetUuid: mainTarget.uuid,
+    withDeterministicUuids(project, 'ExpoTargetsGenerated', () => {
+      const groupForFiles = ensureGeneratedGroup(project, projectName);
+      wireGeneratedFilesToXcode({
+        project,
+        written,
+        groupForFiles,
+        mainTargetUuid: mainTarget.uuid,
+      });
+      wirePerformHooksToMainApp({
+        project,
+        projectRoot,
+        platformRoot,
+        targets,
+        targetsRoot,
+        groupForFiles,
+        mainTargetUuid: mainTarget.uuid,
+      });
     });
     return cfg;
   });

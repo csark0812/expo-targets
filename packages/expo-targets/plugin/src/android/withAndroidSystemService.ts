@@ -5,69 +5,13 @@ import {
 } from '@expo/config-plugins';
 import type { TargetConfig } from '../config';
 import { sanitizeTargetSegment } from './activationMime';
+import { ensurePermission, upsertComponent } from './manifest';
 import {
   deepenClassBaseName,
   resolveUserOrLibraryClass,
 } from './resolveUserClass';
 
 type SystemProps = TargetConfig & { directory: string };
-
-function ensurePermission(manifest: any, name: string): void {
-  const perms = manifest.manifest['uses-permission'] || [];
-  if (perms.some((p: any) => p.$?.['android:name'] === name)) return;
-  manifest.manifest['uses-permission'] = [
-    ...perms,
-    { $: { 'android:name': name } },
-  ];
-}
-
-function upsertService(
-  mainApplication: any,
-  serviceConfig: Record<string, unknown>
-): void {
-  mainApplication.service = mainApplication.service || [];
-  const name = (serviceConfig.$ as any)['android:name'];
-  const existing = mainApplication.service.find(
-    (s: any) => s.$['android:name'] === name
-  );
-  if (existing) {
-    Object.assign(existing, serviceConfig);
-  } else {
-    mainApplication.service.push(serviceConfig);
-  }
-}
-
-function upsertProvider(
-  mainApplication: any,
-  providerConfig: Record<string, unknown>
-): void {
-  mainApplication.provider = mainApplication.provider || [];
-  const name = (providerConfig.$ as any)['android:name'];
-  const existing = mainApplication.provider.find(
-    (p: any) => p.$['android:name'] === name
-  );
-  if (existing) {
-    Object.assign(existing, providerConfig);
-  } else {
-    mainApplication.provider.push(providerConfig);
-  }
-}
-
-function upsertActivity(
-  mainApplication: any,
-  activityConfig: Record<string, unknown>
-): void {
-  mainApplication.activity = mainApplication.activity || [];
-  const name = (activityConfig.$ as any)['android:name'];
-  const existing = mainApplication.activity.find(
-    (a: any) => a.$['android:name'] === name
-  );
-  if (existing) {
-    Object.assign(existing, activityConfig);
-  } else {
-    mainApplication.activity.push(activityConfig);
-  }
-}
 
 function commonMeta(props: SystemProps, packageName: string) {
   return [
@@ -103,8 +47,9 @@ function registerFileProvider(
     props.android?.authority ||
     `${packageName}.expo_targets.documents.${sanitizeTargetSegment(props.name)}`;
 
-  upsertProvider(
+  upsertComponent(
     AndroidConfig.Manifest.getMainApplicationOrThrow(cfg.modResults),
+    'provider',
     {
       $: {
         'android:name': className,
@@ -154,7 +99,7 @@ function registerFileProviderUi(
   const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(
     cfg.modResults
   );
-  upsertActivity(mainApplication, {
+  upsertComponent(mainApplication, 'activity', {
     $: {
       'android:name': className,
       'android:exported': 'true',
@@ -190,7 +135,7 @@ function registerCredentials(
   const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(
     cfg.modResults
   );
-  upsertService(mainApplication, {
+  upsertComponent(mainApplication, 'service', {
     $: {
       'android:name': className,
       'android:exported': 'true',
@@ -232,7 +177,7 @@ function registerKeyboard(
   const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(
     cfg.modResults
   );
-  upsertService(mainApplication, {
+  upsertComponent(mainApplication, 'service', {
     $: {
       'android:name': className,
       'android:exported': 'true',
@@ -277,7 +222,7 @@ function registerCallDirectory(
   const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(
     cfg.modResults
   );
-  upsertService(mainApplication, {
+  upsertComponent(mainApplication, 'service', {
     $: {
       'android:name': className,
       'android:exported': 'true',
@@ -313,7 +258,7 @@ function registerPrintService(
   const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(
     cfg.modResults
   );
-  upsertService(mainApplication, {
+  upsertComponent(mainApplication, 'service', {
     $: {
       'android:name': className,
       'android:exported': 'true',
@@ -351,7 +296,7 @@ function registerVpn(cfg: any, props: SystemProps, packageName: string): void {
   const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(
     cfg.modResults
   );
-  upsertService(mainApplication, {
+  upsertComponent(mainApplication, 'service', {
     $: {
       'android:name': className,
       'android:exported': 'false',

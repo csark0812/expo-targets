@@ -1,7 +1,10 @@
 import { requireNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
-const ExpoTargetsMessagesModule = requireNativeModule('ExpoTargetsMessages');
+/** iOS-only native module, resolved on first use (never at import). */
+function native() {
+  return requireNativeModule('ExpoTargetsMessages');
+}
 
 export type PresentationStyle = 'compact' | 'expanded';
 
@@ -42,51 +45,49 @@ export class Messages {
     if (Platform.OS !== 'ios') {
       return null;
     }
-    return ExpoTargetsMessagesModule.getPresentationStyle();
+    return native().getPresentationStyle();
   }
 
   requestPresentationStyle(style: PresentationStyle): void {
     if (Platform.OS !== 'ios') {
       return;
     }
-    ExpoTargetsMessagesModule.requestPresentationStyle(style);
+    native().requestPresentationStyle(style);
   }
 
   sendMessage(layout: MessageLayout): void {
     if (Platform.OS !== 'ios') {
       return;
     }
-    ExpoTargetsMessagesModule.sendMessage(layout);
+    native().sendMessage(layout);
   }
 
   sendUpdate(layout: MessageLayout, sessionId: string): void {
     if (Platform.OS !== 'ios') {
       return;
     }
-    ExpoTargetsMessagesModule.sendUpdate(layout, sessionId);
+    native().sendUpdate(layout, sessionId);
   }
 
   createSession(): string | null {
     if (Platform.OS !== 'ios') {
       return null;
     }
-    return ExpoTargetsMessagesModule.createSession();
+    return native().createSession();
   }
 
   insertAttachment(payload: AttachmentPayload = {}): Promise<boolean> {
     if (Platform.OS !== 'ios') {
       return Promise.resolve(false);
     }
-    return Promise.resolve(
-      ExpoTargetsMessagesModule.insertAttachment(payload)
-    ).then(Boolean);
+    return Promise.resolve(native().insertAttachment(payload)).then(Boolean);
   }
 
   getConversationInfo(): ConversationInfo | null {
     if (Platform.OS !== 'ios') {
       return null;
     }
-    return ExpoTargetsMessagesModule.getConversationInfo();
+    return native().getConversationInfo();
   }
 
   addEventListener(
@@ -96,7 +97,7 @@ export class Messages {
     if (Platform.OS !== 'ios') {
       return { remove: () => {} };
     }
-    return ExpoTargetsMessagesModule.addListener(
+    return native().addListener(
       eventName,
       (event: { presentationStyle: PresentationStyle }) => {
         listener(event.presentationStyle);
@@ -105,71 +106,20 @@ export class Messages {
   }
 }
 
-// Standalone functions for backwards compatibility
-export const getPresentationStyle = (): PresentationStyle | null => {
-  if (Platform.OS !== 'ios') {
-    return null;
-  }
-  return ExpoTargetsMessagesModule.getPresentationStyle();
-};
-
-export const requestPresentationStyle = (style: PresentationStyle): void => {
-  if (Platform.OS !== 'ios') {
-    return;
-  }
-  ExpoTargetsMessagesModule.requestPresentationStyle(style);
-};
-
-export const sendMessage = (layout: MessageLayout): void => {
-  if (Platform.OS !== 'ios') {
-    return;
-  }
-  ExpoTargetsMessagesModule.sendMessage(layout);
-};
-
-export const sendUpdate = (layout: MessageLayout, sessionId: string): void => {
-  if (Platform.OS !== 'ios') {
-    return;
-  }
-  ExpoTargetsMessagesModule.sendUpdate(layout, sessionId);
-};
-
-export const createSession = (): string | null => {
-  if (Platform.OS !== 'ios') {
-    return null;
-  }
-  return ExpoTargetsMessagesModule.createSession();
-};
-
-export const insertAttachment = (
-  payload: AttachmentPayload = {}
-): Promise<boolean> => {
-  if (Platform.OS !== 'ios') {
-    return Promise.resolve(false);
-  }
-  return Promise.resolve(
-    ExpoTargetsMessagesModule.insertAttachment(payload)
-  ).then(Boolean);
-};
-
-export const getConversationInfo = (): ConversationInfo | null => {
-  if (Platform.OS !== 'ios') {
-    return null;
-  }
-  return ExpoTargetsMessagesModule.getConversationInfo();
-};
-
+// Standalone functions for backwards compatibility.
+const shared = new Messages();
+export const getPresentationStyle = () => shared.getPresentationStyle();
+export const requestPresentationStyle = (style: PresentationStyle) =>
+  shared.requestPresentationStyle(style);
+export const sendMessage = (layout: MessageLayout) =>
+  shared.sendMessage(layout);
+export const sendUpdate = (layout: MessageLayout, sessionId: string) =>
+  shared.sendUpdate(layout, sessionId);
+export const createSession = () => shared.createSession();
+export const insertAttachment = (payload: AttachmentPayload = {}) =>
+  shared.insertAttachment(payload);
+export const getConversationInfo = () => shared.getConversationInfo();
 export const addEventListener = (
   eventName: 'onPresentationStyleChange',
   listener: (style: PresentationStyle) => void
-) => {
-  if (Platform.OS !== 'ios') {
-    return { remove: () => {} };
-  }
-  return ExpoTargetsMessagesModule.addListener(
-    eventName,
-    (event: { presentationStyle: PresentationStyle }) => {
-      listener(event.presentationStyle);
-    }
-  );
-};
+) => shared.addEventListener(eventName, listener);

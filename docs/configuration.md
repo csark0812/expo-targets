@@ -405,7 +405,7 @@ Android widgets are supported with **Glance** (Jetpack Compose) or **RemoteViews
 
 | Option               | Default                  | Description                                                         |
 | -------------------- | ------------------------ | ------------------------------------------------------------------- |
-| `widgetType`         | `"glance"`               | `"glance"` (Compose, API 33+) or `"remoteviews"` (XML, API 26+)     |
+| `widgetType`         | `"glance"`               | `"glance"` (Compose, API 33+), `"remoteviews"` (XML, API 26+), or `"expo-ui"` (the `entry` layout rendered by expo-widgets, SDK 58+; see [widgets.md](widgets.md#android-expo-ui-widgets)) |
 | `minWidth`           | `"180dp"`                | Minimum widget width                                                |
 | `minHeight`          | `"110dp"`                | Minimum widget height                                               |
 | `resizeMode`         | `"horizontal\|vertical"` | `"none"`, `"horizontal"`, `"vertical"`, or `"horizontal\|vertical"` |

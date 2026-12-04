@@ -11,16 +11,15 @@ import {
 import {
   APP_GROUP_ENTITLEMENT_KEY,
   EXPO_MODULES_MINIMUM_DEPLOYMENT_TARGET,
+  isExpoUiWidget,
   isReactNativeCompatible,
   isReactNativeNative,
   isReactNativeWeb,
   isWatchOSType,
-  isWidgetKitType,
   REACT_NATIVE_COMPATIBLE_TYPES,
   requiresAppGroup,
   resolveTargetBundleIdentifier,
   resolveTargetEntitlements,
-  resolveUiMode,
   shouldUseAppGroups,
   TYPE_CHARACTERISTICS,
 } from '../../domain';
@@ -53,14 +52,7 @@ interface IosTargetProps extends IOSTargetConfigWithReactNative {
 
 function validateEntry(props: IosTargetProps, projectRoot: string): void {
   if (props.entry) {
-    const uiMode = resolveUiMode({
-      type: props.type,
-      entry: props.entry,
-      ui: props.ui,
-    });
-    const allowExpoUiWidget =
-      uiMode === 'expo-ui' && isWidgetKitType(props.type);
-    if (!(isReactNativeCompatible(props.type) || allowExpoUiWidget)) {
+    if (!(isReactNativeCompatible(props.type) || isExpoUiWidget(props))) {
       throw new Error(
         `Target '${props.name}' (type: ${props.type}) does not support an entry. ` +
           `'entry' can be used with: ${REACT_NATIVE_COMPATIBLE_TYPES.join(', ')}, ` +
@@ -235,7 +227,8 @@ const withTargetPods: ConfigPlugin<{
   }
 
   const isWebBasedEntry = Boolean(props.entry) && isReactNativeWeb(props.type);
-  const isExpoUiWidget = isExpoUiWidgetTarget(props);
+  // watch-widget never reaches here (watchOS targets skip the Podfile above).
+  const expoUiWidget = isExpoUiWidget(props);
 
   return withTargetPodfile(config, {
     targetName: targetProductName, // Use sanitized name to match Xcode target
@@ -243,21 +236,12 @@ const withTargetPods: ConfigPlugin<{
     extensionType: props.type,
     excludedPackages: props.excludedPackages,
     linkerTokens: props.linkerTokens,
-    standalone: !props.entry || isWebBasedEntry || isExpoUiWidget,
-    expoUiWidget: isExpoUiWidget,
+    standalone: !props.entry || isWebBasedEntry || expoUiWidget,
+    expoUiWidget,
     targetDirectory: props.directory, // For pods.rb file detection
     logger: props.logger,
   });
 };
-
-function isExpoUiWidgetTarget(props: IosTargetProps): boolean {
-  const uiMode = resolveUiMode({
-    type: props.type,
-    entry: props.entry,
-    ui: props.ui,
-  });
-  return uiMode === 'expo-ui' && props.type === 'widget';
-}
 
 /**
  * Configure EAS Build credentials so it creates the App ID and provisioning
@@ -304,12 +288,7 @@ function withExpoWidgetsAppGroupKeys(
   config: Parameters<typeof withInfoPlist>[0],
   props: IosTargetProps
 ) {
-  const uiMode = resolveUiMode({
-    type: props.type,
-    entry: props.entry,
-    ui: props.ui,
-  });
-  if (uiMode !== 'expo-ui' || !isWidgetKitType(props.type) || !props.appGroup) {
+  if (!(isExpoUiWidget(props) && props.appGroup)) {
     return config;
   }
 

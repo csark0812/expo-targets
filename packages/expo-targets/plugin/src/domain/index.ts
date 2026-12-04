@@ -70,4 +70,4 @@ export {
 } from './typeSets';
 export type { ExtensionType } from './types';
 export type { UiMode } from './uiMode';
-export { isIllegalUiMode, resolveUiMode } from './uiMode';
+export { isExpoUiWidget, isIllegalUiMode, resolveUiMode } from './uiMode';

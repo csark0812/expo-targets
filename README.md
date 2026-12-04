@@ -11,7 +11,7 @@
 
 Add **share extensions**, **action extensions**, **App Clips**, **iMessage apps**, **stickers**, **wallet extensions**, and other Apple targets that Expo does not ship. React Native UIs are supported where the platform allows them.
 
-> **Widgets:** Native WidgetKit and Live Activities are first-class in this library. Official [`expo-widgets`](https://docs.expo.dev/versions/latest/sdk/widgets/) is an alternate React / Expo-UI path. Do not run both WidgetKit generators in one app. Android widgets are first-class Glance / Compose. `LiveActivity.*` on Android is an ongoing-notification helper. See [widgets.md](./docs/widgets.md) and [limits.md](./docs/limits.md).
+> **Widgets:** Native WidgetKit and Live Activities are first-class in this library. Official [`expo-widgets`](https://docs.expo.dev/versions/latest/sdk/widgets/) is an alternate React / Expo-UI path. Do not run both WidgetKit generators in one app. Android widgets are first-class Glance / RemoteViews, or Expo UI through expo-widgets (`android.widgetType: "expo-ui"`). `LiveActivity.*` on Android is an ongoing-notification helper. See [widgets.md](./docs/widgets.md) and [limits.md](./docs/limits.md).
 
 > **Important:** You must use a development build (`npx expo run:ios`). Expo Go is not supported.
 >
@@ -160,6 +160,7 @@ See [examples/README.md](./examples/README.md) for the full suite (~48 hosts), a
 - **[Community and adoption](./docs/adoption.md)** — Public implementation reports, maintenance loops, and independently verifiable signals
 - **[React Native Extensions](./docs/react-native-extensions.md)** — RN runtime contract + Metro; [App Group OTA / eas update](./docs/react-native-extensions.md#extension-bundle-sideload-with-expo-updates)
 - **[Widgets](./docs/widgets.md)** — WidgetKit / Live Activities ownership vs `expo-widgets`
+- **[Choosing a library](./docs/comparison.md)** — expo-targets vs apple-targets, expo-widgets, Voltra and others, plus a migration guide
 - **[Configuration](./docs/configuration.md)** — All config options
 - **[API Reference](./docs/api.md)** — JavaScript/TypeScript API ([`ExtensionUpdates`](./docs/api.md#extensionupdates))
 - **[Deprecations](./docs/deprecations.md)** — Roadmap freeze (no orphan stubs)

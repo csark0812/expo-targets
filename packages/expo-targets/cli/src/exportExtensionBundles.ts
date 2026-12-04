@@ -37,6 +37,8 @@ type ExportTargetOpts = {
   bundleFiles?: Record<string, string>;
   runHermes?: HermesExportRunner;
   runtimeVersion: string;
+  /** Expo config loaded once by the caller. */
+  expo: ReturnType<typeof loadProject>['expo'];
 };
 
 type ExportTargetResult =
@@ -102,7 +104,7 @@ function resolveTargetRuntimeVersion(
 ): string {
   return (
     resolveRuntimeVersion(
-      loadProject(opts.projectRoot).expo,
+      opts.expo,
       (target.config as { runtimeVersion?: string }).runtimeVersion
     ) ||
     opts.runtimeVersion ||
@@ -227,6 +229,7 @@ export function runExportExtensionBundles(opts: {
     bundleFiles: opts.bundleFiles,
     runHermes: opts.runHermes,
     runtimeVersion,
+    expo: ctx.expo,
   });
   if (code !== 0) {
     return { code, written };

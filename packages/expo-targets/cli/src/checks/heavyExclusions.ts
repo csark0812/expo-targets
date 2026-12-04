@@ -1,6 +1,6 @@
 import { isReactNativeNativeType } from '../../../plugin/build/domain';
 import { resolveNativeUnlink } from '../../../plugin/build/resolveExcludedPackages';
-import type { CheckResult, ProjectContext } from '../types';
+import type { ProjectContext } from '../types';
 
 export function nativeUnlinkSummaries(ctx: ProjectContext): string[] {
   const lines: string[] = [];
@@ -29,9 +29,4 @@ export function nativeUnlinkSummaries(ctx: ProjectContext): string[] {
   }
 
   return lines;
-}
-
-/** Invert is default. Unused-host warnings are no longer emitted. */
-export function warnHeavyExclusions(_ctx: ProjectContext): CheckResult[] {
-  return [];
 }

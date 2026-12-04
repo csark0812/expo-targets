@@ -16,6 +16,8 @@ import {
   insertTargetBlock,
   removeTargetBlock,
 } from './podfile';
+import { listTargetBlocks } from './rubyBlocks';
+import { findStandaloneExtensionTargets } from './scan';
 
 const fixturesDir = path.join(__dirname, '../../../../__fixtures__/podfile');
 const plainPodfile = fs.readFileSync(
@@ -356,5 +358,70 @@ end
 `);
     expect(next).toContain('expo_widgets_post_install(installer)');
     expect(next).toContain('react_native_post_install(installer)');
+  });
+});
+
+describe('applyPodfilePlan on the Expo SDK Podfile', () => {
+  const expoPodfile = fs.readFileSync(
+    path.join(fixturesDir, 'expo-sdk.Podfile'),
+    'utf-8'
+  );
+  const ctx = { mainTargetName: 'App', logger: new Logger(false) };
+
+  test('standalone target lands after the host block and is rescanned', () => {
+    const out = applyPodfilePlan(
+      expoPodfile,
+      {
+        targetName: 'Widget',
+        deploymentTarget: '17.0',
+        extensionType: 'widget',
+        standalone: true,
+      } as never,
+      ctx
+    );
+    const blocks = listTargetBlocks(out);
+    expect(blocks.find((b) => b.name === 'Widget')?.depth).toBe(0);
+    expect(findStandaloneExtensionTargets(out, 'App')).toEqual([
+      { targetName: 'Widget', deploymentTarget: '17.0' },
+    ]);
+    // The deployment-target rule was injected into post_install.
+    expect(out).toContain("target.name == 'Pods-Widget'");
+    // Re-applying is a no-op.
+    expect(
+      applyPodfilePlan(
+        out,
+        {
+          targetName: 'Widget',
+          deploymentTarget: '17.0',
+          extensionType: 'widget',
+          standalone: true,
+        } as never,
+        ctx
+      )
+    ).toBe(out);
+  });
+});
+
+describe('framework paths Ruby rule', () => {
+  // Regression: the appex links Expo / React only because the multiline match
+  // carries the host's OTHER_LDFLAGS (and the keys after FRAMEWORK_SEARCH_PATHS).
+  test('copies the host xcconfig tail, including OTHER_LDFLAGS', () => {
+    const block = ensureReactNativeExtensionFrameworkPaths(
+      plainPodfile,
+      [{ targetName: 'Share', deploymentTarget: '16.4' }],
+      'App'
+    );
+    expect(block).toContain(
+      'main_xcconfig_content.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)'
+    );
+    const ruby = `host = "FRAMEWORK_SEARCH_PATHS = a b\\nOTHER_LDFLAGS = -framework \\"Expo\\"\\n"
+m = host.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)
+print m[1]`;
+    const result = Bun.spawnSync(['ruby', '-e', ruby]);
+    if (result.exitCode === 0) {
+      expect(result.stdout.toString()).toContain(
+        'OTHER_LDFLAGS = -framework "Expo"'
+      );
+    }
   });
 });
