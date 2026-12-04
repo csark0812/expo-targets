@@ -74,6 +74,7 @@ export function generateLiveActivityBridgeSwift(
   const staticInit = initArgs(staticFields);
   const stateInit = initArgs(stateFields);
   const objcName = `ExpoTargetsLABridge_${name}`;
+  const pushType = config.pushType === 'token' ? '.token' : 'nil';
 
   return `import ActivityKit
 import Foundation
@@ -101,6 +102,129 @@ ${stateDecode}
   }
 }
 
+@available(iOS 16.2, *)
+private func ${name}PushType(_ options: [String: Any]) -> PushType? {
+  if #available(iOS 18.0, *), let channel = ExpoTargetsLiveActivityOptions.channelId(options) {
+    return .channel(channel)
+  }
+  return ${pushType}
+}
+
+@available(iOS 16.2, *)
+private func ${name}Activity(_ activityId: String) -> Activity<${name}>? {
+  Activity<${name}>.activities.first(where: { $0.id == activityId })
+}
+
+@available(iOS 16.2, *)
+private func ${name}Content(
+  _ state: ${name}.ContentState,
+  _ options: [String: Any]
+) -> ActivityContent<${name}.ContentState> {
+  ActivityContent(
+    state: state,
+    staleDate: ExpoTargetsLiveActivityOptions.staleDate(options),
+    relevanceScore: ExpoTargetsLiveActivityOptions.relevanceScore(options)
+  )
+}
+
+@available(iOS 16.2, *)
+private func ${name}Alert(_ options: [String: Any]) -> AlertConfiguration? {
+  guard let alert = options["alert"] as? [String: Any] else { return nil }
+  let title = alert["title"] as? String ?? ""
+  let body = alert["body"] as? String ?? ""
+  let sound: AlertConfiguration.AlertSound
+  if let name = alert["sound"] as? String, name != "default" {
+    sound = .named(name)
+  } else {
+    sound = .default
+  }
+  return AlertConfiguration(
+    title: LocalizedStringResource(stringLiteral: title),
+    body: LocalizedStringResource(stringLiteral: body),
+    sound: sound
+  )
+}
+
+@available(iOS 16.2, *)
+private func ${name}DismissalPolicy(_ options: [String: Any]) -> ActivityUIDismissalPolicy {
+  if let ms = options["dismissalPolicy"] as? Double {
+    return .after(Date(timeIntervalSince1970: ms / 1000))
+  }
+  if options["dismissalPolicy"] as? String == "default" {
+    return .default
+  }
+  return .immediate
+}
+
+/// Watches push tokens, push-to-start tokens and state for ${name}.
+/// Tasks start once; \`start\` re-binds the emitter (JS reload).
+@available(iOS 16.2, *)
+private final class ${name}Observer: @unchecked Sendable {
+  static let shared = ${name}Observer()
+  private let lock = NSLock()
+  private var watched: Set<String> = []
+  private var emit: ExpoTargetsLiveActivityBridge.Emit?
+
+  func start(_ emit: @escaping ExpoTargetsLiveActivityBridge.Emit) {
+    lock.lock()
+    let first = self.emit == nil
+    self.emit = emit
+    lock.unlock()
+    guard first else { return }
+    for activity in Activity<${name}>.activities {
+      watch(activity)
+    }
+    Task {
+      for await activity in Activity<${name}>.activityUpdates {
+        self.watch(activity)
+      }
+    }
+    if #available(iOS 17.2, *) {
+      Task {
+        for await data in Activity<${name}>.pushToStartTokenUpdates {
+          self.send("onPushToStartToken", [
+            "attributesName": "${name}",
+            "token": ExpoTargetsLiveActivityOptions.hex(data),
+          ])
+        }
+      }
+    }
+  }
+
+  func watch(_ activity: Activity<${name}>) {
+    lock.lock()
+    let isNew = emit != nil && watched.insert(activity.id).inserted
+    lock.unlock()
+    guard isNew else { return }
+    let activityId = activity.id
+    Task {
+      for await data in activity.pushTokenUpdates {
+        self.send("onPushToken", [
+          "activityId": activityId,
+          "attributesName": "${name}",
+          "token": ExpoTargetsLiveActivityOptions.hex(data),
+        ])
+      }
+    }
+    Task {
+      for await state in activity.activityStateUpdates {
+        self.send("onStateChange", [
+          "activityId": activityId,
+          "attributesName": "${name}",
+          "state": "\\(state)",
+        ])
+      }
+    }
+  }
+
+  private func send(_ eventName: String, _ payload: [String: Any]) {
+    lock.lock()
+    let emit = self.emit
+    lock.unlock()
+    emit?(eventName, payload)
+  }
+}
+
 private final class ${name}BridgeRegistration {
   static let shared = ${name}BridgeRegistration()
 
@@ -109,34 +233,27 @@ private final class ${name}BridgeRegistration {
       attributesName: "${name}",
       handler: ExpoTargetsLiveActivityBridge.Handler(
         start: { attributesJson, contentStateJson in
-          guard #available(iOS 16.2, *) else {
-            throw NSError(
-              domain: "ExpoTargetsLiveActivity",
-              code: 16,
-              userInfo: [NSLocalizedDescriptionKey: "Live Activities require iOS 16.2+"]
-            )
-          }
+          guard #available(iOS 16.2, *) else { throw ${name}Unavailable() }
           let attributes = ${name}JSON.attributes(from: attributesJson)
           let state = ${name}JSON.contentState(from: contentStateJson)
           let activity = try Activity.request(
             attributes: attributes,
             content: .init(state: state, staleDate: nil),
-            pushType: ${config.pushType === 'token' ? '.token' : 'nil'}
+            pushType: ${name}PushType([:])
           )
+          ${name}Observer.shared.watch(activity)
           return activity.id
         },
         update: { activityId, contentStateJson in
           guard #available(iOS 16.2, *) else { return false }
-          guard let activity = Activity<${name}>.activities.first(where: { $0.id == activityId })
-          else { return false }
+          guard let activity = ${name}Activity(activityId) else { return false }
           let state = ${name}JSON.contentState(from: contentStateJson)
           await activity.update(.init(state: state, staleDate: nil))
           return true
         },
         end: { activityId in
           guard #available(iOS 16.2, *) else { return }
-          guard let activity = Activity<${name}>.activities.first(where: { $0.id == activityId })
-          else { return }
+          guard let activity = ${name}Activity(activityId) else { return }
           await activity.end(nil, dismissalPolicy: .immediate)
         },
         endAll: {
@@ -144,10 +261,58 @@ private final class ${name}BridgeRegistration {
           for activity in Activity<${name}>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)
           }
+        },
+        startWithOptions: { attributesJson, contentStateJson, optionsJson in
+          guard #available(iOS 16.2, *) else { throw ${name}Unavailable() }
+          let options = ExpoTargetsLiveActivityOptions.dict(optionsJson)
+          let attributes = ${name}JSON.attributes(from: attributesJson)
+          let state = ${name}JSON.contentState(from: contentStateJson)
+          let activity = try Activity.request(
+            attributes: attributes,
+            content: ${name}Content(state, options),
+            pushType: ${name}PushType(options)
+          )
+          ${name}Observer.shared.watch(activity)
+          return activity.id
+        },
+        updateWithOptions: { activityId, contentStateJson, optionsJson in
+          guard #available(iOS 16.2, *) else { return false }
+          guard let activity = ${name}Activity(activityId) else { return false }
+          let options = ExpoTargetsLiveActivityOptions.dict(optionsJson)
+          let state = ${name}JSON.contentState(from: contentStateJson)
+          let content = ${name}Content(state, options)
+          if let alert = ${name}Alert(options) {
+            await activity.update(content, alertConfiguration: alert)
+          } else {
+            await activity.update(content)
+          }
+          return true
+        },
+        endWithOptions: { activityId, optionsJson in
+          guard #available(iOS 16.2, *) else { return false }
+          guard let activity = ${name}Activity(activityId) else { return false }
+          let options = ExpoTargetsLiveActivityOptions.dict(optionsJson)
+          let content = (options["contentStateJson"] as? String).map {
+            ${name}Content(${name}JSON.contentState(from: $0), options)
+          }
+          await activity.end(content, dismissalPolicy: ${name}DismissalPolicy(options))
+          return true
+        },
+        pushToken: { activityId in
+          guard #available(iOS 16.2, *) else { return nil }
+          return ${name}Activity(activityId)?.pushToken.map(ExpoTargetsLiveActivityOptions.hex)
+        },
+        observe: { emit in
+          guard #available(iOS 16.2, *) else { return }
+          ${name}Observer.shared.start(emit)
         }
       )
     )
   }
+}
+
+private struct ${name}Unavailable: LocalizedError {
+  var errorDescription: String? { "Live Activities require iOS 16.2+" }
 }
 
 /// ObjC + cdecl entry so ExpoTargetsLiveActivityModule can force-register

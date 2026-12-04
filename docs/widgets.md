@@ -94,6 +94,60 @@ await orderLive.update(id, { status: 'ready', progress: 1 });
 await LiveActivity.endAll();
 ```
 
+### Push updates, alerts and dismissal
+
+Set `"pushType": "token"` on the `liveActivity` config so ActivityKit issues an APNs update token for each activity. Then send the tokens to your server:
+
+```ts
+// Register before start so the first token is not missed. Tokens can rotate.
+const tokenSub = orderLive.addPushTokenListener(({ activityId, token }) => {
+  api.saveLiveActivityToken(activityId, token); // hex string
+});
+// iOS 17.2+: token your server uses to start an activity remotely.
+const startSub = orderLive.addPushToStartTokenListener(({ token }) => {
+  api.savePushToStartToken(token);
+});
+// active | stale | ended | dismissed | pending
+const stateSub = orderLive.addStateListener(({ activityId, state }) => {
+  if (state === 'dismissed') api.forgetLiveActivity(activityId);
+});
+
+const id = await orderLive.start({
+  attributes: { orderId: '12' },
+  contentState: { status: 'preparing', progress: 0.1 },
+  staleDate: Date.now() + 15 * 60_000, // Date or ms since epoch
+  relevanceScore: 50,
+  // channelId: 'abc', // iOS 18+ broadcast push, overrides pushType
+});
+await orderLive.getPushToken(id); // current token or null
+
+await orderLive.update(
+  id,
+  { status: 'ready', progress: 1 },
+  { alert: { title: 'Order ready', body: 'Pick up at counter 2' } }
+);
+
+await orderLive.end(id, {
+  contentState: { status: 'picked up', progress: 1 },
+  dismissalPolicy: 'default', // 'immediate' (default) | 'default' | Date | ms
+});
+```
+
+The APNs payload's `content-state` keys are the `contentState` fields from the config, because the generated Swift `ContentState` is `Codable` with those names:
+
+```json
+{
+  "aps": {
+    "timestamp": 1765000000,
+    "event": "update",
+    "content-state": { "status": "ready", "progress": 1 },
+    "alert": { "title": "Order ready", "body": "Pick up at counter 2" }
+  }
+}
+```
+
+Send it with `apns-push-type: liveactivity` and topic `<bundle id>.push-type.liveactivity`. On Android, these calls resolve to `null` or return a no-op subscription; use the FCM notification path instead. For expo-ui Live Activities, `getPushToken` works but the listeners and options apply to native (CNG) Live Activities only.
+
 ## Scaffolding
 
 ```bash
@@ -182,7 +236,7 @@ Use the same `appGroup` as `target.config.json`.
 
 - `addUserInteractionListener` — widget Button presses (iOS AppIntent → host; Android Glance/RemoteViews Bump → `ExpoTargetsStorage` `onUserInteraction` with the same event shape).
 - `createLiveActivityLayout(name, slots)` — multi-slot LA UI in the same entry as the home Layout; host code uses `createTarget('Folder').liveActivity('AttributesName')` to start/update/end.
-- `ios.liveActivity.pushType: "token"` — native CNG requests ActivityKit push tokens; `addPushToStartTokenListener` for push-to-start. Simulator cannot prove APNs — agent-device CLAIMS for DI / push / StandBy.
+- `ios.liveActivity.pushType: "token"` — native CNG requests ActivityKit push tokens. Read them with the handle's `addPushTokenListener` / `getPushToken`, and push-to-start tokens with the handle's `addPushToStartTokenListener` (see [Push updates](#push-updates-alerts-and-dismissal)). The top-level `addPushToStartTokenListener` still covers expo-ui (expo-widgets) Live Activities. Simulator cannot prove APNs — agent-device CLAIMS for DI / push / StandBy.
 
 ## Control Center controls
 

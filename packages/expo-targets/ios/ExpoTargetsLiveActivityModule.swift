@@ -10,6 +10,8 @@ public class ExpoTargetsLiveActivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExpoTargetsLiveActivity")
 
+    Events("onPushToken", "onPushToStartToken", "onStateChange")
+
     AsyncFunction("start") {
       (attributesName: String, attributesJson: String, contentStateJson: String) -> String in
       guard #available(iOS 16.2, *) else {
@@ -28,6 +30,73 @@ public class ExpoTargetsLiveActivityModule: Module {
         )
       }
       return try await handler.start(attributesJson, contentStateJson)
+    }
+
+    AsyncFunction("startWithOptions") {
+      (attributesName: String, attributesJson: String, contentStateJson: String, optionsJson: String)
+        -> String in
+      guard #available(iOS 16.2, *) else {
+        throw liveActivityError(16, "Live Activities require iOS 16.2+")
+      }
+      guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+        throw liveActivityError(1, "Live Activities disabled in Settings")
+      }
+      ensureGeneratedBridgeRegistered(attributesName)
+      guard let handler = ExpoTargetsLiveActivityBridge.handler(for: attributesName) else {
+        throw liveActivityError(
+          2, "No Live Activity bridge registered for \"\(attributesName)\". Run prebuild."
+        )
+      }
+      if let startWithOptions = handler.startWithOptions {
+        return try await startWithOptions(attributesJson, contentStateJson, optionsJson)
+      }
+      return try await handler.start(attributesJson, contentStateJson)
+    }
+
+    AsyncFunction("updateWithOptions") {
+      (activityId: String, contentStateJson: String, optionsJson: String) -> Bool in
+      guard #available(iOS 16.2, *) else { return false }
+      for handler in ExpoTargetsLiveActivityBridge.allHandlers() {
+        if let updateWithOptions = handler.updateWithOptions {
+          if try await updateWithOptions(activityId, contentStateJson, optionsJson) { return true }
+        } else if try await handler.update(activityId, contentStateJson) {
+          return true
+        }
+      }
+      return false
+    }
+
+    AsyncFunction("endWithOptions") { (activityId: String, optionsJson: String) in
+      guard #available(iOS 16.2, *) else { return }
+      for handler in ExpoTargetsLiveActivityBridge.allHandlers() {
+        if let endWithOptions = handler.endWithOptions {
+          if try await endWithOptions(activityId, optionsJson) { return }
+        } else {
+          try await handler.end(activityId)
+        }
+      }
+    }
+
+    AsyncFunction("getPushToken") { (activityId: String) -> String? in
+      guard #available(iOS 16.2, *) else { return nil }
+      for handler in ExpoTargetsLiveActivityBridge.allHandlers() {
+        if let token = handler.pushToken?(activityId) { return token }
+      }
+      return nil
+    }
+
+    /// Start watching push tokens, push-to-start tokens and state for one
+    /// attributes type. Safe to call repeatedly (re-binds the emitter on reload).
+    AsyncFunction("observe") { (attributesName: String) -> Bool in
+      guard #available(iOS 16.2, *) else { return false }
+      ensureGeneratedBridgeRegistered(attributesName)
+      guard let observe = ExpoTargetsLiveActivityBridge.handler(for: attributesName)?.observe else {
+        return false
+      }
+      observe { [weak self] eventName, payload in
+        self?.sendEvent(eventName, payload)
+      }
+      return true
     }
 
     AsyncFunction("update") { (activityId: String, contentStateJson: String) -> Bool in
