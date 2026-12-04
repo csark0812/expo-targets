@@ -58,51 +58,38 @@ class ExpoTargetsStorageModule : Module() {
     }
 
     Function("setInt") { key: String, value: Int, suite: String?, targetName: String? ->
-      val resolved = resolveKey(key, targetName)
-      ExpoTargetsLogger.d(TAG, "setInt: key=$resolved, value=$value, suite=$suite")
-      val prefs = getSharedPreferences(suite)
-      prefs.edit().putInt(resolved, value).commit().also { success ->
-        ExpoTargetsLogger.d(TAG, "setInt committed: $success")
-      }
+      getSharedPreferences(suite).edit().putInt(resolveKey(key, targetName), value).commit()
     }
 
     Function("setString") { key: String, value: String, suite: String?, targetName: String? ->
-      val resolved = resolveKey(key, targetName)
-      ExpoTargetsLogger.d(TAG, "setString: key=$resolved, value=$value, suite=$suite")
-      val prefs = getSharedPreferences(suite)
-      prefs.edit().putString(resolved, value).commit().also { success ->
-        ExpoTargetsLogger.d(TAG, "setString committed: $success")
-      }
+      getSharedPreferences(suite).edit().putString(resolveKey(key, targetName), value).commit()
     }
 
-    Function("setObject") { key: String, value: Map<String, Any?>, suite: String?, targetName: String? ->
-      val resolved = resolveKey(key, targetName)
-      ExpoTargetsLogger.d(TAG, "setObject: key=$resolved, value=$value, suite=$suite")
-      val prefs = getSharedPreferences(suite)
-      // Convert map to JSON string for storage
-      val jsonString =
-        value.entries.joinToString(",", "{", "}") { (k, v) ->
-          "\"$k\":${
-            when (v) {
-              is String -> "\"$v\""
-              is Number -> v.toString()
-              is Boolean -> v.toString()
-              null -> "null"
-              else -> "\"$v\""
-            }
-          }"
-        }
-      val success = prefs.edit().putString(resolved, jsonString).commit()
-      ExpoTargetsLogger.d(TAG, "setObject committed: $success, json=$jsonString")
-      success
+    // Batch write: one editor and one commit for a whole `setData`. Values
+    // arrive pre-split by JS type. Integral numbers are stored as Int when they
+    // fit (what widget readers use) and Long otherwise (e.g. Date.now());
+    // fractional numbers as Float, the only floating type SharedPreferences has.
+    Function("setMany") {
+        strings: Map<String, String>,
+        numbers: Map<String, Double>,
+        bools: Map<String, Boolean>,
+        suite: String?,
+        targetName: String? ->
+      val editor = getSharedPreferences(suite).edit()
+      strings.forEach { (key, value) -> editor.putString(resolveKey(key, targetName), value) }
+      numbers.forEach { (key, value) -> putNumber(editor, resolveKey(key, targetName), value) }
+      bools.forEach { (key, value) -> editor.putBoolean(resolveKey(key, targetName), value) }
+      editor.commit()
     }
 
     Function("get") { key: String, suite: String?, targetName: String? ->
-      val resolved = resolveKey(key, targetName)
-      val prefs = getSharedPreferences(suite)
-      val value = prefs.getString(resolved, null)
-      ExpoTargetsLogger.d(TAG, "get: key=$resolved, suite=$suite, value=$value")
-      value
+      // Stringify like iOS `string(forKey:)`; getString alone throws on non-strings.
+      getSharedPreferences(suite).all[resolveKey(key, targetName)]?.toString()
+    }
+
+    // Typed read (number / boolean / string), unlike `get` which stringifies.
+    Function("getValue") { key: String, suite: String?, targetName: String? ->
+      getSharedPreferences(suite).all[resolveKey(key, targetName)]
     }
 
     Function("remove") { key: String, suite: String?, targetName: String? ->
@@ -123,7 +110,6 @@ class ExpoTargetsStorageModule : Module() {
             .filter { it.startsWith(prefix) }
             .map { it.removePrefix(prefix) }
         }
-      ExpoTargetsLogger.d(TAG, "getAllKeys: suite=$suite, keys=$keys")
       keys
     }
 
@@ -139,7 +125,6 @@ class ExpoTargetsStorageModule : Module() {
             .filterKeys { it.startsWith(prefix) }
             .mapKeys { it.key.removePrefix(prefix) }
         }
-      ExpoTargetsLogger.d(TAG, "getAllData: suite=$suite, data=$data")
       data
     }
 
@@ -308,6 +293,14 @@ class ExpoTargetsStorageModule : Module() {
     // Fall back to constructed Glance FQCN even if not yet in installedProviders.
     val constructed = candidates.firstOrNull() ?: return null
     return ComponentName(pkg, constructed)
+  }
+
+  private fun putNumber(editor: SharedPreferences.Editor, key: String, value: Double) {
+    when {
+      value % 1.0 != 0.0 || value.isInfinite() -> editor.putFloat(key, value.toFloat())
+      value >= Int.MIN_VALUE && value <= Int.MAX_VALUE -> editor.putInt(key, value.toInt())
+      else -> editor.putLong(key, value.toLong())
+    }
   }
 
   private fun resolveKey(key: String, targetName: String?): String {

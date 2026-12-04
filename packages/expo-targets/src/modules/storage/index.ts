@@ -13,7 +13,21 @@ const ExpoTargetsStorageModule = requireNativeModule('ExpoTargetsStorage') as {
     suite: string | null,
     targetName?: string
   ) => void;
+  /** Batch write; values pre-split by JS type so each keeps its native type. */
+  setMany?: (
+    strings: Record<string, string>,
+    numbers: Record<string, number>,
+    bools: Record<string, boolean>,
+    suite: string | null,
+    targetName?: string
+  ) => void;
   remove: (key: string, suite: string | null, targetName?: string) => void;
+  /** Typed read (number / boolean / string). */
+  getValue?: (
+    key: string,
+    suite: string | null,
+    targetName?: string
+  ) => unknown;
   get: (
     key: string,
     suite: string | null,
@@ -36,6 +50,56 @@ const ExpoTargetsStorageModule = requireNativeModule('ExpoTargetsStorage') as {
   getHostedWidgetCount?: (targetName: string) => number;
 };
 
+/**
+ * Objects and arrays are stored as JSON text, so only text that looks like a
+ * JSON object/array is parsed back. Plain strings such as "123" or "true" stay
+ * strings; numbers and booleans come back typed from the native store.
+ */
+function decodeStoredValue(value: unknown): unknown {
+  if (typeof value !== 'string') {
+    return value;
+  }
+  const first = value.trimStart()[0];
+  if (first !== '{' && first !== '[') {
+    return value;
+  }
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+interface SplitEntries {
+  strings: Record<string, string>;
+  numbers: Record<string, number>;
+  bools: Record<string, boolean>;
+  removed: string[];
+}
+
+function splitEntries(data: Record<string, unknown>): SplitEntries {
+  const split: SplitEntries = {
+    strings: {},
+    numbers: {},
+    bools: {},
+    removed: [],
+  };
+  for (const [key, value] of Object.entries(data)) {
+    if (value === null || value === undefined) {
+      split.removed.push(key);
+    } else if (typeof value === 'number') {
+      split.numbers[key] = value;
+    } else if (typeof value === 'boolean') {
+      split.bools[key] = value;
+    } else if (typeof value === 'string') {
+      split.strings[key] = value;
+    } else {
+      split.strings[key] = JSON.stringify(value);
+    }
+  }
+  return split;
+}
+
 export class AppGroupStorage {
   constructor(
     private readonly appGroup: string,
@@ -43,67 +107,20 @@ export class AppGroupStorage {
   ) {}
 
   set(key: string, value: any) {
-    if (value === null || value === undefined) {
-      ExpoTargetsStorageModule.remove(key, this.appGroup, this.targetName);
-    } else if (typeof value === 'number') {
-      ExpoTargetsStorageModule.setInt(
-        key,
-        Math.floor(value),
-        this.appGroup,
-        this.targetName
-      );
-    } else if (typeof value === 'string') {
-      ExpoTargetsStorageModule.setString(
-        key,
-        value,
-        this.appGroup,
-        this.targetName
-      );
-    } else if (typeof value === 'boolean') {
-      ExpoTargetsStorageModule.setInt(
-        key,
-        value ? 1 : 0,
-        this.appGroup,
-        this.targetName
-      );
-    } else if (Array.isArray(value)) {
-      ExpoTargetsStorageModule.setString(
-        key,
-        JSON.stringify(value),
-        this.appGroup,
-        this.targetName
-      );
-    } else {
-      ExpoTargetsStorageModule.setString(
-        key,
-        JSON.stringify(value),
-        this.appGroup,
-        this.targetName
-      );
-    }
+    this.setData({ [key]: value });
   }
 
   get<T = any>(key: string): T | null {
     try {
-      const value = ExpoTargetsStorageModule.get(
-        key,
-        this.appGroup,
-        this.targetName
-      );
+      const value = ExpoTargetsStorageModule.getValue
+        ? ExpoTargetsStorageModule.getValue(key, this.appGroup, this.targetName)
+        : ExpoTargetsStorageModule.get(key, this.appGroup, this.targetName);
       if (value === null || value === undefined) {
         return null;
       }
-
-      if (typeof value === 'string') {
-        try {
-          return JSON.parse(value) as T;
-        } catch {
-          return value as T;
-        }
-      }
-
-      return value as T;
-    } catch {
+      return decodeStoredValue(value) as T;
+    } catch (error) {
+      warnStorageError('get', error);
       return null;
     }
   }
@@ -116,9 +133,38 @@ export class AppGroupStorage {
     ExpoTargetsStorageModule.clearAll(this.appGroup, this.targetName);
   }
 
+  /** Write all keys in one native call (one disk commit on Android). */
   setData(data: Record<string, any>) {
-    for (const [key, value] of Object.entries(data)) {
-      this.set(key, value);
+    const { strings, numbers, bools, removed } = splitEntries(data);
+    for (const key of removed) {
+      ExpoTargetsStorageModule.remove(key, this.appGroup, this.targetName);
+    }
+    if (ExpoTargetsStorageModule.setMany) {
+      ExpoTargetsStorageModule.setMany(
+        strings,
+        numbers,
+        bools,
+        this.appGroup,
+        this.targetName
+      );
+      return;
+    }
+    // Older native module: per-key writes.
+    for (const [key, value] of Object.entries(strings)) {
+      ExpoTargetsStorageModule.setString(
+        key,
+        value,
+        this.appGroup,
+        this.targetName
+      );
+    }
+    for (const [key, value] of Object.entries({ ...numbers, ...bools })) {
+      ExpoTargetsStorageModule.setInt(
+        key,
+        Math.floor(Number(value)),
+        this.appGroup,
+        this.targetName
+      );
     }
   }
 
@@ -131,23 +177,13 @@ export class AppGroupStorage {
       if (!rawData || typeof rawData !== 'object') {
         return {} as T;
       }
-
-      const parsedData: Record<string, any> = {};
-
+      const parsedData: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(rawData)) {
-        if (typeof value === 'string') {
-          try {
-            parsedData[key] = JSON.parse(value);
-          } catch {
-            parsedData[key] = value;
-          }
-        } else {
-          parsedData[key] = value;
-        }
+        parsedData[key] = decodeStoredValue(value);
       }
-
       return parsedData as T;
-    } catch {
+    } catch (error) {
+      warnStorageError('getData', error);
       return {} as T;
     }
   }
@@ -165,6 +201,13 @@ export class AppGroupStorage {
 
   refresh(targetName?: string) {
     ExpoTargetsStorageModule.refreshTarget(targetName ?? this.targetName);
+  }
+}
+
+/** A misconfigured App Group otherwise looks exactly like empty data. */
+function warnStorageError(op: string, error: unknown) {
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.warn(`[expo-targets] AppGroupStorage.${op} failed:`, error);
   }
 }
 
