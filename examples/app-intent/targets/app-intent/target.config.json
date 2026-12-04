@@ -26,5 +26,70 @@
         "systemImageName": "hand.wave"
       }
     ]
-  }
+  },
+  "intents": [
+    {
+      "name": "ETLogMood",
+      "title": "ET Log Mood",
+      "description": "Logs a mood through the app's JS handler.",
+      "parameters": [
+        {
+          "name": "mood",
+          "type": "enum",
+          "title": "Mood",
+          "options": [
+            {
+              "value": "great",
+              "title": "Great"
+            },
+            {
+              "value": "okay",
+              "title": "Okay"
+            },
+            {
+              "value": "low",
+              "title": "Low"
+            }
+          ],
+          "default": "okay"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "title": "Note",
+          "optional": true
+        },
+        {
+          "name": "intensity",
+          "type": "int",
+          "title": "Intensity",
+          "default": 3
+        }
+      ],
+      "dialog": "Logged ${mood}.",
+      "shortcuts": [
+        {
+          "phrases": [
+            "Log ${mood} mood in ${applicationName}",
+            "Log my mood in ${applicationName}"
+          ],
+          "shortTitle": "Log Mood",
+          "symbol": "face.smiling"
+        }
+      ]
+    },
+    {
+      "name": "ETOpenJournal",
+      "title": "ET Open Journal",
+      "perform": "open",
+      "parameters": [
+        {
+          "name": "day",
+          "type": "date",
+          "title": "Day",
+          "optional": true
+        }
+      ]
+    }
+  ]
 }

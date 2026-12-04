@@ -55,7 +55,7 @@ export function generateAppShortcutsProviderSwift(
       ${image}
     )`;
     })
-    .join(',\n');
+    .join('\n');
 
   // AppShortcutsProvider.appShortcuts uses @AppShortcutsBuilder — emit statements,
   // not a Swift Array literal (that fails type-check as [AppShortcut] vs AppShortcut).

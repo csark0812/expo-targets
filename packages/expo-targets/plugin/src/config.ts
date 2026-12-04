@@ -461,6 +461,74 @@ export interface AppShortcutConfig {
   systemImageName?: string;
 }
 
+/** Parameter value types for config-declared intents (`intents[].parameters`). */
+export type IntentParameterType =
+  | 'string'
+  | 'int'
+  | 'double'
+  | 'bool'
+  | 'date'
+  | 'url'
+  | 'enum';
+
+export interface IntentParameterConfig {
+  /** Swift property name and the key JS handlers receive. */
+  name: string;
+  type: IntentParameterType;
+  /** Label Siri and Shortcuts show. Defaults to `name`. */
+  title?: string;
+  description?: string;
+  /** When true the parameter may be left empty (Swift optional). */
+  optional?: boolean;
+  /** Default value (`string`, `int`, `double`, `bool`, `enum` only). */
+  default?: string | number | boolean;
+  /** Choices for `type: "enum"`. `value` reaches JS; `title` is shown. */
+  options?: { value: string; title: string }[];
+}
+
+export interface IntentShortcutConfig {
+  /**
+   * Siri phrases. Use `${applicationName}` (required in every phrase) and
+   * `${param}` for an `enum` parameter.
+   */
+  phrases: string[];
+  /** Shortcuts tile title. Defaults to the intent title. */
+  shortTitle?: string;
+  /** SF Symbol name. Defaults to `app`. */
+  symbol?: string;
+}
+
+/**
+ * A config-declared App Intent (`type: "app-intent"` targets, top-level
+ * `intents`). Generated into the main app; handled in JS with
+ * `useAppIntent` / `AppIntents.setHandler`.
+ */
+export interface IntentConfig {
+  /** Swift type name and the key JS handlers register under. */
+  name: string;
+  title: string;
+  description?: string;
+  parameters?: IntentParameterConfig[];
+  /**
+   * - `"js"` (default): await a JS handler and return its dialog and value.
+   * - `"open"`: open the app first, then hand the call to JS.
+   * - `{ swift: "Hook" }`: call `Hook.perform(_ params: [String: Any]) async throws -> String?`
+   *   from a user-owned file under `targets/<name>/ios/`.
+   */
+  perform?: 'js' | 'open' | { swift: string };
+  /**
+   * `perform: "js"` only. When JS is not running: on iOS 26+ the app opens and
+   * the call continues there; on older iOS the call is queued for
+   * `AppIntents.getPending()` and `dialog` is spoken. Default `true`.
+   */
+  background?: boolean;
+  /** Spoken/shown when the handler returns no dialog. `${param}` is filled in. */
+  dialog?: string;
+  /** How long to wait for the JS handler, in ms. Default 10000. */
+  timeoutMs?: number;
+  shortcuts?: IntentShortcutConfig[];
+}
+
 // Types that render real React Native (safari uses RN Web and is typed with
 // the native-only configs; see RN_COMPATIBLE_TYPES for every `entry` type).
 export type ReactNativeCompatibleType = ReactNativeNativeType;
@@ -614,6 +682,12 @@ interface BaseTargetConfig {
    * entry does not import them.
    */
   linkedPackages?: string[];
+  /**
+   * Config-declared App Intents (`type: "app-intent"` only). Siri, Shortcuts
+   * and (later) widgets, controls and Android route them to JS handlers.
+   * See docs/app-intents.md.
+   */
+  intents?: IntentConfig[];
 }
 
 // Target config for React Native compatible types
