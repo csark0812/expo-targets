@@ -299,8 +299,8 @@ function addGlanceDependencies(buildGradleConfig: any) {
   if (dependenciesMatch) {
     const glanceDeps = `
     // Compose BOM - ensures all Compose libraries are compatible
-    // Using latest stable BOM which is tested with Kotlin 2.1.x
-    def composeBom = platform('androidx.compose:compose-bom:2025.01.00')
+    // BOM 2026.08.00 = Compose 1.12, matching @expo/ui in Expo SDK 58 (compileSdk 37, AGP 9.1.1+)
+    def composeBom = platform('androidx.compose:compose-bom:2026.08.00')
     implementation composeBom
     androidTestImplementation composeBom
 
@@ -311,12 +311,12 @@ function addGlanceDependencies(buildGradleConfig: any) {
     implementation 'androidx.compose.material3:material3'
 
     // Glance dependencies for widgets (added by expo-targets)
-    // Using latest stable 1.1.1 which works with Compose BOM
-    implementation 'androidx.glance:glance-appwidget:1.1.1'
-    implementation 'androidx.glance:glance-material3:1.1.1'
+    // 1.2.0 matches expo-widgets in Expo SDK 58
+    implementation 'androidx.glance:glance-appwidget:1.2.0'
+    implementation 'androidx.glance:glance-material3:1.2.0'
 
     // Kotlinx serialization
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3'`;
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'`;
 
     contents = contents.replace(/(dependencies\s*\{)/, `$1${glanceDeps}`);
 
@@ -336,8 +336,8 @@ function addRemoteViewsDependencies(buildGradleConfig: any) {
   if (dependenciesMatch) {
     const remoteViewsDeps = `
     // RemoteViews widget support (added by expo-targets)
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'
     // expo-targets-remoteviews marker`;
 
     contents = contents.replace(/(dependencies\s*\{)/, `$1${remoteViewsDeps}`);

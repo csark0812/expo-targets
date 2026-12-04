@@ -9,9 +9,9 @@ import type { ExtensionType } from './types';
 export { TYPE_MINIMUM_DEPLOYMENT_TARGETS };
 
 /**
- * Native React Native extensions link ExpoModulesCore, which requires iOS 15.1.
+ * Native React Native extensions link ExpoModulesCore, which requires iOS 16.4 (Expo SDK 55+; SDK 58 podspec).
  */
-export const EXPO_MODULES_MINIMUM_DEPLOYMENT_TARGET = '15.1';
+export const EXPO_MODULES_MINIMUM_DEPLOYMENT_TARGET = '16.4';
 
 export function minimumDeploymentTargetForType(type: ExtensionType): string {
   return TYPE_MINIMUM_DEPLOYMENT_TARGETS[type];

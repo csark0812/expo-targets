@@ -9,17 +9,17 @@
     "android": "expo run:android"
   },
   "dependencies": {
-    "expo": "~57.0.9",
-    "expo-status-bar": "~57.0.1",
+    "expo": "~58.1.1",
+    "expo-status-bar": "~58.0.5",
     "expo-targets": "workspace:*",
-    "react": "19.2.3",
-    "react-native": "0.86.2",
-    "expo-asset": "~57.0.8",
-    "expo-splash-screen": "~57.0.5"
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "expo-asset": "~58.0.21",
+    "expo-splash-screen": "~58.0.15"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
-    "@types/react": "~19.2.0",
+    "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }
 }

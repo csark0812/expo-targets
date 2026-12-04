@@ -7,7 +7,7 @@
 
 **Source of truth for** package overview.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-08-10 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 Add **share extensions**, **action extensions**, **App Clips**, **iMessage apps**, **stickers**, **wallet extensions**, and other Apple targets that Expo does not ship. React Native UIs are supported where the platform allows them.
 
@@ -15,7 +15,7 @@ Add **share extensions**, **action extensions**, **App Clips**, **iMessage apps*
 
 > **Important:** You must use a development build (`npx expo run:ios`). Expo Go is not supported.
 >
-> **Prerequisites:** macOS, Xcode 14+, iOS 14+. **Tested on Expo SDK 57.** [Full requirements →](./docs/getting-started.md#prerequisites)
+> **Prerequisites:** macOS, current Xcode, iOS 16.4+. **Tested on Expo SDK 58.** [Full requirements →](./docs/getting-started.md#prerequisites)
 
 ## Quick Start
 

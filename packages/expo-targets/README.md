@@ -8,7 +8,7 @@ Expo config plugin and runtime for Apple app extensions Expo does not ship. The 
 
 > **Part of the expo-targets monorepo**. Full docs: [https://github.com/csark0812/expo-targets](https://github.com/csark0812/expo-targets).
 >
-> **Tested on Expo SDK 57** (development builds; Expo Go is not supported).
+> **Tested on Expo SDK 58** (development builds; Expo Go is not supported).
 >
 > **Widgets:** Native WidgetKit and Live Activities are first-class on iOS. Android widgets are first-class (Glance and RemoteViews). See [widgets](https://github.com/csark0812/expo-targets/blob/main/docs/widgets.md). Do not use the `expo-widgets` config plugin and expo-targets `widget` targets in the same app.
 >
