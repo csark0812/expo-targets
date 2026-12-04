@@ -62,7 +62,8 @@ function applyPhaseFields(
 export function buildSafariWebBundleShellScript(
   plan: SafariWebBundlePlan
 ): string {
-  const safeTarget = plan.targetName.replace(/"/g, '');
+  // Single-quoted for the shell: nothing inside expands; embedded ' is escaped.
+  const quotedTarget = `'${plan.targetName.replace(/'/g, `'\\''`)}'`;
   return `if [[ -f "$PODS_ROOT/../.xcode.env" ]]; then
   source "$PODS_ROOT/../.xcode.env"
 fi
@@ -85,7 +86,7 @@ SCRIPT="$("$NODE_BINARY" --print "require.resolve('expo-targets/package.json')")
 SCRIPT="\${SCRIPT%/package.json}/bin/expo-targets.js"
 
 cd "$PROJECT_ROOT"
-"$NODE_BINARY" "$SCRIPT" export-safari --target "${safeTarget}"
+"$NODE_BINARY" "$SCRIPT" export-safari --target ${quotedTarget}
 `;
 }
 

@@ -275,7 +275,6 @@ const withTargetEASCredentials: ConfigPlugin<{
   const bundleIdentifier = resolveTargetBundleIdentifier({
     mainBundleIdentifier: mainBundleId,
     type: props.type,
-    name: props.name,
     bundleIdentifier: props.bundleIdentifier,
   });
 

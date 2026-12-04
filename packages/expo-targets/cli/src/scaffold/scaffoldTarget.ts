@@ -2,6 +2,7 @@ import path from 'node:path';
 import process from 'node:process';
 import fs from 'fs-extra';
 import prompts from 'prompts';
+import { readTargetsRoot } from '../../../plugin/build/targetsRoot';
 import { copyTemplate } from './copyTemplate';
 import { getExpoUiWidgetTemplate } from './expoUiWidgetTemplate';
 import { generateConfig } from './generateConfig';
@@ -357,7 +358,11 @@ function writeScaffoldedTarget(
   projectRoot: string,
   response: TargetPromptResponse
 ): string {
-  const targetDir = path.join(projectRoot, 'targets', response.name!);
+  const targetDir = path.resolve(
+    projectRoot,
+    readTargetsRoot(projectRoot),
+    response.name!
+  );
   fs.mkdirSync(targetDir, { recursive: true });
 
   const pascalName = kebabToPascal(response.name!);
@@ -411,7 +416,11 @@ export async function scaffoldTarget(
   }
 
   const projectRoot = process.cwd();
-  const targetDir = path.join(projectRoot, 'targets', response.name);
+  const targetDir = path.resolve(
+    projectRoot,
+    readTargetsRoot(projectRoot),
+    response.name
+  );
   if (fs.existsSync(targetDir)) {
     console.error(
       `Target directory already exists: targets/${response.name}/\n` +

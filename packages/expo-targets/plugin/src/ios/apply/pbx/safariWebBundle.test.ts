@@ -30,7 +30,7 @@ describe('buildSafariWebBundleShellScript', () => {
 
     expect(script).toContain('SKIP_SAFARI_EXPORT=1');
     expect(script).toContain('bin/expo-targets.js');
-    expect(script).toContain('export-safari --target "MySafari"');
+    expect(script).toContain("export-safari --target 'MySafari'");
   });
 });
 

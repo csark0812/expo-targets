@@ -528,7 +528,7 @@ describe('checkBundleIds', () => {
     expect(result?.message).toContain('com.acme.app.widget');
   });
 
-  test('passes for two same-type widgets with default ids', () => {
+  test('fails for two same-type widgets with default ids', () => {
     const root = makeProject({
       'app.json': JSON.stringify({
         expo: { ios: { bundleIdentifier: 'com.acme.app' } },
@@ -544,6 +544,8 @@ describe('checkBundleIds', () => {
         platforms: ['ios'],
       }),
     });
-    expect(checkBundleIds(loadProject(root))).toEqual([]);
+    const [result] = checkBundleIds(loadProject(root));
+    expect(result?.ok).toBe(false);
+    expect(result?.message).toContain('"bundleIdentifier": ".b"');
   });
 });

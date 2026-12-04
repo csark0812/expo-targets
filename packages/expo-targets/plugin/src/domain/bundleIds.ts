@@ -5,12 +5,11 @@ import type { ExtensionType } from './types';
  *
  * - An explicit `ios.bundleIdentifier` always wins. A leading dot makes it
  *   relative to the app (`.weather` → `com.acme.app.weather`).
- * - A target that is the only one of its type (among targets with no explicit
- *   id) gets `<app>.<type>`, e.g. `com.acme.app.share`. This is the historic
- *   default, so existing apps keep their App IDs.
- * - When several targets of one type rely on the default, each gets
- *   `<app>.<name>` instead (lowercased, non-alphanumerics removed), because
- *   `<app>.<type>` would give them all the same id.
+ * - Otherwise a target gets `<app>.<type>`, e.g. `com.acme.app.share`. This
+ *   is the historic default, so existing apps keep their App IDs.
+ * - Two targets of one type cannot both use the default. Instead of renaming
+ *   either (which would silently change a shipped extension's App ID),
+ *   resolution fails and names the explicit id to add to the new one.
  */
 
 /** Bundle-id-safe segment from a target name (`Hello Expo-UI` → `helloexpo-ui`). */
@@ -21,26 +20,18 @@ export function bundleIdentifierSegmentForName(name: string): string {
 export function resolveTargetBundleIdentifier({
   mainBundleIdentifier,
   type,
-  name,
   bundleIdentifier,
-  sharesTypeWithOtherDefaults = false,
 }: {
   mainBundleIdentifier: string;
   type: ExtensionType;
-  name: string;
   bundleIdentifier?: string;
-  /** True when another target of the same type also has no explicit id. */
-  sharesTypeWithOtherDefaults?: boolean;
 }): string {
   if (bundleIdentifier) {
     return bundleIdentifier.startsWith('.')
       ? `${mainBundleIdentifier}${bundleIdentifier}`
       : bundleIdentifier;
   }
-  const suffix = sharesTypeWithOtherDefaults
-    ? bundleIdentifierSegmentForName(name)
-    : type;
-  return `${mainBundleIdentifier}.${suffix}`;
+  return `${mainBundleIdentifier}.${type}`;
 }
 
 export interface BundleIdTargetInput {
@@ -59,12 +50,19 @@ export function resolveTargetBundleIdentifiers(
   mainBundleIdentifier: string,
   targets: BundleIdTargetInput[]
 ): string[] {
-  const defaultsPerType = new Map<ExtensionType, number>();
+  const defaultsPerType = new Map<ExtensionType, BundleIdTargetInput[]>();
   for (const target of targets) {
     if (!target.bundleIdentifier) {
-      defaultsPerType.set(
-        target.type,
-        (defaultsPerType.get(target.type) ?? 0) + 1
+      defaultsPerType.set(target.type, [
+        ...(defaultsPerType.get(target.type) ?? []),
+        target,
+      ]);
+    }
+  }
+  for (const [type, siblings] of defaultsPerType) {
+    if (siblings.length > 1) {
+      throw new Error(
+        sharedDefaultMessage(mainBundleIdentifier, type, siblings)
       );
     }
   }
@@ -73,9 +71,7 @@ export function resolveTargetBundleIdentifiers(
     resolveTargetBundleIdentifier({
       mainBundleIdentifier,
       type: target.type,
-      name: target.name,
       bundleIdentifier: target.bundleIdentifier,
-      sharesTypeWithOtherDefaults: (defaultsPerType.get(target.type) ?? 0) > 1,
     })
   );
 
@@ -84,8 +80,6 @@ export function resolveTargetBundleIdentifiers(
     const target = targets[index];
     const previous = seen.get(id);
     if (previous) {
-      const describe = (t: BundleIdTargetInput) =>
-        `${t.name} (${t.type}${t.source ? `, ${t.source}` : ''})`;
       throw new Error(
         `Duplicate iOS bundle identifier "${id}" for targets ${describe(previous)} and ${describe(target)}. ` +
           'Set a distinct ios.bundleIdentifier in one of the target configs.'
@@ -95,4 +89,24 @@ export function resolveTargetBundleIdentifiers(
   });
 
   return ids;
+}
+
+function describe(target: BundleIdTargetInput): string {
+  return `${target.name} (${target.type}${target.source ? `, ${target.source}` : ''})`;
+}
+
+function sharedDefaultMessage(
+  mainBundleIdentifier: string,
+  type: ExtensionType,
+  siblings: BundleIdTargetInput[]
+): string {
+  const suggestions = siblings.slice(1).map((target) => {
+    const segment = bundleIdentifierSegmentForName(target.name) || `${type}2`;
+    return `  ${describe(target)}: "ios": { "bundleIdentifier": ".${segment}" }`;
+  });
+  return (
+    `${siblings.length} ${type} targets would all get "${mainBundleIdentifier}.${type}": ` +
+    `${siblings.map(describe).join(', ')}. ` +
+    `Keep the one that already shipped on the default and give the others an explicit id, e.g.\n${suggestions.join('\n')}`
+  );
 }

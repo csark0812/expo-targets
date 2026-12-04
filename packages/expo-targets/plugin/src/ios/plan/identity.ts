@@ -33,12 +33,10 @@ export function resolveIdentity({
     targetName,
     targetProductName: Paths.sanitizeTargetName(targetName),
     mainBundleIdentifier,
-    // withTargetsDir pre-resolves ids for same-type siblings, so here the
-    // explicit id (or the single-target default) is all that's left.
+    // withTargetsDir already rejected same-type siblings sharing the default.
     bundleIdentifier: resolveTargetBundleIdentifier({
       mainBundleIdentifier,
       type: props.type,
-      name: props.name,
       bundleIdentifier: props.bundleIdentifier,
     }),
     deploymentTarget: props.deploymentTarget || DEFAULT_DEPLOYMENT_TARGET,

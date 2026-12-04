@@ -58,13 +58,24 @@ describe('resolveTargetBundleIdentifiers', () => {
     ).toEqual(['com.acme.app.share', 'com.acme.app.widget']);
   });
 
-  test('same-type defaults use the target name', () => {
-    expect(
+  test('same-type defaults fail instead of renaming a shipped target', () => {
+    expect(() =>
       resolveTargetBundleIdentifiers(APP, [
         { type: 'widget', name: 'Weather' },
         { type: 'widget', name: 'Calendar' },
       ])
-    ).toEqual(['com.acme.app.weather', 'com.acme.app.calendar']);
+    ).toThrow(
+      /2 widget targets would all get "com\.acme\.app\.widget"[\s\S]*Calendar \(widget\): "ios": \{ "bundleIdentifier": "\.calendar" \}/
+    );
+  });
+
+  test('suggestion falls back when the name has no id-safe characters', () => {
+    expect(() =>
+      resolveTargetBundleIdentifiers(APP, [
+        { type: 'widget', name: 'Weather' },
+        { type: 'widget', name: '天気' },
+      ])
+    ).toThrow(/"\.widget2"/);
   });
 
   test('one explicit sibling leaves the other on <app>.<type>', () => {

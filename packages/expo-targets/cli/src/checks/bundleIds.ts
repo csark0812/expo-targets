@@ -29,7 +29,7 @@ export function checkBundleIds(ctx: ProjectContext): CheckResult[] {
         level: 'error',
         title: 'Bundle identifiers',
         message: (error as Error).message,
-        fix: 'Give one of the targets its own ios.bundleIdentifier (a leading dot is relative to the app).',
+        fix: 'Give the newer target its own ios.bundleIdentifier (a leading dot is relative to the app).',
       },
     ];
   }
