@@ -550,6 +550,87 @@ describe('checkBundleIds', () => {
   });
 });
 
+const APP_PACKAGE_JSON = JSON.stringify({ name: 'app', version: '1.0.0' });
+const APP_CONFIG = {
+  name: 'App',
+  slug: 'app',
+  plugins: ['expo-targets'],
+  ios: {
+    bundleIdentifier: 'com.example.app',
+    entitlements: {
+      'com.apple.security.application-groups': ['group.com.example.app'],
+    },
+  },
+};
+
+/** What doctor reads from the app config, in one comparable shape. */
+function loadedConfigSummary(root: string) {
+  const ctx = loadProject(root);
+  return {
+    configError: ctx.configError,
+    plugins: ctx.plugins,
+    hostAppGroups: ctx.hostAppGroups,
+    bundleIdentifier: (ctx.expo.ios as { bundleIdentifier?: string })
+      .bundleIdentifier,
+    pluginCheck: checkPlugin(ctx),
+  };
+}
+
+const EXPECTED_SUMMARY = {
+  configError: undefined,
+  plugins: ['expo-targets'],
+  hostAppGroups: ['group.com.example.app'],
+  bundleIdentifier: 'com.example.app',
+  pluginCheck: null,
+};
+
+describe('loadProject ESM app config', () => {
+  test('reads an ESM app.config.js (export default object)', () => {
+    const root = makeProject({
+      'package.json': APP_PACKAGE_JSON,
+      'app.config.js': `export default ${JSON.stringify(APP_CONFIG)};\n`,
+    });
+    expect(loadedConfigSummary(root)).toEqual(EXPECTED_SUMMARY);
+  });
+
+  test('reads an ESM app.config.js (export default function)', () => {
+    const root = makeProject({
+      'package.json': APP_PACKAGE_JSON,
+      'app.json': JSON.stringify({ expo: { name: 'App', slug: 'app' } }),
+      'app.config.js':
+        `const extra = ${JSON.stringify(APP_CONFIG)};\n` +
+        'export default ({ config }) => ({ ...config, ...extra });\n',
+    });
+    expect(loadedConfigSummary(root)).toEqual(EXPECTED_SUMMARY);
+  });
+});
+
+describe('loadProject CJS and static app config', () => {
+  test('reads a CommonJS app.config.js', () => {
+    const root = makeProject({
+      'package.json': APP_PACKAGE_JSON,
+      'app.config.js': `module.exports = () => (${JSON.stringify(APP_CONFIG)});\n`,
+    });
+    expect(loadedConfigSummary(root)).toEqual(EXPECTED_SUMMARY);
+  });
+
+  test('keeps plugins from a static app.json', () => {
+    const root = makeProject({
+      'package.json': APP_PACKAGE_JSON,
+      'app.json': JSON.stringify({ expo: APP_CONFIG }),
+    });
+    expect(loadedConfigSummary(root)).toEqual(EXPECTED_SUMMARY);
+  });
+
+  test('reports an app config that fails to evaluate', () => {
+    const root = makeProject({
+      'package.json': APP_PACKAGE_JSON,
+      'app.config.js': 'throw new Error("boom");\n',
+    });
+    expect(loadProject(root).configError).toContain('boom');
+  });
+});
+
 describe('runDoctor severity', () => {
   test('error-level results from "warn*" checks fail doctor', async () => {
     const { runDoctor, printDoctorReport } = await import('./doctor');

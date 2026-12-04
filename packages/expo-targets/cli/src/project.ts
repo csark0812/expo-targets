@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-
 import { APP_GROUP_ENTITLEMENT_KEY } from '../../plugin/build/domain';
 import { discoverTargetConfigFiles } from '../../plugin/build/targetConfigFile';
 import {
@@ -67,7 +66,7 @@ export function loadProject(
   projectRoot: string,
   options: { targetsRoot?: string } = {}
 ): ProjectContext {
-  const { exp: expo, plugins } = loadAppConfig(projectRoot);
+  const { exp: expo, plugins, configError } = loadAppConfig(projectRoot);
   const targetsRoot = resolveTargetsRoot(options.targetsRoot, { plugins });
   return {
     projectRoot,
@@ -76,5 +75,6 @@ export function loadProject(
     plugins,
     hostAppGroups: readHostAppGroups(expo),
     targets: discoverTargets(projectRoot, targetsRoot, expo),
+    ...(configError ? { configError } : {}),
   };
 }

@@ -32,6 +32,21 @@ export interface DoctorReport {
 
 type ProjectContext = ReturnType<typeof loadProject>;
 
+function checkConfigError(ctx: ProjectContext): CheckResult[] {
+  if (!ctx.configError) {
+    return [];
+  }
+  return [
+    {
+      ok: false,
+      level: 'error',
+      title: 'App config',
+      message: `Could not read the Expo app config: ${ctx.configError}`,
+      fix: 'Run `npx expo config` to see the same error from Expo CLI.',
+    },
+  ];
+}
+
 /** Each check runs once; its results feed both the report and the "passed" list. */
 function runChecks(ctx: ProjectContext): {
   results: CheckResult[];
@@ -44,6 +59,7 @@ function runChecks(ctx: ProjectContext): {
   const nameSync = checkNameSync(ctx);
 
   const results: CheckResult[] = [
+    ...checkConfigError(ctx),
     ...(plugin ? [plugin] : []),
     ...(metro ? [metro] : []),
     ...appGroups,

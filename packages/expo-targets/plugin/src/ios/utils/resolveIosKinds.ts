@@ -180,6 +180,15 @@ function assertControlRow(row: IosControlConfig, seen: Set<string>): void {
       `ios.controls "${row.name}" needs both "title" and "systemImageName".`
     );
   }
+  if (
+    row.kind !== undefined &&
+    row.kind !== 'button' &&
+    row.kind !== 'toggle'
+  ) {
+    throw new Error(
+      `ios.controls "${row.name}" kind must be "button" or "toggle" (got "${row.kind}").`
+    );
+  }
   if (row.url !== undefined && !URL_SHAPE.test(row.url)) {
     throw new Error(
       `ios.controls "${row.name}" has an invalid url "${row.url}".`
