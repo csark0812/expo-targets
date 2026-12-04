@@ -211,7 +211,10 @@ public class ExpoTargetsMessagesModule: Module, @unchecked Sendable {
     ]
 
     for className in classNames {
-      if let viewControllerClass = NSClassFromString(className) as? NSObject.Type {
+      // `value(forKey:)` raises an uncatchable ObjC exception when the key is
+      // missing (e.g. a hand-written controller without `shared`), so check first.
+      if let viewControllerClass = NSClassFromString(className) as? NSObject.Type,
+         viewControllerClass.responds(to: NSSelectorFromString("shared")) {
         if let sharedInstance = viewControllerClass.value(forKey: "shared") as? MSMessagesAppViewController {
           return sharedInstance
         }
@@ -248,52 +251,34 @@ public class ExpoTargetsMessagesModule: Module, @unchecked Sendable {
     return nil
   }
 
+  /// Depth-first search downward from `viewController`. Only descends (children,
+  /// presented, nav/tab containers), so it always terminates; climbing to
+  /// `parent` here would bounce between a parent and its child forever.
   private func findMessagesViewController(in viewController: UIViewController) -> MSMessagesAppViewController? {
-    // Check if this view controller is MSMessagesAppViewController
     if let msViewController = viewController as? MSMessagesAppViewController {
       return msViewController
     }
 
-    // Check parent first (React Native runs inside Messages extension as a child)
-    if let parent = viewController.parent {
-      if let msViewController = findMessagesViewController(in: parent) {
-        return msViewController
-      }
-    }
-
-    // Then check children
-    for childVC in viewController.children {
-      if let msViewController = findMessagesViewController(in: childVC) {
-        return msViewController
-      }
-    }
-
-    // Check presented view controllers
+    var next: [UIViewController] = viewController.children
     if let presented = viewController.presentedViewController {
-      if let msViewController = findMessagesViewController(in: presented) {
+      next.append(presented)
+    }
+    if let navController = viewController as? UINavigationController,
+       let topVC = navController.topViewController {
+      next.append(topVC)
+    }
+    if let tabController = viewController as? UITabBarController,
+       let selectedVC = tabController.selectedViewController {
+      next.append(selectedVC)
+    }
+
+    for candidate in next where candidate !== viewController {
+      if let msViewController = findMessagesViewController(in: candidate) {
         return msViewController
       }
     }
-
-    // Check navigation controller
-    if let navController = viewController as? UINavigationController {
-      if let topVC = navController.topViewController {
-        if let msViewController = findMessagesViewController(in: topVC) {
-          return msViewController
-        }
-      }
-    }
-
-    // Check tab controller
-    if let tabController = viewController as? UITabBarController {
-      if let selectedVC = tabController.selectedViewController {
-        if let msViewController = findMessagesViewController(in: selectedVC) {
-          return msViewController
-        }
-      }
-    }
-
     return nil
   }
+
 }
 

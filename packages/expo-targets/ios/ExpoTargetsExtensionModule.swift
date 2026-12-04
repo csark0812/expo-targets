@@ -6,11 +6,8 @@ public class ExpoTargetsExtensionModule: Module {
     Name("ExpoTargetsExtension")
 
     Function("closeExtension") { () -> Void in
-      NSLog("[ExpoTargetsExtension] closeExtension() called from JS")
       DispatchQueue.main.async {
-        NSLog("[ExpoTargetsExtension] Posting ExpoTargetsCloseExtension notification on main thread")
         NotificationCenter.default.post(name: NSNotification.Name("ExpoTargetsCloseExtension"), object: nil)
-        NSLog("[ExpoTargetsExtension] Notification posted successfully")
       }
     }
 
@@ -23,51 +20,83 @@ public class ExpoTargetsExtensionModule: Module {
 
     Function("getSharedData") { () -> [String: Any]? in
       guard let extensionContext = self.findExtensionContext() else { return nil }
-      guard let extensionItem = extensionContext.inputItems.first as? NSExtensionItem else { return nil }
-      guard let attachments = extensionItem.attachments else { return nil }
+      let attachments = extensionContext.inputItems
+        .compactMap { ($0 as? NSExtensionItem)?.attachments }
+        .flatMap { $0 }
+      guard !attachments.isEmpty else { return nil }
 
+      // `loadItem` completions run on arbitrary queues; all writes go through `lock`.
+      let lock = NSLock()
       var result: [String: Any] = [:]
+      var images: [String] = []
       let group = DispatchGroup()
 
       for attachment in attachments {
-        // Text
         if attachment.hasItemConformingToTypeIdentifier("public.plain-text") {
           group.enter()
-          attachment.loadItem(forTypeIdentifier: "public.plain-text", options: nil) { data, error in
+          attachment.loadItem(forTypeIdentifier: "public.plain-text", options: nil) { data, _ in
             defer { group.leave() }
             if let text = data as? String {
-              result["text"] = text
+              lock.withLock { result["text"] = text }
             }
           }
         }
 
-        // URL
         if attachment.hasItemConformingToTypeIdentifier("public.url") {
           group.enter()
-          attachment.loadItem(forTypeIdentifier: "public.url", options: nil) { data, error in
+          attachment.loadItem(forTypeIdentifier: "public.url", options: nil) { data, _ in
             defer { group.leave() }
             if let url = data as? URL {
-              result["url"] = url.absoluteString
+              lock.withLock { result["url"] = url.absoluteString }
             }
           }
         }
 
-        // Images
         if attachment.hasItemConformingToTypeIdentifier("public.image") {
           group.enter()
-          attachment.loadItem(forTypeIdentifier: "public.image", options: nil) { data, error in
+          attachment.loadItem(forTypeIdentifier: "public.image", options: nil) { data, _ in
             defer { group.leave() }
-            if let url = data as? URL {
-              var images = result["images"] as? [String] ?? []
-              images.append(url.absoluteString)
-              result["images"] = images
+            if let path = Self.imageFileURL(from: data)?.absoluteString {
+              lock.withLock { images.append(path) }
             }
           }
         }
       }
 
-      group.wait()
-      return result.isEmpty ? nil : result
+      // Synchronous JS API: bound the wait so a stuck provider cannot hang JS.
+      _ = group.wait(timeout: .now() + 10)
+      return lock.withLock {
+        if !images.isEmpty {
+          result["images"] = images
+        }
+        return result.isEmpty ? nil : result
+      }
+    }
+  }
+
+  /// Images arrive as a file URL, raw `Data` (screenshots) or a `UIImage`.
+  /// Non-URL forms are written to a temp file so JS always gets a path.
+  private static func imageFileURL(from item: NSSecureCoding?) -> URL? {
+    if let url = item as? URL {
+      return url
+    }
+    let data: Data?
+    if let raw = item as? Data {
+      data = raw
+    } else if let image = item as? UIImage {
+      data = image.jpegData(compressionQuality: 0.9)
+    } else {
+      data = nil
+    }
+    guard let data else { return nil }
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("expo-targets-share-\(UUID().uuidString)")
+      .appendingPathExtension("jpg")
+    do {
+      try data.write(to: url, options: .atomic)
+      return url
+    } catch {
+      return nil
     }
   }
 

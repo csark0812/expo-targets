@@ -1,5 +1,5 @@
 import { resolveNativeUnlink } from '../../../plugin/build/resolveExcludedPackages';
-import type { CheckResult, ProjectContext } from '../types';
+import type { ProjectContext } from '../types';
 
 const RN_NATIVE_TYPES = new Set([
   'share',
@@ -36,9 +36,4 @@ export function nativeUnlinkSummaries(ctx: ProjectContext): string[] {
   }
 
   return lines;
-}
-
-/** Invert is default. Unused-host warnings are no longer emitted. */
-export function warnHeavyExclusions(_ctx: ProjectContext): CheckResult[] {
-  return [];
 }
