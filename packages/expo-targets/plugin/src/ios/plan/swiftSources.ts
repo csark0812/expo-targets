@@ -177,6 +177,7 @@ function reactNativeTemplate(
       entry: props.entry,
       appGroup: props.appGroup,
       runtimeVersion: props.runtimeVersion,
+      hostScheme: identity.mainBundleIdentifier,
       maxBundleBytes: maxByType[props.type] ?? 5 * 1024 * 1024,
     },
   };

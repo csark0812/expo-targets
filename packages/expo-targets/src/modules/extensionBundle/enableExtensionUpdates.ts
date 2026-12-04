@@ -91,10 +91,18 @@ function attachUpdatesListener(
     }
     // After a pending update is applied the next cold start re-runs enable + syncOnStart.
     // While pending, assets still belong to the running update — sync current only.
+    // State events fire several times per check; only a change in
+    // `isUpdatePending` can change what should be installed.
+    let lastPending: boolean | undefined;
     return Updates.addUpdatesStateChangeListener((event) => {
       if (event.context.isDownloading) {
         return;
       }
+      const pending = Boolean(event.context.isUpdatePending);
+      if (pending === lastPending) {
+        return;
+      }
+      lastPending = pending;
       void sync().catch(onError);
     });
   } catch {
@@ -144,7 +152,14 @@ export function enableExtensionUpdates(
     resolveAssetPath: options.resolveAssetPath,
   });
 
-  const sync = () => api.syncFromCurrentUpdate();
+  // One sync at a time: the start-up sync and listener syncs share a promise.
+  let inFlight: ReturnType<typeof api.syncFromCurrentUpdate> | null = null;
+  const sync = () => {
+    inFlight ??= api.syncFromCurrentUpdate().finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  };
 
   if (options.syncOnStart !== false) {
     void sync().catch(onError);

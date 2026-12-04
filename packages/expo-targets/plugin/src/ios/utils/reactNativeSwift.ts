@@ -13,6 +13,8 @@ export interface ReactNativeViewControllerOptions {
   entry?: string;
   appGroup?: string;
   runtimeVersion?: string;
+  /** Host app URL scheme (its bundle id, which Expo registers). */
+  hostScheme?: string;
   maxBundleBytes?: number;
 }
 
@@ -231,6 +233,7 @@ export function generateReactNativeViewController(
     .replace(/{{BUNDLE_ROOT}}/g, bundleRoot)
     .replace(/{{APP_GROUP}}/g, options.appGroup ?? '')
     .replace(/{{RUNTIME_VERSION}}/g, options.runtimeVersion ?? '')
+    .replace(/{{HOST_SCHEME}}/g, options.hostScheme ?? '')
     .replace(
       /{{MAX_BUNDLE_BYTES}}/g,
       String(options.maxBundleBytes ?? 5 * 1024 * 1024)

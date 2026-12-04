@@ -26,8 +26,20 @@ private class ExtensionReactDelegate: ExpoReactNativeFactoryDelegate {
         return Bundle.main.url(forResource: "index", withExtension: "jsbundle")
     }
 
-    private func sha256Hex(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    /// Stream the file through SHA-256 in 1 MiB chunks instead of loading it
+    /// whole (extensions have tight memory limits).
+    private func sha256Hex(fileAt url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try? handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func fileSize(_ url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue
     }
 
     /// Release-only: load a host-installed App Group sideload when valid.
@@ -55,10 +67,11 @@ private class ExtensionReactDelegate: ExpoReactNativeFactoryDelegate {
               let runtimeVersion = json["runtimeVersion"] as? String,
               runtimeVersion == bakedRuntimeVersion,
               let byteLength = json["byteLength"] as? Int,
+              // Check the real size, not just the manifest's claim.
+              fileSize(bundleURL) == byteLength,
               byteLength <= maxBytes,
               let expectedSha = json["sha256"] as? String,
-              let fileData = try? Data(contentsOf: bundleURL),
-              sha256Hex(fileData) == expectedSha else {
+              sha256Hex(fileAt: bundleURL) == expectedSha else {
             // Leave invalid files on disk for diagnostics (Decision 11).
             return nil
         }
@@ -107,13 +120,19 @@ private class ExtensionReactDelegate: ExpoReactNativeFactoryDelegate {
     }
     #endif
 
-    override func bundleURL() -> URL? {
+    /// Resolved once: RN asks for the URL more than once (our guard, then
+    /// `sourceURL`), and the Release path hashes the whole sideloaded bundle.
+    private lazy var resolvedBundleURL: URL? = {
         #if DEBUG
         // Metro → embedded; App Group not consulted in DEBUG.
         return debugBundleURL()
         #else
         return appGroupBundleURL() ?? embeddedBundleURL()
         #endif
+    }()
+
+    override func bundleURL() -> URL? {
+        resolvedBundleURL
     }
 }
 
@@ -156,10 +175,6 @@ class ReactNativeViewController: UIViewController {
             // Otherwise load it ourselves (share, action, etc.)
             {{LOAD_EXTENSION_DATA}}
         }
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        super.touchesBegan(touches, with: event)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -269,16 +284,13 @@ class ReactNativeViewController: UIViewController {
     }
 
     private func openHostApp(path: String) {
-        guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return }
-        // Remove common extension suffixes to get host app bundle ID
-        let extensionSuffixes = [".ShareExtension", ".share", ".action", ".clip"]
-        var appBundleId = bundleIdentifier
-
-        for suffix in extensionSuffixes {
-            appBundleId = appBundleId.replacingOccurrences(of: suffix, with: "")
-        }
-
-        guard let url = URL(string: "\(appBundleId)://\(path)") else { return }
+        // Baked at prebuild: the host bundle id, which Expo registers as a URL
+        // scheme. Guessing it from this extension's bundle id breaks on custom IDs.
+        let bakedScheme = "{{HOST_SCHEME}}"
+        let scheme = bakedScheme.isEmpty
+            ? (Bundle.main.bundleIdentifier.map { ($0 as NSString).deletingPathExtension } ?? "")
+            : bakedScheme
+        guard !scheme.isEmpty, let url = URL(string: "\(scheme)://\(path)") else { return }
 
         // Use extensionContext.open() which is the proper way to open URLs in extensions
         if let context = extensionContext {
