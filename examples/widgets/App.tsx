@@ -148,7 +148,18 @@ function seedAllPayloads(refresh: () => void) {
   updateRemoteViewsMessage(UITEST_REMOTEVIEWS_SEED);
   helloRemoteViewsBundle.setData({ message: UITEST_REMOTEVIEWS_SEED });
   helloRemoteViewsBundle.refresh();
+  seedHelloCompose(UITEST_EXPO_UI_SEED);
   refresh();
+}
+
+/** Android-only expo-ui widget (expo-widgets runtime); loaded lazily so iOS never registers it. */
+function seedHelloCompose(message: string) {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+  const { helloCompose } =
+    require('./targets/hello-compose') as typeof import('./targets/hello-compose');
+  helloCompose.setData({ message });
 }
 
 function clearAllPayloads(refresh: () => void) {

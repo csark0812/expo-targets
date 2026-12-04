@@ -6,6 +6,7 @@ import { withAndroidNotification } from './withAndroidNotification';
 import { withAndroidShareAction } from './withAndroidShareAction';
 import { withAndroidSystemService } from './withAndroidSystemService';
 import { withAndroidWidget } from './withAndroidWidget';
+import { isExpoUiAndroidWidget } from './withExpoUiAndroidWidgets';
 
 const withAndroidImages: ConfigPlugin<TargetConfig & { directory: string }> = (
   config,
@@ -51,6 +52,11 @@ export const withAndroidTarget: ConfigPlugin<
 
   switch (targetConfig.type) {
     case 'widget':
+      // expo-ui on Android is generated once for all targets by
+      // withExpoUiAndroidWidgets (expo-widgets' plugin), not per target here.
+      if (isExpoUiAndroidWidget(targetConfig)) {
+        return next;
+      }
       return withAndroidWidget(next, targetConfig);
     case 'share':
     case 'action':
