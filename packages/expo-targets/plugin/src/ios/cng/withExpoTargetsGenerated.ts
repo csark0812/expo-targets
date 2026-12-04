@@ -19,11 +19,19 @@ import {
   getProjectName,
 } from '../apply/pbx';
 import * as Paths from '../utils/paths';
-import { resolveLiveActivityConfigs } from '../utils/resolveIosKinds';
+import {
+  resolveControlConfigs,
+  resolveLiveActivityConfigs,
+} from '../utils/resolveIosKinds';
 import {
   generateAppIntentShellSwift,
   generateAppShortcutsProviderSwift,
 } from './appShortcutsCodegen';
+import {
+  controlIntentName,
+  generateControlIntentSwift,
+  generateControlWidgetSwift,
+} from './controlCodegen';
 import {
   generateLiveActivityAttributesSwift,
   generateLiveActivityBridgeSwift,
@@ -31,7 +39,7 @@ import {
 
 export { GENERATED_DIR_NAME } from '../utils/paths';
 
-type GeneratedFilePlan = {
+export type GeneratedFilePlan = {
   fileName: string;
   contents: string;
   /** Use MAIN for the application target; otherwise Xcode native target product name */
@@ -80,6 +88,31 @@ function pushLiveActivityPlans(
   }
 }
 
+/**
+ * Control Center buttons: the open-app intent is dual-membership (Apple requires
+ * app + extension to open the app); the ControlWidget itself is widget-only.
+ */
+export function pushControlPlans(
+  plans: GeneratedFilePlan[],
+  target: TargetConfig
+): void {
+  if (target.type !== 'widget') {
+    return;
+  }
+  for (const control of resolveControlConfigs(target)) {
+    plans.push({
+      fileName: `${controlIntentName(control)}.swift`,
+      contents: generateControlIntentSwift(control),
+      targetNames: ['MAIN', widgetProductName(target)],
+    });
+    plans.push({
+      fileName: `${control.name}.swift`,
+      contents: generateControlWidgetSwift(control, target.appGroup),
+      targetNames: [widgetProductName(target)],
+    });
+  }
+}
+
 function pushAppIntentPlans(
   plans: GeneratedFilePlan[],
   target: TargetConfig
@@ -112,6 +145,7 @@ function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   const plans: GeneratedFilePlan[] = [];
   for (const target of targets) {
     pushLiveActivityPlans(plans, target);
+    pushControlPlans(plans, target);
     pushAppIntentPlans(plans, target);
   }
   return plans;

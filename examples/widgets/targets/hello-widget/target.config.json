@@ -7,6 +7,14 @@
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.hello",
     "displayName": "Hello Widget",
+    "controls": [
+      {
+        "name": "HelloWidgetControl",
+        "title": "Open Widgets",
+        "systemImageName": "square.grid.2x2",
+        "description": "Opens the widgets example"
+      }
+    ],
     "liveActivity": {
       "attributesName": "HelloWidgetAttributes",
       "static": { "title": "string" },

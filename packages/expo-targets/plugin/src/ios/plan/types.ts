@@ -99,6 +99,7 @@ export type SwiftTemplatePlan =
         includeLiveActivity?: boolean;
         configurable?: boolean;
         widgets?: { name: string; configurable?: boolean }[];
+        controls?: string[];
       };
     }
   | {
@@ -108,6 +109,7 @@ export type SwiftTemplatePlan =
         includeLiveActivity?: boolean;
         configurable?: boolean;
         widgets?: { name: string; configurable?: boolean }[];
+        controls?: string[];
       };
     };
 

@@ -5,7 +5,10 @@ import type {
   TargetConfig,
 } from '../plugin/src/config';
 import { resolveUiMode } from '../plugin/src/domain/uiMode';
-import { resolveLiveActivityConfigs } from '../plugin/src/ios/utils/resolveIosKinds';
+import {
+  resolveControlConfigs,
+  resolveLiveActivityConfigs,
+} from '../plugin/src/ios/utils/resolveIosKinds';
 import type {
   LiveActivityAttributesName,
   MultiProductWidgetFolderName,
@@ -71,7 +74,19 @@ export interface WidgetProductTarget extends BaseTarget {
   liveActivity: (
     attributesName?: LiveActivityAttributesName
   ) => LiveActivityHandle<LiveActivityAttributesName>;
+  /** iOS 18 Control Center button from this target's `ios.controls`. */
+  control: (controlName: string) => ControlTarget;
 }
+
+/**
+ * Control Center button handle. `setData({ title, systemImageName })` writes the
+ * App Group overrides the generated ControlValueProvider reads, then reloads
+ * that control kind.
+ */
+export type ControlTarget = Pick<
+  BaseTarget,
+  'name' | 'appGroup' | 'storage' | 'setData' | 'getData' | 'refresh'
+>;
 
 export interface WidgetFolderTarget {
   name: string;
@@ -87,6 +102,8 @@ export interface WidgetFolderTarget {
   liveActivity: (
     attributesName?: LiveActivityAttributesName
   ) => LiveActivityHandle<LiveActivityAttributesName>;
+  /** iOS 18 Control Center button from this folder's `ios.controls`. */
+  control: (controlName: string) => ControlTarget;
   /** Write the same payload to every gallery kind / provider in this folder. */
   setData: (data: Record<string, any>, options?: SetDataOptions) => void;
   /** Reload every gallery kind / provider in this folder. */
@@ -350,6 +367,40 @@ function liveActivityHandleForConfig(
   );
 }
 
+function controlHandleForConfig(
+  config: TargetConfig,
+  controlName: string
+): ControlTarget {
+  const controls = resolveControlConfigs(config);
+  if (!controls.some((row) => row.name === controlName)) {
+    throw new Error(
+      `[expo-targets] Unknown control "${controlName}" on target "${config.name}". ` +
+        `Configured: ${controls.map((row) => row.name).join(', ') || '(none)'}. ` +
+        'Add it to ios.controls in target.config.json.'
+    );
+  }
+  const appGroup = config.appGroup;
+  if (!appGroup) {
+    throw new Error(
+      `App Group not configured for target "${config.name}". Add "appGroup" to your target config.`
+    );
+  }
+  const base = createBaseTarget({
+    targetName: controlName,
+    config,
+    appGroup,
+    widgetProduct: true,
+  });
+  return {
+    name: base.name,
+    appGroup: base.appGroup,
+    storage: base.storage,
+    setData: base.setData,
+    getData: base.getData,
+    refresh: base.refresh,
+  };
+}
+
 function augmentOneToOneWidgetHandle(
   baseTarget: BaseTarget,
   config: TargetConfig
@@ -372,6 +423,8 @@ function augmentOneToOneWidgetHandle(
     },
     liveActivity: (attributesName?: LiveActivityAttributesName) =>
       liveActivityHandleForConfig(config, attributesName),
+    control: (controlName: string) =>
+      controlHandleForConfig(config, controlName),
   };
 }
 
@@ -438,6 +491,8 @@ function createWidgetFolderTarget(config: TargetConfig): WidgetFolderTarget {
     },
     liveActivity: (attributesName?: LiveActivityAttributesName) =>
       liveActivityHandleForConfig(config, attributesName),
+    control: (controlName: string) =>
+      controlHandleForConfig(config, controlName),
     setData(data: Record<string, any>, options?: SetDataOptions) {
       for (const product of galleryProductNames(config)) {
         createWidgetProductHandle({

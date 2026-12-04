@@ -2,7 +2,7 @@
 
 **Source of truth for** WidgetKit / ActivityKit ownership in expo-targets.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-08-31 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 ## Ownership
 
@@ -183,6 +183,50 @@ Use the same `appGroup` as `target.config.json`.
 - `addUserInteractionListener` — widget Button presses (iOS AppIntent → host; Android Glance/RemoteViews Bump → `ExpoTargetsStorage` `onUserInteraction` with the same event shape).
 - `createLiveActivityLayout(name, slots)` — multi-slot LA UI in the same entry as the home Layout; host code uses `createTarget('Folder').liveActivity('AttributesName')` to start/update/end.
 - `ios.liveActivity.pushType: "token"` — native CNG requests ActivityKit push tokens; `addPushToStartTokenListener` for push-to-start. Simulator cannot prove APNs — agent-device CLAIMS for DI / push / StandBy.
+
+## Control Center controls
+
+iOS 18 controls (Control Center, Lock Screen, Action button) live in the widget `.appex` and are declared on `ios.controls`. Each row is a button that opens the host app, optionally at `url`.
+
+```json
+{
+  "type": "widget",
+  "name": "HelloWidget",
+  "appGroup": "group.com.yourcompany.yourapp",
+  "ios": {
+    "controls": [
+      {
+        "name": "LogExpenseControl",
+        "title": "Log expense",
+        "systemImageName": "plus.circle",
+        "url": "https://yourapp.example/add"
+      }
+    ]
+  }
+}
+```
+
+CNG output:
+
+| File | Membership | Contents |
+| --- | --- | --- |
+| `ExpoTargetsGenerated/LogExpenseControlOpenIntent.swift` | app **and** widget | `AppIntent` with `openAppWhenRun`; returns `OpenURLIntent(url)` when `url` is set |
+| `ExpoTargetsGenerated/LogExpenseControl.swift` | widget | `ControlWidget` (`StaticControlConfiguration` + `ControlWidgetButton`) and a `ControlValueProvider` |
+| Sealed `*Bundle.swift` | widget | `if #available(iOS 18.0, *) { LogExpenseControl() }` |
+
+With a user-owned `*Bundle.swift` (native 1:1 widgets), add that `if #available` line yourself.
+
+The title and symbol can change at runtime. The value provider reads the App Group keys `<name>:title` and `<name>:systemImageName`, falling back to the config. The host writes them through the control handle, which reloads that control kind:
+
+```ts
+const control = createTarget('HelloWidget').control('LogExpenseControl');
+control.setData({ title: 'Coffee', systemImageName: 'cup.and.saucer' });
+control.refresh(); // reload without writing
+```
+
+**URLs.** Apple documents universal links as the supported way to open an app from an App Intent; custom-scheme `OpenURLIntent` was reported broken on iOS 18.0 and fixed in 18.1 ([forum](https://developer.apple.com/forums/thread/762586)). Toggles and configurable controls (`SetValueIntent`, `ControlConfigurationIntent`) stay in user deepen for now.
+
+Simulator cannot prove Control Center placement or the Action button — agent-device CLAIMS (see [limits.md](./limits.md)).
 
 ## Android widgets
 

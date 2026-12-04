@@ -133,6 +133,7 @@ export {
 } from './resolveHostProduct';
 export type {
   BaseTarget,
+  ControlTarget,
   ExtensionTarget,
   MessagesExtensionTarget,
   NonExtensionTarget,

@@ -2,7 +2,7 @@
 
 **Source of truth for** the JavaScript/TypeScript runtime API.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-08-10 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 > Widget targets: native WidgetKit and Live Activities are first-class. See [widgets.md](./widgets.md).
 
@@ -506,6 +506,20 @@ if (await areLiveActivitiesEnabled()) {
 ```
 
 See [widgets.md](./widgets.md).
+
+## Control
+
+iOS 18 Control Center buttons declared on a widget target's `ios.controls` ([widgets.md](./widgets.md#control-center-controls)).
+
+```typescript
+import { createTarget } from "expo-targets";
+
+const control = createTarget("HelloWidget").control("LogExpenseControl");
+control.setData({ title: "Coffee", systemImageName: "cup.and.saucer" }); // writes + reloads the control
+control.refresh();
+```
+
+`control(name)` is on widget folder and widget product handles. It throws for a name that is not in `ios.controls`. `setData` writes `<name>:<key>` in the App Group, which the generated `ControlValueProvider` reads for `title` and `systemImageName`.
 
 ## AndroidNotification
 
