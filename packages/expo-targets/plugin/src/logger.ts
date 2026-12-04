@@ -1,7 +1,7 @@
-import chalk from 'chalk';
-
 // Module-level flag to prevent duplicate "Found X target(s)" logs
 let hasLoggedTargetCount = false;
+
+const PREFIX = '[expo-targets]';
 
 export class Logger {
   private readonly debug: boolean;
@@ -14,11 +14,14 @@ export class Logger {
     }
   }
 
-  log(_message: string): void {
+  /** Verbose output; only printed with `debug: true`. */
+  log(message: string): void {
     if (this.debug) {
+      console.log(`${PREFIX} ${message}`);
     }
   }
 
+  /** One-line status in Expo's prebuild style (`✔ message | detail`). */
   logSparse(success: boolean, message: string, detail?: string): void {
     // Prevent duplicate "Found X target(s)" logs across multiple plugin invocations
     if (
@@ -32,22 +35,18 @@ export class Logger {
       hasLoggedTargetCount = true;
     }
 
-    if (this.debug) {
-    } else {
-      // Match Expo's style: green checkmark + message + dimmed detail
-      const _symbol = success ? chalk.green('✔') : '✖';
-      const _detailStr = detail ? chalk.dim(` | ${detail}`) : '';
-    }
+    const symbol = success ? '✔' : '✖';
+    const detailStr = detail ? ` | ${detail}` : '';
+    console.log(`${symbol} ${PREFIX} ${message}${detailStr}`);
   }
 
-  warn(_message: string): void {
-    if (this.debug) {
-    } else {
-      const _symbol = '⚠';
-    }
+  warn(message: string): void {
+    console.warn(`⚠ ${PREFIX} ${message}`);
   }
 
-  error(_message: string): void {}
+  error(message: string): void {
+    console.error(`✖ ${PREFIX} ${message}`);
+  }
 }
 
 // Reset flag for testing / new processes

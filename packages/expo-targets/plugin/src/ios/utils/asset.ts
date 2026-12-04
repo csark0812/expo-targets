@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import normalizeColor from '@react-native/normalize-colors';
 
@@ -244,83 +246,106 @@ interface IconSize {
   platform?: string;
 }
 
+/** Source pixel size via one `sips -g` call. */
+function readImageSize(
+  sourceIconPath: string
+): { width: number; height: number } | null {
+  try {
+    const out = execFileSync(
+      'sips',
+      ['-g', 'pixelWidth', '-g', 'pixelHeight', sourceIconPath],
+      { encoding: 'utf-8' }
+    );
+    const width = out.match(/pixelWidth: (\d+)/)?.[1];
+    const height = out.match(/pixelHeight: (\d+)/)?.[1];
+    return width && height
+      ? { width: Number(width), height: Number(height) }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Centered crop of `source` with the aspect ratio of `width`×`height`. */
+function centerCrop(
+  source: { width: number; height: number },
+  width: number,
+  height: number
+): { width: number; height: number; x: number; y: number } {
+  const targetRatio = width / height;
+  const cropWidth =
+    source.width / source.height > targetRatio
+      ? Math.round(source.height * targetRatio)
+      : source.width;
+  const cropHeight =
+    source.width / source.height > targetRatio
+      ? source.height
+      : Math.round(source.width / targetRatio);
+  return {
+    width: cropWidth,
+    height: cropHeight,
+    x: Math.round((source.width - cropWidth) / 2),
+    y: Math.round((source.height - cropHeight) / 2),
+  };
+}
+
+function isUpToDate(outputPath: string, sourcePath: string): boolean {
+  try {
+    return fs.statSync(outputPath).mtimeMs >= fs.statSync(sourcePath).mtimeMs;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Generate a single icon size using sips with proper cropping.
+ * Generate a single icon size with sips: center-crop to the target aspect
+ * ratio, then resize. Skips outputs already newer than the source, so a
+ * prebuild with an unchanged icon spawns no processes.
  */
 function generateIcon({
   sourceIconPath,
+  sourceSize,
   outputPath,
   width,
   height,
 }: {
   sourceIconPath: string;
+  sourceSize: { width: number; height: number };
   outputPath: string;
   width: number;
   height: number;
 }): boolean {
+  if (isUpToDate(outputPath, sourceIconPath)) {
+    return true;
+  }
+  const tempPath = `${outputPath}.temp.png`;
+  const crop = centerCrop(sourceSize, width, height);
   try {
-    const { execSync } = require('node:child_process');
-
-    // Use sips -Z to crop to aspect ratio, then resize
-    // First crop to match aspect ratio, then resize to exact dimensions
-    const targetRatio = width / height;
-
-    // Create a temporary intermediate file for the cropped version
-    const tempPath = `${outputPath}.temp.png`;
-
-    // Get source dimensions
-    const sizeOutput = execSync(
-      `sips -g pixelWidth -g pixelHeight "${sourceIconPath}"`,
-      { encoding: 'utf-8' }
-    );
-    const widthMatch = sizeOutput.match(/pixelWidth: (\d+)/);
-    const heightMatch = sizeOutput.match(/pixelHeight: (\d+)/);
-
-    if (!(widthMatch && heightMatch)) {
-      throw new Error('Could not determine source image dimensions');
-    }
-
-    const sourceWidth = Number.parseInt(widthMatch[1], 10);
-    const sourceHeight = Number.parseInt(heightMatch[1], 10);
-    const sourceRatio = sourceWidth / sourceHeight;
-
-    let cropWidth: number;
-    let cropHeight: number;
-
-    if (sourceRatio > targetRatio) {
-      // Source is wider, crop width
-      cropHeight = sourceHeight;
-      cropWidth = Math.round(sourceHeight * targetRatio);
-    } else {
-      // Source is taller, crop height
-      cropWidth = sourceWidth;
-      cropHeight = Math.round(sourceWidth / targetRatio);
-    }
-
-    // Calculate crop position (center crop)
-    const cropX = Math.round((sourceWidth - cropWidth) / 2);
-    const cropY = Math.round((sourceHeight - cropHeight) / 2);
-
-    // Crop the image to the correct aspect ratio
-    execSync(
-      `sips -c ${cropHeight} ${cropWidth} --cropOffset ${cropY} ${cropX} "${sourceIconPath}" --out "${tempPath}"`,
+    execFileSync(
+      'sips',
+      [
+        '-c',
+        String(crop.height),
+        String(crop.width),
+        '--cropOffset',
+        String(crop.y),
+        String(crop.x),
+        sourceIconPath,
+        '--out',
+        tempPath,
+      ],
       { stdio: 'ignore' }
     );
-
-    // Now resize to exact dimensions
-    execSync(`sips -z ${height} ${width} "${tempPath}" --out "${outputPath}"`, {
-      stdio: 'ignore',
-    });
-
-    // Clean up temp file
-    const fs = require('node:fs');
-    if (fs.existsSync(tempPath)) {
-      fs.unlinkSync(tempPath);
-    }
-
+    execFileSync(
+      'sips',
+      ['-z', String(height), String(width), tempPath, '--out', outputPath],
+      { stdio: 'ignore' }
+    );
     return true;
   } catch {
     return false;
+  } finally {
+    fs.rmSync(tempPath, { force: true });
   }
 }
 
@@ -477,13 +502,23 @@ export function createIMessageAppIcon({
     return;
   }
 
-  // Generate all icon sizes from source
-  for (const iconSize of IMESSAGE_ICON_SIZES) {
-    generateIcon({
-      sourceIconPath,
-      outputPath: path.join(iconsetPath, iconSize.filename),
-      width: iconSize.width,
-      height: iconSize.height,
-    });
+  // Generate all icon sizes from source (dimensions read once).
+  const sourceSize = readImageSize(sourceIconPath);
+  const failed = sourceSize
+    ? IMESSAGE_ICON_SIZES.filter(
+        (iconSize) =>
+          !generateIcon({
+            sourceIconPath,
+            sourceSize,
+            outputPath: path.join(iconsetPath, iconSize.filename),
+            width: iconSize.width,
+            height: iconSize.height,
+          })
+      )
+    : IMESSAGE_ICON_SIZES;
+  if (failed.length > 0) {
+    console.warn(
+      `⚠ [expo-targets] Could not generate ${failed.length} iMessage icon size(s) from ${sourceIconPath} (sips is macOS-only).`
+    );
   }
 }

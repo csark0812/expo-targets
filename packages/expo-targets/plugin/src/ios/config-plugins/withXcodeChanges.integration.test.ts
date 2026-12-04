@@ -317,3 +317,16 @@ function embeddedProductNames(project: any): string[] {
   }
   return names;
 }
+
+describe('withXcodeChanges determinism', () => {
+  test('integration: two prebuilds from the same inputs write identical pbxproj', async () => {
+    const outputs: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const { projectRoot, pbxprojPath } = scaffoldProject();
+      const project = loadPbx(pbxprojPath);
+      await runPipeline(projectRoot, project);
+      outputs.push(project.writeSync());
+    }
+    expect(outputs[0]).toBe(outputs[1]);
+  });
+});

@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { loadProject } from '../project';
-import { nativeUnlinkSummaries, warnHeavyExclusions } from './heavyExclusions';
+import { nativeUnlinkSummaries } from './heavyExclusions';
 
 const roots: string[] = [];
 
@@ -22,24 +22,6 @@ afterEach(() => {
   for (const root of roots.splice(0)) {
     fs.rmSync(root, { recursive: true, force: true });
   }
-});
-
-test('warnHeavyExclusions is quiet after invert default', () => {
-  const root = makeProject({
-    'app.json': JSON.stringify({ expo: { plugins: ['expo-targets'] } }),
-    'package.json': JSON.stringify({
-      dependencies: { 'react-native-reanimated': '3.0.0' },
-    }),
-    'targets/share/target.config.json': JSON.stringify({
-      type: 'share',
-      name: 'Share',
-      platforms: ['ios'],
-      entry: './targets/share/index.tsx',
-    }),
-    'targets/share/index.tsx':
-      "import { View } from 'react-native';\nexport default function App() { return null; }\n",
-  });
-  expect(warnHeavyExclusions(loadProject(root))).toEqual([]);
 });
 
 test('nativeUnlinkSummaries reports unlink count for RN entry targets', () => {

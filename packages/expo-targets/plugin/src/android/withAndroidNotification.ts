@@ -7,6 +7,7 @@ import {
 } from '@expo/config-plugins';
 import type { TargetConfig } from '../config';
 import { sanitizeTargetSegment, toPascalName } from './activationMime';
+import { ensurePermission, upsertComponent, upsertMetaData } from './manifest';
 
 type NotificationProps = TargetConfig & { directory: string };
 
@@ -42,17 +43,6 @@ function resolveServiceClassName(
     return userClass;
   }
   return 'expo.modules.targets.notification.ExpoTargetsNotificationService';
-}
-
-function ensurePermission(manifest: any, name: string): void {
-  const perms = manifest.manifest['uses-permission'] || [];
-  const exists = perms.some((p: any) => p.$?.['android:name'] === name);
-  if (!exists) {
-    manifest.manifest['uses-permission'] = [
-      ...perms,
-      { $: { 'android:name': name } },
-    ];
-  }
 }
 
 function buildNotificationMetaData(opts: {
@@ -126,16 +116,7 @@ function upsertAppMeta(
     },
   ];
   for (const { name, value } of appMetaKeys) {
-    const hit = mainApplication['meta-data'].find(
-      (m: any) => m.$?.['android:name'] === name
-    );
-    if (hit) {
-      hit.$['android:value'] = value;
-    } else {
-      mainApplication['meta-data'].push({
-        $: { 'android:name': name, 'android:value': value },
-      });
-    }
+    upsertMetaData(mainApplication, name, value);
   }
 }
 
@@ -163,14 +144,7 @@ function registerNotificationService(opts: {
     ],
   };
 
-  const existing = opts.mainApplication.service.find(
-    (s: any) => s.$['android:name'] === opts.className
-  );
-  if (existing) {
-    Object.assign(existing, serviceConfig);
-  } else {
-    opts.mainApplication.service.push(serviceConfig as any);
-  }
+  upsertComponent(opts.mainApplication, 'service', serviceConfig);
 }
 
 const FCM_MESSAGING_SERVICE =
@@ -204,14 +178,7 @@ function registerFcmMessagingService(opts: {
     ],
   };
 
-  const existing = opts.mainApplication.service.find(
-    (s: any) => s.$['android:name'] === FCM_MESSAGING_SERVICE
-  );
-  if (existing) {
-    Object.assign(existing, serviceConfig);
-  } else {
-    opts.mainApplication.service.push(serviceConfig as any);
-  }
+  upsertComponent(opts.mainApplication, 'service', serviceConfig);
 }
 
 function applyNotificationManifest(

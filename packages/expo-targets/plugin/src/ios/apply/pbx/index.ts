@@ -29,7 +29,7 @@ export {
   configureWatchContentEmbed,
   removeAppExtensionFromHostEmbed,
 } from './embed';
-export { addExternalFileReference, addTargetAssets } from './fileRefs';
+export { addExternalFileReference } from './fileRefs';
 export {
   addBuildSourceFileToGroup,
   addResourceFileToGroup,

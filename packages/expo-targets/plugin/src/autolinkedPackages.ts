@@ -270,8 +270,42 @@ function runAutolinkingJson(
   }
 }
 
+/**
+ * Config evaluation runs the plugin once per React Native target (and again
+ * for every `expo config` / `expo start` / EAS read). Each call would spawn
+ * two autolinking processes, so cache by project root and package.json mtime.
+ */
+const autolinkedCache = new Map<
+  string,
+  { stamp: number; packages: AutolinkedNativePackage[] }
+>();
+
+function packageJsonStamp(projectRoot: string): number {
+  try {
+    return fs.statSync(path.join(projectRoot, 'package.json')).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
 /** Expo modules + RN community packages the host autolinks for iOS. */
 export function listAutolinkedNativePackages(
+  projectRoot: string
+): AutolinkedNativePackage[] {
+  const stamp = packageJsonStamp(projectRoot);
+  const cached = autolinkedCache.get(projectRoot);
+  if (cached && cached.stamp === stamp) {
+    return cached.packages;
+  }
+  const packages = resolveAutolinkedNativePackages(projectRoot);
+  // Empty means "could not resolve"; don't pin that, retry next time.
+  if (packages.length > 0) {
+    autolinkedCache.set(projectRoot, { stamp, packages });
+  }
+  return packages;
+}
+
+function resolveAutolinkedNativePackages(
   projectRoot: string
 ): AutolinkedNativePackage[] {
   const expo = parseExpoAutolinkingResolve(

@@ -17,6 +17,22 @@ import java.util.concurrent.ConcurrentHashMap
 class ExpoTargetsLiveActivityModule : Module() {
   private val activeIds = ConcurrentHashMap<String, String>()
 
+  @Volatile private var hydrated = false
+
+  /**
+   * Seed the in-memory map from disk once per process. `persistIds` writes the
+   * whole map, so without this the first start/end after a restart would
+   * overwrite (and orphan) every activity started by the previous process.
+   */
+  private fun hydrate(ctx: Context) {
+    if (hydrated) return
+    synchronized(this) {
+      if (hydrated) return
+      loadIds(ctx).forEach { (id, name) -> activeIds.putIfAbsent(id, name) }
+      hydrated = true
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("ExpoTargetsLiveActivity")
 
@@ -28,6 +44,7 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx =
         appContext.reactContext
           ?: throw Exception("React context unavailable")
+      hydrate(ctx)
       if (!areEnabled(ctx)) {
         throw Exception("Notifications disabled — cannot start Live Activity helper")
       }
@@ -52,6 +69,7 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx =
         appContext.reactContext
           ?: throw Exception("React context unavailable")
+      hydrate(ctx)
       val attributesName = activeIds[activityId] ?: loadIds(ctx)[activityId]
       if (attributesName == null) return@AsyncFunction false
 
@@ -71,6 +89,7 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx =
         appContext.reactContext
           ?: throw Exception("React context unavailable")
+      hydrate(ctx)
       ExpoTargetsNotificationRouter.cancelOngoing(ctx, activityId)
       activeIds.remove(activityId)
       persistIds(ctx)
@@ -80,6 +99,7 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx =
         appContext.reactContext
           ?: throw Exception("React context unavailable")
+      hydrate(ctx)
       val ids = (activeIds.keys + loadIds(ctx).keys).toSet()
       ExpoTargetsNotificationRouter.cancelAllLive(ctx, ids)
       activeIds.clear()
@@ -90,6 +110,7 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx =
         appContext.reactContext
           ?: throw Exception("React context unavailable")
+      hydrate(ctx)
       val loaded = loadIds(ctx)
       val toEnd =
         (activeIds.filter { it.value == attributesName }.keys +
@@ -106,6 +127,7 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx =
         appContext.reactContext
           ?: throw Exception("React context unavailable")
+      hydrate(ctx)
       areEnabled(ctx)
     }
   }
