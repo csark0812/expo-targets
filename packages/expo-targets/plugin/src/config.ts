@@ -548,8 +548,11 @@ export interface AndroidTargetConfig {
    * Widget rendering approach (default: 'glance')
    * - 'glance': Modern Jetpack Compose-based widgets using Glance API
    * - 'remoteviews': Traditional XML layout-based widgets using RemoteViews
+   * - 'expo-ui': render the target's expo-ui `entry` layout on Android through
+   *   expo-widgets' widget runtime (SDK 58+). Needs `entry`; write the Android
+   *   layout with `@expo/ui/jetpack-compose` (for example in `index.android.tsx`).
    */
-  widgetType?: 'glance' | 'remoteviews';
+  widgetType?: 'glance' | 'remoteviews' | 'expo-ui';
   /**
    * Opt-in list of AppWidgetProvider rows (picker + FQCN). When omitted or
    * empty, the plugin registers one provider from the scalar fields below.

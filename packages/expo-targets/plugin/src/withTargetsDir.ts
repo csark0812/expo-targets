@@ -4,6 +4,7 @@ import type { ConfigPlugin } from '@expo/config-plugins';
 
 import { withAndroidTarget } from './android/withAndroidTarget';
 import { withAndroidTargetsConfig } from './android/withAndroidTargetsConfig';
+import { withExpoUiAndroidWidgets } from './android/withExpoUiAndroidWidgets';
 import { collectRuntimeConfigs } from './codegen/collectRuntimeConfigs';
 import {
   type TargetCodegenConfig,
@@ -413,6 +414,9 @@ function finalizeTargetsConfig(
   if (hasAndroidTarget && opts.runtimeConfigs.length > 0) {
     next = withAndroidTargetsConfig(next, {
       runtimeConfigs: opts.runtimeConfigs,
+    });
+    next = withExpoUiAndroidWidgets(next, {
+      targets: opts.targets.map((t) => t.config),
     });
   }
 
