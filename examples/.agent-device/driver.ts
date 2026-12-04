@@ -369,9 +369,10 @@ export class DeviceSession {
     } else if (button === "BACK") {
       await this.client.command.back({ ...this.selection(), session: this.session });
     } else if (button === "LOCK") {
-      await this.client.command.screenLock({
+      await this.client.command.lockScreen({
         ...this.selection(),
         session: this.session,
+        action: "lock",
       });
     } else {
       throw new AgentDeviceCapabilityError("hardware-button", button);
@@ -968,9 +969,10 @@ const pairWearPhone = async (options: {
   });
   const result = await client.devices.pairWearable({
     phone: { platform: "android", deviceId: options.phoneSerial },
-    wearable:
-      options.wearDeviceId || options.wearName
-        ? { deviceId: options.wearDeviceId, name: options.wearName }
+    wearable: options.wearDeviceId
+      ? { deviceId: options.wearDeviceId, ...(options.wearName ? { name: options.wearName } : {}) }
+      : options.wearName
+        ? { name: options.wearName }
         : undefined,
     boot: options.boot === true,
   });

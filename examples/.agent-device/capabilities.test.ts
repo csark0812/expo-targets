@@ -36,7 +36,7 @@ describe("agent-device capability ledger", () => {
     for (const publicCall of [
       "launchEnvironment: options.env",
       "client.capture.inspectPoint",
-      "client.command.screenLock",
+      "client.command.lockScreen",
       "client.devices.pairWearable",
     ]) {
       expect(driver).toContain(publicCall);
