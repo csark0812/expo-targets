@@ -551,6 +551,13 @@ export interface IntentConfig {
   dialog?: string;
   /** How long to wait for the JS handler, in ms. Default 10000. */
   timeoutMs?: number;
+  /**
+   * SwiftUI view shown with the result in Siri, Shortcuts and Spotlight.
+   * A user-owned `targets/<name>/ios/<View>.swift` declaring
+   * `struct <View>: View { init(params: [String: Any], value: String) }`.
+   * Its buttons can run intents with `ExpoTargetsRunIntent`.
+   */
+  snippet?: string;
   shortcuts?: IntentShortcutConfig[];
 }
 

@@ -89,6 +89,21 @@ export function resolvePerform(intent: IntentConfig): {
   return { kind: p };
 }
 
+/**
+ * User Swift files (perform hooks and snippet views) that compile into the
+ * host app only. They can use host-only types such as `ExpoTargetsRunIntent`,
+ * so the App Intents extension must not compile them.
+ */
+export function mainAppSwiftFiles(intents: IntentConfig[] = []): string[] {
+  const names = new Set<string>();
+  for (const intent of intents) {
+    const hook = resolvePerform(intent).hook;
+    if (hook) names.add(`${hook}.swift`);
+    if (intent.snippet) names.add(`${intent.snippet}.swift`);
+  }
+  return [...names];
+}
+
 const PARAM_TYPES = new Set([
   'string',
   'int',
@@ -243,6 +258,9 @@ function validateIntent(
     errors.push(`${where}: name must be a Swift identifier.`);
   }
   if (!intent.title) errors.push(`${where}: title is required.`);
+  if (intent.snippet !== undefined && !SWIFT_IDENT.test(intent.snippet)) {
+    errors.push(`${where}: snippet must be a Swift view type name.`);
+  }
   errors.push(...validatePerform(intent, where));
   errors.push(...validateParameters(intent, where, entities));
   errors.push(...validateShortcuts(intent, where));
@@ -395,9 +413,13 @@ function intentModes(intent: IntentConfig): IntentModes {
 
 function resultLines(intent: IntentConfig, dialogExpr: string, value: string) {
   const fallback = swiftString(intent.dialog ?? 'Done');
+  const view = intent.snippet
+    ? `, view: ${intent.snippet}(params: params, value: resultValue)`
+    : '';
   return `    let text = ${dialogExpr} ?? ExpoTargetsAppIntentDispatcher.render("${fallback}", params)
     let spoken: IntentDialog = "\\(text)"
-    return .result(value: ${value}, dialog: spoken)`;
+    let resultValue: String = ${value}
+    return .result(value: resultValue, dialog: spoken${view})`;
 }
 
 function swiftHookBody(intent: IntentConfig, hook: string): string {
@@ -469,7 +491,7 @@ ${modes.background ? SUPPORTED_MODES : ''}
 ${params ? `${params}\n\n` : ''}  init() {}
 
   @MainActor
-  func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+  func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog${intent.snippet ? ' & ShowsSnippetView' : ''} {
 ${body}
   }
 }
@@ -506,6 +528,25 @@ export function shortcutEntriesForIntents(
     }
   }
   return out;
+}
+
+/** Stub for a `snippet` view (user-owned; scaffolded once). */
+export function generateSnippetViewStub(viewName: string): string {
+  return `import SwiftUI
+
+/// User-owned snippet for an App Intent result. Prebuild never overwrites this
+/// file. Buttons can run other config intents:
+/// \`Button(intent: ExpoTargetsRunIntent("Name", params: [:])) { ... }\` (iOS 17+).
+struct ${viewName}: View {
+  let params: [String: Any]
+  let value: String
+
+  var body: some View {
+    Text(value)
+      .padding()
+  }
+}
+`;
 }
 
 /** Stub for a `perform: { swift }` hook (user-owned; scaffolded once). */

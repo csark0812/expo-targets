@@ -48,6 +48,8 @@ interface IosTargetProps extends IOSTargetConfigWithReactNative {
     intentsRestrictedWhileLocked?: string[];
   };
   buildSubdirectory?: string;
+  /** User Swift files that compile into the host app only, never this target. */
+  mainAppOnlySwift?: string[];
 }
 
 function validateEntry(props: IosTargetProps, projectRoot: string): void {

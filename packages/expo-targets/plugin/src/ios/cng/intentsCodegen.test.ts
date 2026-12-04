@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { IntentConfig } from '../../config';
 import {
   generateIntentSwift,
+  mainAppSwiftFiles,
   shortcutEntriesForIntents,
   templatePhrase,
   validateIntents,
@@ -154,5 +155,38 @@ describe('validateIntents', () => {
     expect(() =>
       validateIntents([reorder], 'T', { legacyShortcutCount: 10 })
     ).toThrow('Apple allows at most 10');
+  });
+});
+
+describe('snippets', () => {
+  test('a snippet view joins the result', () => {
+    const out = generateIntentSwift({
+      name: 'Show',
+      title: 'Show',
+      snippet: 'ShowSnippet',
+    });
+    expect(out).toContain('ProvidesDialog & ShowsSnippetView {');
+    expect(out).toContain(
+      'view: ShowSnippet(params: params, value: resultValue))'
+    );
+  });
+
+  test('snippet must be a Swift identifier', () => {
+    expect(() =>
+      validateIntents([{ name: 'S', title: 'S', snippet: 'bad view' }], 'T')
+    ).toThrow('snippet must be a Swift view type name');
+  });
+});
+
+describe('mainAppSwiftFiles', () => {
+  test('lists perform hooks and snippet views once each', () => {
+    expect(
+      mainAppSwiftFiles([
+        { name: 'A', title: 'A', perform: { swift: 'AHook' }, snippet: 'View' },
+        { name: 'B', title: 'B', snippet: 'View' },
+        { name: 'C', title: 'C' },
+      ])
+    ).toEqual(['AHook.swift', 'View.swift']);
+    expect(mainAppSwiftFiles()).toEqual([]);
   });
 });

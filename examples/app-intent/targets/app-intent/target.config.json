@@ -76,7 +76,8 @@
           "shortTitle": "Log Mood",
           "symbol": "face.smiling"
         }
-      ]
+      ],
+      "snippet": "ETMoodSnippet"
     },
     {
       "name": "ETOpenJournal",

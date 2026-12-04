@@ -1673,6 +1673,7 @@ List `intents` at the top level of an `app-intent` target to declare App Intents
 | `background` | `"js"` only, default `true`. When JS is not running, iOS 26+ continues the intent in the foreground so the app starts. Older iOS queues the call for `AppIntents.getPending()` and speaks `dialog`. |
 | `dialog` | Spoken or shown when the handler returns none. `${param}` is filled in. Default `Done`. |
 | `timeoutMs` | How long to wait for the handler. Default `10000`. |
+| `snippet` | A SwiftUI view shown with the result in Siri, Shortcuts and Spotlight. Write `struct <Name>: View` with `init(params: [String: Any], value: String)` in `targets/<dir>/ios/<Name>.swift`. Prebuild fails with a starter file if it is missing. Buttons in it can run intents through `ExpoTargetsRunIntent` (iOS 17+), which makes the snippet interactive. |
 | `shortcuts[].phrases` | Each phrase must contain `${applicationName}` and at most one `${param}`, and that parameter must be an `enum` or `entity`. Apple allows at most 10 App Shortcuts per app, legacy entries included. |
 
 #### Entities: parameters from app data
