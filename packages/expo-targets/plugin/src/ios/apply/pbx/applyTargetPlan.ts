@@ -26,6 +26,11 @@ import { addExternalFileReference } from './fileRefs';
 import { addTargetToVirtualGroup, ensureExpoTargetsGroup } from './groups';
 import { ensureSafariWebBundlePhase } from './safariWebBundle';
 import {
+  applySynchronizedFolder,
+  removeExplicitReferencesInside,
+  removeSynchronizedFolders,
+} from './synchronizedFolder';
+import {
   addTargetDependency,
   findTargetByProductName,
   findWatchCompanionTargetUuid,
@@ -124,7 +129,11 @@ function referenceSwiftFiles(
   plan: XcodeTargetPlan,
   { target, groupUuid }: { target: XcodeTarget; groupUuid: string }
 ): void {
+  const folder = plan.synchronizedFolder?.folderPath;
   for (const file of plan.swiftFiles) {
+    if (folder && isInside(folder, file.sourcePath)) {
+      continue;
+    }
     const fileRefUuid = addExternalFileReference({
       project,
       groupUuid,
@@ -139,6 +148,35 @@ function referenceSwiftFiles(
       phaseType: 'PBXSourcesBuildPhase',
     });
   }
+}
+
+function isInside(folder: string, file: string): boolean {
+  const relative = path.relative(folder, file);
+  return !(relative.startsWith('..') || path.isAbsolute(relative));
+}
+
+/** Add or remove the target's synchronized root group to match the plan. */
+function referenceSynchronizedFolder(
+  project: XcodeProject,
+  plan: XcodeTargetPlan,
+  { target, groupUuid }: { target: XcodeTarget; groupUuid: string }
+): void {
+  if (!plan.synchronizedFolder) {
+    removeSynchronizedFolders({ project, target, parentGroupUuid: groupUuid });
+    return;
+  }
+  removeExplicitReferencesInside({
+    project,
+    referencePath: plan.synchronizedFolder.referencePath,
+    parentGroupUuid: groupUuid,
+  });
+  applySynchronizedFolder({
+    project,
+    plan: plan.synchronizedFolder,
+    target,
+    productName: plan.identity.targetProductName,
+    parentGroupUuid: groupUuid,
+  });
 }
 
 function referenceAssets(
@@ -371,6 +409,7 @@ function referenceTargetArtifacts({
   target: XcodeTarget;
   groupUuid: string;
 }): void {
+  referenceSynchronizedFolder(project, plan, { target, groupUuid });
   referenceSwiftFiles(project, plan, { target, groupUuid });
   referenceAssets(project, plan, { target, groupUuid });
   if (plan.safari) {

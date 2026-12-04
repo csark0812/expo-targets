@@ -242,6 +242,12 @@ interface BaseIosTargetConfig {
    * `host`: copy the host fat link (old behavior).
    */
   nativeLink?: NativeLinkMode;
+  /**
+   * Reference `<target>/ios` as an Xcode 16 synchronized folder, so files you
+   * add in Xcode join the target without another prebuild. Raises the
+   * project's objectVersion to 77 (Xcode 16+). Code targets only.
+   */
+  synchronizedFolder?: boolean;
   entitlements?: Record<string, any>;
   infoPlist?: Record<string, any>;
 
