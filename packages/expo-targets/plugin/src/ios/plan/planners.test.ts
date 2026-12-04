@@ -71,6 +71,7 @@ function makeWorkspace(
       PRODUCT_NAME
     ),
     swiftFiles: [],
+    folderEntries: [],
     bundleResourceFiles: [],
     userAssetsPath: path.join(targetDirectory, 'Assets.xcassets'),
     hasUserAssets: false,

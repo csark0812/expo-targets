@@ -25,12 +25,7 @@ hash_list "$platform" > "$RUNNER_TEMP/prebuild-1.txt"
 bunx expo prebuild -p "$platform" --no-install
 hash_list "$platform" > "$RUNNER_TEMP/prebuild-2.txt"
 changed="$(diff "$RUNNER_TEMP/prebuild-1.txt" "$RUNNER_TEMP/prebuild-2.txt" | grep '^>' | awk '{print $3}' || true)"
-# Known: project.pbxproj object IDs are random on every run (xcode generateUuid).
-# Report it without failing until IDs are deterministic; fail on anything else.
-blocking="$(echo "$changed" | grep -v '/project.pbxproj$' | sed '/^$/d' || true)"
-if echo "$changed" | grep -q '/project.pbxproj$'; then
-  echo "::warning::A second prebuild rewrote project.pbxproj in $example (random object IDs; known issue)."
-fi
+blocking="$(echo "$changed" | sed '/^$/d')"
 if [ -n "$blocking" ]; then
   echo "::error::A second prebuild changed files in $example (prebuild is not idempotent):"
   echo "$blocking"

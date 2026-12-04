@@ -5,6 +5,7 @@
   "platforms": ["ios", "android"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.hello",
+    "synchronizedFolder": true,
     "controls": [
       {
         "name": "HelloWidgetControl",

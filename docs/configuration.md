@@ -167,12 +167,31 @@ Add iOS-specific options under the `ios` key:
 | `images`            | `{}`      | Named images for Assets.xcassets                                                                                                                                                                            |
 | `frameworks`        | _by type_ | Additional frameworks to link                                                                                                                                                                               |
 | `nativeLink`        | `entry`   | RN `entry` targets only. `entry` strips unused autolinked packages from the provider and the `Pods-<Target>` linker. `host` keeps the old fat host copy. |
+| `synchronizedFolder` | `false` | Code targets only. Reference `targets/<name>/ios` as an Xcode 16 synchronized folder. See [Synchronized folder](#synchronized-folder-xcode-16). |
 | `entitlements`      | `{}`      | Custom entitlements                                                                                                                                                                                         |
 | `infoPlist`         | `{}`      | Custom Info.plist entries (deep merged with defaults)                                                                                                                                                       |
 | `icon`              | —         | Path to extension icon file                                                                                                                                                                                 |
 | `targetIcon`        | —         | Stickers and messages: icon path (generates `iMessage App Icon.stickersiconset`). Actions: SF Symbol name (e.g., `"photo.fill"`) or image asset name. SF Symbols are Apple's icon library — browse in [SF Symbols app](https://developer.apple.com/sf-symbols/) or Xcode |
 | `activationRules`   | —         | Share/action extension content types                                                                                                                                                                        |
 | `preprocessingFile` | —         | JS file for web content preprocessing                                                                                                                                                                       |
+
+### Synchronized folder (Xcode 16)
+
+Set `ios.synchronizedFolder: true` to add `targets/<name>/ios` to the Xcode project as one synchronized folder instead of one reference per Swift file. Files you create in that folder from Xcode then join the target right away, without another prebuild.
+
+```json
+{
+  "type": "widget",
+  "name": "MyWidget",
+  "ios": { "synchronizedFolder": true }
+}
+```
+
+- Xcode adds every file in the folder to the target: Swift compiles, other files are copied into the bundle.
+- The plugin keeps these out with a membership exception list: tests (`Tests/`, `*Tests.swift`), user Swift files that a generated file replaces, `Info.plist`, `*.entitlements`, `pods.rb`, the top-level `Assets.xcassets` (it is merged into the generated catalog), hidden files, and files the plugin already references (content-blocker JSON, Safari `Resources/`).
+- Generated files under `ios/<App>/ExpoTargetsGenerated/` keep explicit references.
+- The project's `objectVersion` rises to 77, so the project needs Xcode 16 or later.
+- Turning the option off removes the folder on the next prebuild and restores per-file references.
 
 ### Default Frameworks by Type
 

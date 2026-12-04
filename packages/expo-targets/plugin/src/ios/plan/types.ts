@@ -184,6 +184,19 @@ export interface SafariResourcesPlan {
   manifest?: Record<string, any>;
 }
 
+/**
+ * Xcode 16 synchronized root group over the user's `<target>/ios` folder
+ * (`ios.synchronizedFolder: true`).
+ */
+export interface SynchronizedFolderPlan {
+  /** Absolute path of the folder. */
+  folderPath: string;
+  /** Path stored on the root group, relative to `ios/`. */
+  referencePath: string;
+  /** Folder-relative entries Xcode must not add to the target. */
+  membershipExceptions: string[];
+}
+
 /** Extra files copied into the appex bundle (e.g. content-blocker JSON). */
 export interface BundleResourcePlan {
   file: string;
@@ -272,6 +285,11 @@ export interface XcodeTargetPlan {
   bundleReactNative?: BundleReactNativePlan;
   /** Present for Safari targets with a React Native Web `entry`. */
   safariWebBundle?: SafariWebBundlePlan;
+  /**
+   * Present when the user folder is a synchronized root group. User Swift
+   * files inside it then get no explicit file references.
+   */
+  synchronizedFolder?: SynchronizedFolderPlan;
 }
 
 /** Inputs every planner shares. */
