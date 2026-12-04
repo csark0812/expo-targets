@@ -2,7 +2,7 @@
 
 **Source of truth for** `target.config` options and extension types.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-09-28 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 > **Orphan-stub freeze:** do not add new `ExtensionType` values without registry, scaffold, example, and agent-device row. See [deprecations.md](./deprecations.md). Widgets policy: [widgets.md](./widgets.md).
 
@@ -566,6 +566,8 @@ widget.setData(
 ```
 
 `ios.kinds` lists WidgetKit picker products (`name` matches `createTarget`). `supportedFamilies` on a kind is sizes of that one picker row, not extra products. Declare Live Activity on `ios.liveActivity` (one) or `ios.liveActivities` (two or more in the same `.appex`). Do not set both on one target. Each row holds `attributesName` / `static` / `contentState` / `pushType`. That drives sealed CNG for native widgets and `WidgetLiveActivity()` on expo-ui Bundles. A native widget with `ios.kinds` and no user `*Bundle.swift` also gets a sealed `@main` WidgetBundle (`<name>LiveActivity()` when a Live Activity is set). The plugin sets host `NSSupportsLiveActivities=true` (Apple requires the key on the app target). Ambient TypeScript payload types still land in `.expo/types/expo-targets.d.ts`. Host JS: `LiveActivity.create('WeatherAttributes')` or `folder.liveActivity('WeatherAttributes')`. See [api.md](./api.md) and [widgets.md](./widgets.md).
+
+`ios.controls` (iOS 18+) adds Control Center / Lock Screen / Action button controls to the same widget `.appex`. Each row is `{ name, title, systemImageName, displayName?, description?, url? }`. `name` must be a Swift identifier, unique, and different from every `ios.kinds` name; it is also the control `kind`. Host CNG writes `<name>OpenIntent.swift` into both the app and the widget (Apple requires an intent that opens the app to be in both) and `<name>.swift` (the `ControlWidget`) into the widget only. Sealed Bundles (expo-ui, or native with `ios.kinds` and no user `*Bundle.swift`) list each control behind `if #available(iOS 18.0, *)`; a user-owned Bundle adds that line itself. Prefer a universal link for `url`. See [widgets.md](./widgets.md#control-center-controls).
 
 ### File Provider domain (iOS)
 

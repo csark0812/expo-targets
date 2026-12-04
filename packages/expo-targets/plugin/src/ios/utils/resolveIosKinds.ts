@@ -1,4 +1,5 @@
 import type {
+  IosControlConfig,
   IosLiveActivityKindConfig,
   IosWidgetKindConfig,
   LiveActivityConfig,
@@ -22,6 +23,7 @@ export type IosKindSource = {
   kinds?: KindRow[];
   liveActivity?: LiveActivityConfig;
   liveActivities?: LiveActivityConfig[];
+  controls?: IosControlConfig[];
   displayName?: string;
   supportedFamilies?: WidgetFamily[];
   contentMarginsDisabled?: boolean;
@@ -158,4 +160,50 @@ export function resolveGalleryWidgetKinds(
 
 export function hasExplicitGalleryKinds(ios?: IosKindSource): boolean {
   return Boolean(explicitKinds(ios)?.some(isWidgetKind));
+}
+
+const SWIFT_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** scheme:rest with no whitespace — runtime-safe (no URL.canParse on Hermes). */
+const URL_SHAPE = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s"\\]+$/;
+
+function assertControlRow(row: IosControlConfig, seen: Set<string>): void {
+  if (!SWIFT_IDENTIFIER.test(row.name ?? '')) {
+    throw new Error(
+      `ios.controls name "${row.name}" must be a Swift identifier (letters, digits, _).`
+    );
+  }
+  if (seen.has(row.name)) {
+    throw new Error(`Duplicate ios.controls name "${row.name}".`);
+  }
+  if (!(row.title && row.systemImageName)) {
+    throw new Error(
+      `ios.controls "${row.name}" needs both "title" and "systemImageName".`
+    );
+  }
+  if (row.url !== undefined && !URL_SHAPE.test(row.url)) {
+    throw new Error(
+      `ios.controls "${row.name}" has an invalid url "${row.url}".`
+    );
+  }
+}
+
+/** Control Center buttons declared on a widget target (0..N), validated. */
+export function resolveControlConfigs(input: {
+  ios?: IosKindSource;
+}): IosControlConfig[] {
+  const rows = input.ios?.controls ?? [];
+  const seen = new Set<string>();
+  const widgetNames = new Set(
+    (explicitKinds(input.ios) ?? []).filter(isWidgetKind).map((k) => k.name)
+  );
+  for (const row of rows) {
+    assertControlRow(row, seen);
+    if (widgetNames.has(row.name)) {
+      throw new Error(
+        `ios.controls name "${row.name}" collides with an ios.kinds widget name.`
+      );
+    }
+    seen.add(row.name);
+  }
+  return rows;
 }

@@ -2,7 +2,7 @@
 
 **Source of truth for** lib floor vs Apple/account gates for extension types.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-09-27 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
 
 ## Max Sim-greenable policy
 
@@ -35,6 +35,7 @@ Each open leftover:
 | widgets / widgets-expo-ui | Edit Widget gallery + SpringBoard Button tap AX | CLAIMS (optional operator marker `text-expo-ui-interaction`) | — | eng |
 | live-activity | Dynamic Island / ActivityKit push / StandBy / push-to-start | limits.md (CLAIMS) | — | eng |
 | live-activity | Watch chrome when pair boots without AX | CLAIMS after S3a | TBD on operator miss | eng |
+| controls | Control Center / Lock Screen / Action button placement + tap → host URL | limits.md (CLAIMS) | — | eng |
 | message-filter | Messages Unknown Senders / Text Message Filter list / inbound SMS invoke | CLAIMS | [legacy spike](../examples/.devicewright/artifacts/spikes/message-filter-ql-spotlight-2026-08-04.md) | eng |
 | spotlight | CSImportExtension indexer → App Group / Spotlight hit | CLAIMS | [legacy spike](../examples/.devicewright/artifacts/spikes/message-filter-ql-spotlight-2026-08-04.md) | eng |
 | call-directory | Phone → Call Blocking & Identification lists ET CallDir Target | CLAIMS | [legacy spike](../examples/.devicewright/artifacts/spikes/unwanted-communication-call-directory-2026-08-04.md) | eng |

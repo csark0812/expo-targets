@@ -4,6 +4,7 @@ import { resolveUiMode } from '../../domain/uiMode';
 import type { TargetWorkspace } from '../observe/workspace';
 import {
   hasExplicitGalleryKinds,
+  resolveControlConfigs,
   resolveGalleryWidgetKinds,
   resolveLiveActivityConfigs,
 } from '../utils/resolveIosKinds';
@@ -38,6 +39,13 @@ function isNativeWidgetKitTarget(props: IOSTargetProps): boolean {
     (props.type === 'widget' || props.type === 'watch-widget') &&
     !isExpoUiWidget(props)
   );
+}
+
+function controlNames(props: IOSTargetProps): string[] {
+  if (props.type !== 'widget') {
+    return [];
+  }
+  return resolveControlConfigs({ ios: props }).map((row) => row.name);
 }
 
 function isWidgetBundleFile(file: string): boolean {
@@ -287,6 +295,7 @@ function planExpoUiBundleFile(opts: {
         includeLiveActivity:
           resolveLiveActivityConfigs({ ios: props }).length > 0,
         configurable: kinds.some((row) => Boolean(row.configuration)),
+        controls: controlNames(props),
       },
     },
   });
@@ -340,6 +349,7 @@ function planNativeWidgetBundleFile(opts: {
         includeLiveActivity:
           resolveLiveActivityConfigs({ ios: props }).length > 0,
         configurable: kinds.some((row) => Boolean(row.configuration)),
+        controls: controlNames(props),
       },
     },
   });

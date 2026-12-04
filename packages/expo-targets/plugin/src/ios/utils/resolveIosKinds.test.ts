@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   hasExplicitGalleryKinds,
+  resolveControlConfigs,
   resolveGalleryWidgetKinds,
   resolveLiveActivityConfig,
   resolveLiveActivityConfigs,
@@ -218,5 +219,58 @@ describe('hasExplicitGalleryKinds', () => {
         ],
       })
     ).toBe(false);
+  });
+});
+
+describe('resolveControlConfigs', () => {
+  const row = {
+    name: 'LogExpenseControl',
+    title: 'Log expense',
+    systemImageName: 'plus.circle',
+  };
+
+  test('returns rows in order', () => {
+    expect(resolveControlConfigs({ ios: { controls: [row] } })).toEqual([row]);
+    expect(resolveControlConfigs({ ios: {} })).toEqual([]);
+  });
+
+  test('rejects names that are not Swift identifiers', () => {
+    expect(() =>
+      resolveControlConfigs({ ios: { controls: [{ ...row, name: 'log-it' }] } })
+    ).toThrow(/Swift identifier/);
+  });
+
+  test('rejects duplicates and collisions with widget kinds', () => {
+    expect(() =>
+      resolveControlConfigs({ ios: { controls: [row, row] } })
+    ).toThrow(/Duplicate ios.controls/);
+    expect(() =>
+      resolveControlConfigs({
+        ios: { kinds: [{ name: row.name }], controls: [row] },
+      })
+    ).toThrow(/collides/);
+  });
+
+  test('requires title and symbol, and a well-formed url', () => {
+    expect(() =>
+      resolveControlConfigs({
+        ios: { controls: [{ ...row, systemImageName: '' }] },
+      })
+    ).toThrow(/systemImageName/);
+    expect(() =>
+      resolveControlConfigs({
+        ios: { controls: [{ ...row, url: 'not a url' }] },
+      })
+    ).toThrow(/invalid url/);
+    expect(() =>
+      resolveControlConfigs({
+        ios: { controls: [{ ...row, url: 'myapp://add?x="y"' }] },
+      })
+    ).toThrow(/invalid url/);
+    expect(
+      resolveControlConfigs({
+        ios: { controls: [{ ...row, url: 'myapp://add/expense' }] },
+      })
+    ).toHaveLength(1);
   });
 });

@@ -69,3 +69,33 @@ describe('generateNativeWidgetBundleSwift', () => {
     expect(src).not.toContain('ExpoWidgets');
   });
 });
+
+describe('widget bundles with controls', () => {
+  test('native bundle wraps controls in iOS 18 availability', () => {
+    const src = generateNativeWidgetBundleSwift({
+      name: 'PoplWidgets',
+      widgets: [{ name: 'HomescreenWidgets' }],
+      controls: ['LogExpenseControl'],
+    });
+    expect(src).toContain(`    if #available(iOS 18.0, *) {
+      LogExpenseControl()
+    }`);
+  });
+
+  test('expo-ui bundle lists controls after the Live Activity', () => {
+    const src = generateExpoUiWidgetBundleSwift({
+      name: 'HelloExpoUi',
+      includeLiveActivity: true,
+      controls: ['LogExpenseControl'],
+    });
+    const live = src.indexOf('WidgetLiveActivity()');
+    const control = src.indexOf('LogExpenseControl()');
+    expect(live).toBeGreaterThan(-1);
+    expect(control).toBeGreaterThan(live);
+  });
+
+  test('no controls leaves the bundle unchanged', () => {
+    const src = generateNativeWidgetBundleSwift({ name: 'PoplWidgets' });
+    expect(src).not.toContain('iOS 18.0');
+  });
+});

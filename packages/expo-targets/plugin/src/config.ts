@@ -368,6 +368,36 @@ interface BaseIosTargetConfig {
    * Do not set together with `liveActivity` — use one form per target.
    */
   liveActivities?: LiveActivityConfig[];
+  /**
+   * iOS 18 Control Center / Lock Screen / Action button controls in the same
+   * widget `.appex`. Each row becomes a `ControlWidget` button that opens the
+   * host app (optionally at `url`). Title and symbol can be overridden at
+   * runtime from the App Group via `createTarget(...).control(name).setData()`.
+   */
+  controls?: IosControlConfig[];
+}
+
+/**
+ * Control Center button (iOS 18+). `name` is the Swift struct and the
+ * ControlWidget `kind`, so `refresh()` on the control handle reloads it.
+ */
+export interface IosControlConfig {
+  /** Swift identifier, e.g. `LogExpenseControl`. Also the control `kind`. */
+  name: string;
+  /** Default label (runtime `title` from the App Group wins). */
+  title: string;
+  /** Default SF Symbol (runtime `systemImageName` from the App Group wins). */
+  systemImageName: string;
+  /** Name in the Control Center gallery. Defaults to `title`. */
+  displayName?: string;
+  /** Gallery description. */
+  description?: string;
+  /**
+   * Deep link opened when the control runs. Prefer a universal link (`https://`),
+   * which Apple documents as the supported way to open an app from an App Intent.
+   * Omit to just open the app.
+   */
+  url?: string;
 }
 
 /** WidgetKit family names (expo-ui supportedFamilies). */
