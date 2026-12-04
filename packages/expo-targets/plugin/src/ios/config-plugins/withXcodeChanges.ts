@@ -7,6 +7,7 @@ import {
   getMainAppBuildSettings,
   getProjectName,
 } from '../apply/pbx';
+import { withDeterministicUuids } from '../apply/pbx/deterministicUuids';
 import { buildTargetWorkspace } from '../observe';
 import { composeXcodeTargetPlan } from '../plan';
 import type { IOSTargetProps } from '../plan/types';
@@ -57,7 +58,10 @@ export const withXcodeChanges: ConfigPlugin<IOSTargetProps> = (config, props) =>
     });
 
     applyFsTargetPlan(plan, { logger: props.logger });
-    applyXcodeTargetPlan(project, plan, { mainTarget, logger: props.logger });
+    // Same inputs → same object ids, so re-running prebuild is a no-op diff.
+    withDeterministicUuids(project, productName, () =>
+      applyXcodeTargetPlan(project, plan, { mainTarget, logger: props.logger })
+    );
 
     props.logger.logSparse(true, 'Configured target', plan.identity.targetName);
 

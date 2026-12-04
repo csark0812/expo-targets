@@ -10,6 +10,7 @@ import {
   withStringsXml,
 } from '@expo/config-plugins';
 import type { AndroidTargetConfig, Color } from '../config';
+import { writeFileIfChanged } from '../writeFileIfChanged';
 import {
   appendGradleImplementations,
   resolveAndroidExtraImplementations,
@@ -515,7 +516,7 @@ function generateWidgetResources(platformRoot: string, props: WidgetProps) {
       existing,
       buildAppWidgetProviderXml(xmlFieldsFromProvider(provider))
     );
-    fs.writeFileSync(xmlPath, xml);
+    writeFileIfChanged(xmlPath, xml);
   }
 }
 
@@ -559,7 +560,7 @@ function writeDefaultLayout(
     android:background="@android:color/transparent">
 </FrameLayout>`;
 
-  fs.writeFileSync(layoutPath, layoutContent);
+  writeFileIfChanged(layoutPath, layoutContent);
 }
 
 function generateDefaultLayoutIfNeeded(
@@ -655,11 +656,11 @@ ${lightColors.join('\n')}
 ${darkColors.join('\n')}
 </resources>`;
 
-  fs.writeFileSync(
+  writeFileIfChanged(
     path.join(valuesDir, `colors_${sanitizeResourceName(props.name)}.xml`),
     lightXml
   );
-  fs.writeFileSync(
+  writeFileIfChanged(
     path.join(valuesNightDir, `colors_${sanitizeResourceName(props.name)}.xml`),
     darkXml
   );

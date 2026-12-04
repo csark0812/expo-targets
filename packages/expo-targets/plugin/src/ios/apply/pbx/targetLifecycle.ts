@@ -150,30 +150,75 @@ export function removeDuplicateTargets({
   return duplicates.length;
 }
 
-function removeTarget(project: XcodeProject, targetUuid: string): void {
-  const objects = (project as any).hash.project.objects;
-
-  if (objects.PBXNativeTarget) {
-    delete objects.PBXNativeTarget[targetUuid];
-    delete objects.PBXNativeTarget[`${targetUuid}_comment`];
+function deleteObject(
+  objects: Record<string, any>,
+  section: string,
+  uuid: string | undefined
+): void {
+  if (!(uuid && objects[section])) {
+    return;
   }
-
-  detachTargetFromProject(objects.PBXProject, targetUuid);
-  removeBuildConfigurationList(objects, targetUuid);
+  delete objects[section][uuid];
+  delete objects[section][`${uuid}_comment`];
 }
 
-function removeBuildConfigurationList(
+/**
+ * Remove a native target and the objects only it owns: build phases, the
+ * configuration list and its configurations, and dependencies pointing at it.
+ * Read everything off the target before deleting it (deleting first used to
+ * leave the configuration list orphaned).
+ */
+function removeTarget(project: XcodeProject, targetUuid: string): void {
+  const objects = (project as any).hash.project.objects;
+  const target = objects.PBXNativeTarget?.[targetUuid];
+  const phaseSections = Object.keys(objects).filter((section) =>
+    section.endsWith('BuildPhase')
+  );
+  for (const phase of target?.buildPhases ?? []) {
+    for (const section of phaseSections) {
+      deleteObject(objects, section, phase.value);
+    }
+  }
+
+  const configListUuid = target?.buildConfigurationList;
+  const configList = objects.XCConfigurationList?.[configListUuid];
+  for (const config of configList?.buildConfigurations ?? []) {
+    deleteObject(objects, 'XCBuildConfiguration', config.value);
+  }
+  deleteObject(objects, 'XCConfigurationList', configListUuid);
+
+  removeDependenciesOn(objects, targetUuid);
+  deleteObject(objects, 'PBXNativeTarget', targetUuid);
+  detachTargetFromProject(objects.PBXProject, targetUuid);
+}
+
+/** Drop PBXTargetDependency entries (and their proxies) that point at `targetUuid`. */
+function removeDependenciesOn(
   objects: Record<string, any>,
   targetUuid: string
 ): void {
-  const configListUuid =
-    objects.PBXNativeTarget?.[targetUuid]?.buildConfigurationList;
-  if (!(configListUuid && objects.XCConfigurationList)) {
+  const deps = objects.PBXTargetDependency ?? {};
+  const doomed = new Set(
+    Object.keys(deps).filter(
+      (key) => !key.endsWith('_comment') && deps[key]?.target === targetUuid
+    )
+  );
+  if (doomed.size === 0) {
     return;
   }
-
-  delete objects.XCConfigurationList[configListUuid];
-  delete objects.XCConfigurationList[`${configListUuid}_comment`];
+  for (const depUuid of doomed) {
+    deleteObject(objects, 'PBXContainerItemProxy', deps[depUuid]?.targetProxy);
+    deleteObject(objects, 'PBXTargetDependency', depUuid);
+  }
+  for (const [key, native] of Object.entries<any>(
+    objects.PBXNativeTarget ?? {}
+  )) {
+    if (!key.endsWith('_comment') && Array.isArray(native?.dependencies)) {
+      native.dependencies = native.dependencies.filter(
+        (dep: { value: string }) => !doomed.has(dep.value)
+      );
+    }
+  }
 }
 
 function detachTargetFromProject(

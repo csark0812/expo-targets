@@ -478,7 +478,7 @@ export function removeTargetBlock(
   const before = rawBefore.replace(/(?:\n[ \t]*)+$/, '\n');
   const after = rawAfter.replace(/^(?:[ \t]*\r?\n)+/, '');
   const hadGap = before !== rawBefore || after !== rawAfter;
-  if (!after || !before) {
+  if (!(after && before)) {
     return before.length === 0 ? after : `${before.trimEnd()}\n${after}`;
   }
   return `${before}${hadGap ? '\n' : ''}${after}`;
