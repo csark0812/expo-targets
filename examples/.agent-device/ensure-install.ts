@@ -247,7 +247,7 @@ export async function ensureAndroidReleaseInstalls(
   await runStreaming(
     "bun",
     [
-      path.join(repoRoot(), "scripts/android-install-required.ts"),
+      path.join(repoRoot(), "examples/.agent-device/android-install-required.ts"),
       `--device=${options.deviceId}`,
       `--ids=${[...new Set(options.ids)].join(",")}`,
     ],

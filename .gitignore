@@ -98,3 +98,4 @@ examples/.devicewright/artifacts/*
 
 .cursor/*
 !.cursor/mcp.json
+scripts/generated/

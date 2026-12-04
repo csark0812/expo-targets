@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Prebuild + assembleRelease + adb install for REQUIRED_ANDROID example hosts.
- * Usage: bun scripts/android-install-required.ts [--device=emulator-5554] [--ids=a,b]
+ * Usage: bun examples/.agent-device/android-install-required.ts [--device=emulator-5554] [--ids=a,b]
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -9,10 +9,10 @@ import path from "node:path";
 import {
   REQUIRED_ANDROID,
   REQUIRED_ANDROID_IDS,
-} from "../examples/.agent-device/required";
-import { TARGET_CATALOG, hostLaunchId } from "../examples/.agent-device/catalog";
+} from "./required";
+import { TARGET_CATALOG, hostLaunchId } from "./catalog";
 
-const root = path.resolve(import.meta.dir, "..");
+const root = path.resolve(import.meta.dir, "../..");
 const device =
   process.argv.find((a) => a.startsWith("--device="))?.slice("--device=".length) ||
   "emulator-5554";

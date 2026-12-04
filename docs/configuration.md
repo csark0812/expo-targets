@@ -176,16 +176,59 @@ Add iOS-specific options under the `ios` key:
 
 ### Default Frameworks by Type
 
-| Type             | Default Frameworks                          |
-| ---------------- | ------------------------------------------- |
-| `widget`         | WidgetKit, SwiftUI, ActivityKit, AppIntents |
-| `clip`           | SwiftUI, AppClip                            |
-| `stickers`       | Messages                                    |
-| `messages`       | Messages                                    |
-| `share`          | Social, MobileCoreServices                  |
-| `action`         | MobileCoreServices                          |
-| `safari`         | SafariServices, WebKit                      |
-| `notification-*` | UserNotifications, UserNotificationsUI      |
+<!-- frameworks-table:start (generated: bun scripts/gen-frameworks-table.ts) -->
+
+| Type | Default Frameworks |
+| --- | --- |
+| `account-auth` | AuthenticationServices |
+| `action` | — |
+| `app-intent` | AppIntents |
+| `authentication-services` | AuthenticationServices |
+| `bg-download` | — |
+| `broadcast-setup-ui` | ReplayKit |
+| `broadcast-upload` | ReplayKit |
+| `call-directory` | CallKit |
+| `classkit-context` | ClassKit |
+| `clip` | — |
+| `content-blocker` | — |
+| `credentials-provider` | AuthenticationServices |
+| `device-activity-monitor` | DeviceActivity |
+| `file-provider` | FileProvider, UniformTypeIdentifiers |
+| `file-provider-ui` | FileProviderUI |
+| `intent` | Intents |
+| `intent-ui` | IntentsUI |
+| `keyboard` | — |
+| `location-push` | — |
+| `matter` | — |
+| `message-filter` | IdentityLookup |
+| `messages` | Messages |
+| `network-app-proxy` | NetworkExtension |
+| `network-dns-proxy` | NetworkExtension |
+| `network-filter-data` | NetworkExtension |
+| `network-packet-tunnel` | NetworkExtension |
+| `notification-content` | UserNotifications, UserNotificationsUI |
+| `notification-service` | UserNotifications |
+| `photo-editing` | Photos, PhotosUI |
+| `print-service` | — |
+| `quicklook-preview` | QuickLook |
+| `quicklook-thumbnail` | QuickLookThumbnailing |
+| `safari` | — |
+| `share` | Social, MobileCoreServices |
+| `shield-action` | ManagedSettings, ManagedSettingsUI |
+| `shield-config` | ManagedSettings, ManagedSettingsUI |
+| `smart-card` | CryptoTokenKit |
+| `spotlight` | — |
+| `spotlight-delegate` | CoreSpotlight |
+| `stickers` | — |
+| `unwanted-communication` | IdentityLookup, IdentityLookupUI |
+| `virtual-conference` | — |
+| `wallet` | PassKit |
+| `wallet-ui` | PassKit |
+| `watch` | SwiftUI, WatchKit |
+| `watch-widget` | WidgetKit, SwiftUI |
+| `widget` | WidgetKit, SwiftUI, ActivityKit, AppIntents |
+
+<!-- frameworks-table:end -->
 
 ### CocoaPods Dependencies (pods.rb)
 

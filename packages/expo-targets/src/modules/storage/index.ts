@@ -1,5 +1,5 @@
-import Constants from 'expo-constants';
 import { requireNativeModule } from 'expo';
+import Constants from 'expo-constants';
 import { appGroupFromTargets } from './appGroup';
 
 const ExpoTargetsStorageModule = requireNativeModule('ExpoTargetsStorage') as {
