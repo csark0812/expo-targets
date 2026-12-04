@@ -44,6 +44,8 @@ export const withAndroidTarget: ConfigPlugin<
 
   let next = withAndroidImages(config, targetConfig);
   next = withAndroidTargetSourceSets(next, {
+    name: targetConfig.name,
+    type: targetConfig.type,
     directory: targetConfig.directory,
   });
 

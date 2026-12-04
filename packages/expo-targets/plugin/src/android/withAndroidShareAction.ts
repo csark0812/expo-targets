@@ -11,6 +11,7 @@ import {
   sanitizeTargetSegment,
   toPascalName,
 } from './activationMime';
+import { upsertComponent } from './manifest';
 
 type ShareActionProps = TargetConfig & { directory: string };
 
@@ -175,14 +176,7 @@ function registerShareActionActivity(opts: {
     'meta-data': opts.metaData,
   };
 
-  const existing = opts.mainApplication.activity.find(
-    (a: any) => a.$['android:name'] === opts.className
-  );
-  if (existing) {
-    Object.assign(existing, activityConfig);
-  } else {
-    opts.mainApplication.activity.push(activityConfig as any);
-  }
+  upsertComponent(opts.mainApplication, 'activity', activityConfig);
 }
 
 /**
