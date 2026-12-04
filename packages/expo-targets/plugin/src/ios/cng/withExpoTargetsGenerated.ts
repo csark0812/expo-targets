@@ -35,6 +35,12 @@ import {
   generateControlWidgetSwift,
 } from './controlCodegen';
 import {
+  generateIntentSwift,
+  resolvePerform,
+  shortcutEntriesForIntents,
+  validateIntents,
+} from './intentsCodegen';
+import {
   generateLiveActivityAttributesSwift,
   generateLiveActivityBridgeSwift,
 } from './liveActivityCodegen';
@@ -121,7 +127,22 @@ function pushAppIntentPlans(
 ): void {
   if (target.type !== 'app-intent') return;
   const intents = (target.ios?.appIntents ?? []) as AppIntentHostConfig[];
-  const shortcuts = (target.ios?.appShortcuts ?? []) as AppShortcutConfig[];
+  const declared = target.intents ?? [];
+  const legacyShortcuts = (target.ios?.appShortcuts ??
+    []) as AppShortcutConfig[];
+  validateIntents(declared, `Target "${target.name}"`, legacyShortcuts.length);
+  const shortcuts: AppShortcutConfig[] = [
+    ...legacyShortcuts,
+    ...shortcutEntriesForIntents(declared),
+  ];
+
+  for (const intent of declared) {
+    plans.push({
+      fileName: `${intent.name}.generated.swift`,
+      contents: generateIntentSwift(intent),
+      targetNames: ['MAIN'],
+    });
+  }
 
   for (const intent of intents) {
     plans.push({
@@ -362,8 +383,14 @@ function wirePerformHooksToMainApp(options: {
   const appIntentTargets = targets.filter((t) => t.type === 'app-intent');
   for (const target of appIntentTargets) {
     const intents = (target.ios?.appIntents ?? []) as AppIntentHostConfig[];
-    for (const intent of intents) {
-      const hookFile = `${intent.performHook}.swift`;
+    const hooks = [
+      ...intents.map((i) => i.performHook),
+      ...(target.intents ?? [])
+        .map((i) => resolvePerform(i).hook)
+        .filter((h): h is string => Boolean(h)),
+    ];
+    for (const hook of hooks) {
+      const hookFile = `${hook}.swift`;
       for (const absolute of findPerformHookPaths(targetsRoot, hookFile)) {
         addHookFileToMainApp({
           project,

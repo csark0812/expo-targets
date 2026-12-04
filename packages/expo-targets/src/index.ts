@@ -6,6 +6,10 @@ export type {
   AndroidWidgetProviderConfig,
   Color,
   ExtensionType,
+  IntentConfig,
+  IntentParameterConfig,
+  IntentParameterType,
+  IntentShortcutConfig,
   IOSTargetConfig,
   IosKindConfig,
   IosLiveActivityKindConfig,
@@ -33,6 +37,14 @@ export type {
   LiveActivityLayoutComponent,
 } from './liveActivityLayout';
 export { createLiveActivityLayout } from './liveActivityLayout';
+export type {
+  AppIntentHandler,
+  AppIntentParams,
+  AppIntentResult,
+  PendingAppIntent,
+} from './modules/appIntents/index';
+// App Intents (config-declared, handled in JS)
+export { AppIntents, useAppIntent } from './modules/appIntents/index';
 export type { ContentBlockerReloadOpts } from './modules/contentBlocker/index';
 // Content Blocker
 export { ContentBlocker } from './modules/contentBlocker/index';
