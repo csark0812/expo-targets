@@ -40,6 +40,7 @@ export {
   minimumDeploymentTargetForType,
   TYPE_MINIMUM_DEPLOYMENT_TARGETS,
 } from './deployment';
+export { appClipDomains, resolveTargetEntitlements } from './entitlements';
 export {
   isReactNativeCompatible,
   isReactNativeNative,

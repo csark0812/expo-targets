@@ -10,16 +10,14 @@ import {
 } from '../../config';
 import {
   APP_GROUP_ENTITLEMENT_KEY,
-  EAS_APP_GROUP_TYPES,
   EXPO_MODULES_MINIMUM_DEPLOYMENT_TARGET,
   isReactNativeCompatible,
   isReactNativeNative,
   isReactNativeWeb,
-  omitEmptyApplicationGroups,
   REACT_NATIVE_COMPATIBLE_TYPES,
   requiresAppGroup,
-  resolveApplicationGroups,
   resolveTargetBundleIdentifier,
+  resolveTargetEntitlements,
   resolveUiMode,
   shouldUseAppGroups,
   TYPE_CHARACTERISTICS,
@@ -108,37 +106,6 @@ function validateAppGroup(props: IosTargetProps, mainAppGroups: unknown): void {
         `Specify 'appGroup' in defineTarget() or add App Groups to main app entitlements in app.json`
     );
   }
-}
-
-/**
- * Entitlements for `generated.entitlements`. Prefer the target's `appGroup`
- * (and configured entitlements) over `config.ios.entitlements`, which Expo
- * often clears after the first prebuild once groups live only in the host
- * `.entitlements` file — otherwise re-prebuild writes an empty appex plist
- * and App Group setData/getData silently fails.
- */
-function resolveTargetEntitlements(
-  props: IosTargetProps,
-  mainAppGroups: unknown
-): Record<string, any> {
-  const entitlements: Record<string, any> = {
-    ...(props.entitlements || {}),
-  };
-
-  const groups = resolveApplicationGroups({
-    configured: entitlements[APP_GROUP_ENTITLEMENT_KEY],
-    appGroup: props.appGroup,
-    mainAppGroups,
-    inheritHost: shouldUseAppGroups(props.type),
-  });
-
-  if (groups && groups.length > 0) {
-    entitlements[APP_GROUP_ENTITLEMENT_KEY] = groups;
-  } else {
-    delete entitlements[APP_GROUP_ENTITLEMENT_KEY];
-  }
-
-  return entitlements;
 }
 
 function resolveWatchDeploymentTarget(
@@ -292,87 +259,6 @@ function isExpoUiWidgetTarget(props: IosTargetProps): boolean {
 }
 
 /**
- * App Clips are provisioned against their parent app and can claim the parent's
- * associated domains, rewritten from `applinks:` to `appclips:`.
- */
-function clipEntitlements(
-  mainBundleId: string,
-  associatedDomains: unknown
-): Record<string, any> {
-  const entitlements: Record<string, any> = {
-    'com.apple.developer.parent-application-identifiers': [
-      `$(AppIdentifierPrefix)${mainBundleId}`,
-    ],
-    'com.apple.developer.on-demand-install-capable': true,
-  };
-
-  if (!Array.isArray(associatedDomains) || associatedDomains.length === 0) {
-    return entitlements;
-  }
-
-  const clipDomains = associatedDomains
-    .map((domain: string) => {
-      const match = domain.match(/^applinks:(.+)$/);
-      return match ? `appclips:${match[1]}` : null;
-    })
-    .filter(Boolean);
-
-  if (clipDomains.length > 0) {
-    entitlements['com.apple.developer.associated-domains'] = clipDomains;
-  }
-
-  return entitlements;
-}
-
-/**
- * Entitlements handed to EAS Build. These mirror what withTargetEntitlements
- * writes, minus restricted capabilities EAS cannot auto-provision — notably
- * wallet's com.apple.developer.payment-pass-provisioning, which needs manual
- * Apple approval and must be configured in the Apple Developer Portal.
- */
-function buildEasEntitlements({
-  props,
-  mainBundleId,
-  mainAppEntitlements,
-}: {
-  props: IosTargetProps;
-  mainBundleId: string;
-  mainAppEntitlements: Record<string, any> | undefined;
-}): Record<string, any> {
-  const easEntitlements: Record<string, any> = {
-    ...(props.entitlements || {}),
-  };
-
-  const mainAppGroups = mainAppEntitlements?.[APP_GROUP_ENTITLEMENT_KEY];
-  const groups = resolveApplicationGroups({
-    configured: easEntitlements[APP_GROUP_ENTITLEMENT_KEY],
-    appGroup: props.appGroup,
-    mainAppGroups,
-    inheritHost:
-      shouldUseAppGroups(props.type) &&
-      EAS_APP_GROUP_TYPES.includes(props.type),
-  });
-
-  if (groups && groups.length > 0) {
-    easEntitlements[APP_GROUP_ENTITLEMENT_KEY] = groups;
-  } else {
-    delete easEntitlements[APP_GROUP_ENTITLEMENT_KEY];
-  }
-
-  if (props.type === 'clip') {
-    Object.assign(
-      easEntitlements,
-      clipEntitlements(
-        mainBundleId,
-        mainAppEntitlements?.['com.apple.developer.associated-domains']
-      )
-    );
-  }
-
-  return omitEmptyApplicationGroups(easEntitlements);
-}
-
-/**
  * Configure EAS Build credentials so it creates the App ID and provisioning
  * profile for this extension target automatically.
  */
@@ -392,10 +278,13 @@ const withTargetEASCredentials: ConfigPlugin<{
     bundleIdentifier: props.bundleIdentifier,
   });
 
-  const easEntitlements = buildEasEntitlements({
-    props,
-    mainBundleId,
-    mainAppEntitlements: config.ios?.entitlements,
+  const easEntitlements = resolveTargetEntitlements({
+    type: props.type,
+    configured: props.entitlements,
+    appGroup: props.appGroup,
+    mainBundleIdentifier: mainBundleId,
+    mainEntitlements: config.ios?.entitlements,
+    forEas: true,
   });
 
   return withEASCredentials(config, {
@@ -476,10 +365,8 @@ export const withIOSTarget: ConfigPlugin<IosTargetProps> = (config, props) => {
     targetName,
     targetDirectory: props.directory,
     type: props.type,
-    entitlements: resolveTargetEntitlements(
-      props,
-      config.ios?.entitlements?.[APP_GROUP_ENTITLEMENT_KEY]
-    ),
+    entitlements: props.entitlements,
+    appGroup: props.appGroup,
     logger: props.logger,
     buildSubdirectory: props.buildSubdirectory,
   });

@@ -28,50 +28,6 @@ export function readPlist(filePath: string): Record<string, any> {
 }
 
 /**
- * Merge entitlements with App Clip specific requirements.
- */
-export function mergeAppClipEntitlements(
-  entitlements: Record<string, any>,
-  mainBundleIdentifier: string
-): Record<string, any> {
-  return {
-    ...entitlements,
-    'com.apple.developer.parent-application-identifiers': [
-      `$(AppIdentifierPrefix)${mainBundleIdentifier}`,
-    ],
-    'com.apple.developer.on-demand-install-capable': true,
-  };
-}
-
-/**
- * Sync App Groups from main app to target entitlements.
- */
-export function syncAppGroups({
-  targetEntitlements,
-  mainAppGroups,
-}: {
-  targetEntitlements: Record<string, any>;
-  mainAppGroups: string[] | undefined;
-}): Record<string, any> {
-  const AppGroupKey = 'com.apple.security.application-groups';
-  const configured = targetEntitlements[AppGroupKey];
-
-  if (Array.isArray(configured) && configured.length === 0) {
-    const { [AppGroupKey]: _omitted, ...rest } = targetEntitlements;
-    return rest;
-  }
-
-  if (!configured && Array.isArray(mainAppGroups) && mainAppGroups.length > 0) {
-    return {
-      ...targetEntitlements,
-      [AppGroupKey]: mainAppGroups,
-    };
-  }
-
-  return targetEntitlements;
-}
-
-/**
  * Check if a target type should use App Groups by default.
  * Delegates to the domain layer so the answer has a single source of truth.
  */
