@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { writeFileIfChanged } from '../../writeFileIfChanged';
+
 /**
  * File system utilities for iOS target plugin operations.
  * Provides safe, convenient wrappers for common file operations.
@@ -16,11 +18,11 @@ export function ensureDirectoryExists(dirPath: string): void {
 }
 
 /**
- * Write content to a file, ensuring the directory exists first.
+ * Write content to a file, ensuring the directory exists first. Skips the
+ * write when the file already has this content (see writeFileIfChanged).
  */
 export function writeFileSafe(filePath: string, content: string): void {
-  ensureDirectoryExists(path.dirname(filePath));
-  fs.writeFileSync(filePath, content);
+  writeFileIfChanged(filePath, content);
 }
 
 /**

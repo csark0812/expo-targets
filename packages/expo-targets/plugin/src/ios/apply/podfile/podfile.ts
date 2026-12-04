@@ -1,14 +1,19 @@
 /**
  * Podfile manipulation utilities.
  * Provides helpers for injecting target blocks into Podfile.
+ * Block boundaries come from `rubyBlocks.ts`, which ignores comments/strings.
  */
+
+import { findDoBlockEnd, findTargetBlock, maskRuby } from './rubyBlocks';
 
 /**
  * Locate the line that closes `react_native_post_install(...)`, which is where
  * generated post_install code has to be injected. Returns -1 when the call is
  * not present.
  */
-function findReactNativePostInstallEndLine(lines: string[]): number {
+function findReactNativePostInstallEndLine(rawLines: string[]): number {
+  // Parens inside comments/strings must not count.
+  const lines = maskRuby(rawLines.join('\n')).split('\n');
   let startLine = -1;
   let parenDepth = 0;
 
@@ -17,7 +22,7 @@ function findReactNativePostInstallEndLine(lines: string[]): number {
     const openParens = (line.match(/\(/g) || []).length;
     const closeParens = (line.match(/\)/g) || []).length;
 
-    if (line.includes('react_native_post_install(')) {
+    if (rawLines[i].includes('react_native_post_install(')) {
       startLine = i;
       parenDepth = openParens - closeParens;
       continue;
@@ -29,41 +34,6 @@ function findReactNativePostInstallEndLine(lines: string[]): number {
 
     parenDepth += openParens - closeParens;
     if (parenDepth === 0 && closeParens > 0) {
-      return i;
-    }
-  }
-
-  return -1;
-}
-
-/**
- * Locate the line holding the `end` that closes `post_install do`.
- * Ruby closes many keywords with `end`, so all openers have to be counted.
- */
-function findPostInstallEndLine(lines: string[]): number {
-  const blockOpenRegex =
-    /\b(do|if|unless|def|class|module|begin|case|while|until)\b/g;
-  let startLine = -1;
-  let depth = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-
-    if (line.includes('post_install do')) {
-      startLine = i;
-      depth = 1;
-      continue;
-    }
-
-    if (startLine === -1) {
-      continue;
-    }
-
-    const openMatches = (line.match(blockOpenRegex) || []).length;
-    const endMatches = (line.match(/\bend\b/g) || []).length;
-    depth += openMatches - endMatches;
-
-    if (depth === 0 && endMatches > 0) {
       return i;
     }
   }
@@ -91,7 +61,9 @@ function removeMarkedBlock(
 
   const beforeBlock = podfileContent.substring(0, startIndex);
   const afterBlock = podfileContent.substring(endIndex + endMarker.length);
-  return `${beforeBlock.trimEnd()}\n${afterBlock.trimStart()}`;
+  // Drop blank lines after the fence but keep the next line's indentation
+  // (trimStart() used to turn post_install's "  end" into "end").
+  return `${beforeBlock.trimEnd()}\n${afterBlock.replace(/^(?:[ \t]*\r?\n)+/, '')}`;
 }
 
 const RESOURCE_BUNDLE_SIGNING_START =
@@ -228,17 +200,13 @@ export function mainTargetUsesFrameworks(
   podfileContent: string,
   mainTargetName: string
 ): boolean {
-  const targetRegex = new RegExp(
-    `target\\s+'${mainTargetName}'\\s+do([\\s\\S]*?)(?=post_install|\\ntarget\\s+|$)`
+  const block = findTargetBlock(podfileContent, mainTargetName);
+  return Boolean(
+    block &&
+      maskRuby(podfileContent)
+        .slice(block.bodyStart, block.bodyEnd)
+        .includes('use_frameworks!')
   );
-
-  const match = podfileContent.match(targetRegex);
-  if (!match) {
-    return false;
-  }
-
-  const targetBlock = match[1];
-  return targetBlock.includes('use_frameworks!');
 }
 
 /**
@@ -368,23 +336,12 @@ function findLastLineLevelEndIndex(podfileContent: string): number {
   return last.index + last[0].length;
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Index just past the `end` that closes `target 'name' do`. */
+/** Index just past the `end` that closes `target 'name' do`, or -1. */
 function findNamedTargetEndIndex(
   podfileContent: string,
   targetName: string
 ): number {
-  const targetRegex = new RegExp(
-    `target\\s+['"]${escapeRegExp(targetName)}['"]\\s+do`
-  );
-  const match = targetRegex.exec(podfileContent);
-  if (!match) {
-    return -1;
-  }
-  return findBlockEndIndex(podfileContent, match.index + match[0].length);
+  return findTargetBlock(podfileContent, targetName)?.end ?? -1;
 }
 
 function spliceAfter(podfileContent: string, index: number, insertion: string) {
@@ -464,16 +421,13 @@ export function insertTargetBlock(
 
   logger?.log('Inserting React Native target nested inside main target');
 
-  // React Native targets: nest inside main target before post_install
-  const postInstallIndex = podfileContent.indexOf('post_install do');
-
+  // React Native targets: nest inside main target, just before post_install.
+  // Normalise the blank lines around the block so re-applying is stable.
+  const postInstallIndex = maskRuby(podfileContent).indexOf('post_install do');
   if (postInstallIndex !== -1) {
-    return (
-      podfileContent.slice(0, postInstallIndex) +
-      targetBlock +
-      '\n  ' +
-      podfileContent.slice(postInstallIndex)
-    );
+    const lineStart = podfileContent.lastIndexOf('\n', postInstallIndex) + 1;
+    const block = targetBlock.replace(/^\n+/, '').trimEnd();
+    return `${podfileContent.slice(0, lineStart).trimEnd()}\n\n${block}\n\n${podfileContent.slice(lineStart)}`;
   }
 
   if (mainTargetName) {
@@ -500,77 +454,34 @@ export function hasTargetBlock(
   podfileContent: string,
   targetName: string
 ): boolean {
-  return podfileContent.includes(`target '${targetName}'`);
+  return findTargetBlock(podfileContent, targetName) !== undefined;
 }
 
 /**
- * Find the index just past the `end` that closes the block opened at
- * `afterDoIndex`, counting every Ruby keyword that requires an `end`.
- */
-function findBlockEndIndex(
-  podfileContent: string,
-  afterDoIndex: number
-): number {
-  const blockRegex = /\b(do|if|unless|case|begin|class|module|def|end)\b/g;
-  blockRegex.lastIndex = afterDoIndex;
-
-  // Start at depth 1 because we're already inside the block (after 'do').
-  let depth = 1;
-  let match = blockRegex.exec(podfileContent);
-
-  while (match !== null) {
-    if (match[1] === 'end') {
-      depth--;
-      if (depth === 0) {
-        return match.index + match[0].length;
-      }
-    } else {
-      depth++;
-    }
-    match = blockRegex.exec(podfileContent);
-  }
-
-  return -1;
-}
-
-/**
- * Remove an existing target block from a Podfile.
- * Finds the target declaration and removes it along with its entire do/end block.
+ * Remove an existing target block from a Podfile, including the blank space
+ * before it and at most one trailing newline.
  */
 export function removeTargetBlock(
   podfileContent: string,
   targetName: string
 ): string {
-  const targetRegex = new RegExp(`target\\s+['"]${targetName}['"]\\s+do`, 'g');
-  const targetMatch = targetRegex.exec(podfileContent);
-
-  if (!targetMatch) {
-    return podfileContent; // Target doesn't exist, nothing to remove
+  const block = findTargetBlock(podfileContent, targetName);
+  if (!block) {
+    return podfileContent;
   }
 
-  const startIndex = targetMatch.index;
-  const targetEndIndex = findBlockEndIndex(
-    podfileContent,
-    targetMatch.index + targetMatch[0].length
-  );
-
-  if (targetEndIndex === -1) {
-    throw new Error(`Could not find closing end for target '${targetName}'`);
+  // Cut whole lines, then keep at most one blank line between the neighbours
+  // so remove + re-insert is a fixed point (no whitespace churn per prebuild).
+  const lineStart = podfileContent.lastIndexOf('\n', block.start) + 1;
+  const rawBefore = podfileContent.slice(0, lineStart);
+  const rawAfter = podfileContent.slice(block.end).replace(/^[ \t]*\r?\n/, '');
+  const before = rawBefore.replace(/(?:\n[ \t]*)+$/, '\n');
+  const after = rawAfter.replace(/^(?:[ \t]*\r?\n)+/, '');
+  const hadGap = before !== rawBefore || after !== rawAfter;
+  if (!(after && before)) {
+    return before.length === 0 ? after : `${before.trimEnd()}\n${after}`;
   }
-
-  // Remove the target block including leading whitespace/newlines
-  let removeStart = startIndex;
-  while (removeStart > 0 && /[\s\n]/.test(podfileContent[removeStart - 1])) {
-    removeStart--;
-  }
-
-  // Drop at most one trailing newline
-  const removeEnd =
-    podfileContent[targetEndIndex] === '\n'
-      ? targetEndIndex + 1
-      : targetEndIndex;
-
-  return podfileContent.slice(0, removeStart) + podfileContent.slice(removeEnd);
+  return `${before}${hadGap ? '\n' : ''}${after}`;
 }
 
 /**
@@ -581,35 +492,24 @@ export function ensureMainTargetUsesFrameworks(
   podfileContent: string,
   mainTargetName: string
 ): string {
-  // Check if main target already has use_frameworks!
-  const targetRegex = new RegExp(
-    `target\\s+'${mainTargetName}'\\s+do([\\s\\S]*?)(?=post_install|\\ntarget\\s+|$)`
-  );
-
-  const match = podfileContent.match(targetRegex);
-  if (!match) {
+  const block = findTargetBlock(podfileContent, mainTargetName);
+  if (!block) {
     return podfileContent;
   }
 
-  const targetBlock = match[1];
-
-  // Check if unconditional use_frameworks! :linkage => :static already exists
-  // Conditional statements use variables (podfile_properties or ENV), so checking
-  // for the literal ':static' ensures we only match unconditional statements
-  if (targetBlock.includes('use_frameworks! :linkage => :static')) {
+  // Conditional statements use variables (podfile_properties or ENV), so the
+  // literal ':static' only matches an unconditional statement.
+  const body = podfileContent.slice(block.bodyStart, block.bodyEnd);
+  if (body.includes('use_frameworks! :linkage => :static')) {
     return podfileContent;
   }
 
-  // Find insertion point: after "target 'Name' do" line
-  const targetLineRegex = new RegExp(
-    `(target\\s+'${mainTargetName}'\\s+do\\s*\\n)`,
-    'm'
-  );
-
-  return podfileContent.replace(
-    targetLineRegex,
-    '$1  use_frameworks! :linkage => :static\n\n'
-  );
+  // Insert right after the `target 'Name' do` line.
+  const lineEnd = podfileContent.indexOf('\n', block.bodyStart);
+  if (lineEnd === -1) {
+    return podfileContent;
+  }
+  return `${podfileContent.slice(0, lineEnd + 1)}  use_frameworks! :linkage => :static\n\n${podfileContent.slice(lineEnd + 1)}`;
 }
 
 /**
@@ -660,7 +560,9 @@ const STANDALONE_DEPLOYMENT_END = '    # [expo-targets-standalone-end]';
  * Ruby that pins one extension target's deployment target, both in the Pods
  * project and in the xcconfig the extension references.
  */
-const DEPLOYMENT_TARGET_RULE = `      if target.name.include?('{{TARGET_NAME}}')
+const DEPLOYMENT_TARGET_RULE = `      # Aggregate target is Pods-<Name> (sibling) or Pods-<Host>-<Name> (nested);
+      # a substring match would also hit Pods-My<Name>.
+      if target.name == 'Pods-{{TARGET_NAME}}' || target.name.end_with?('-{{TARGET_NAME}}')
         target.build_configurations.each do |config|
           config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '{{DEPLOYMENT_TARGET}}'
           # Also update the xcconfig file
@@ -717,18 +619,15 @@ export function ensureExtensionDeploymentTargets(
     STANDALONE_DEPLOYMENT_END
   );
 
-  const lines = content.split('\n');
-  const postInstallEndLine = findPostInstallEndLine(lines);
-
-  if (postInstallEndLine === -1) {
+  const { end } = findDoBlockEnd(content, 'post_install do');
+  if (end === -1) {
     return content;
   }
 
-  // Insert before the closing 'end' of post_install
-  const beforeLines = lines.slice(0, postInstallEndLine).join('\n');
-  const afterLines = lines.slice(postInstallEndLine).join('\n');
-
-  return `${beforeLines}\n${buildDeploymentTargetFix(extensions)}\n${afterLines}`;
+  // Insert before the line holding post_install's closing `end`.
+  const endLineStart = content.lastIndexOf('\n', end - 'end'.length) + 1;
+  const before = content.slice(0, endLineStart).replace(/\n$/, '');
+  return `${before}\n${buildDeploymentTargetFix(extensions)}\n${content.slice(endLineStart)}`;
 }
 
 const REACT_NATIVE_PATHS_START = '    # [expo-targets-start]';
@@ -738,77 +637,76 @@ const REACT_NATIVE_PATHS_END = '    # [expo-targets-end]';
  * Ruby that copies the Swift-relevant search paths from the main app's Pods
  * target (and its xcconfig) onto one React Native extension target.
  */
-const FRAMEWORK_PATHS_RULE = `      if target.name.include?('{{TARGET_NAME}}')
+const FRAMEWORK_PATHS_RULE = `      # Aggregate target is Pods-<Name> (sibling) or Pods-<Host>-<Name> (nested);
+      # a substring match would also hit Pods-My<Name>.
+      if target.name == 'Pods-{{TARGET_NAME}}' || target.name.end_with?('-{{TARGET_NAME}}')
+        main_target = installer.pods_project.targets.find { |t| t.name == '{{MAIN_PODS_TARGET}}' }
         target.build_configurations.each do |config|
           config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '{{DEPLOYMENT_TARGET}}'
+          main_config = main_target && main_target.build_configurations.find { |c| c.name == config.name }
           # Copy framework search paths from main app target
-          main_target = installer.pods_project.targets.find { |t| t.name == '{{MAIN_PODS_TARGET}}' }
-          if main_target
-            main_config = main_target.build_configurations.find { |c| c.name == config.name }
-            if main_config && main_config.build_settings['FRAMEWORK_SEARCH_PATHS']
-              existing_paths = config.build_settings['FRAMEWORK_SEARCH_PATHS'] || ['$(inherited)']
-              inherited_paths = main_config.build_settings['FRAMEWORK_SEARCH_PATHS']
-              # Merge inherited paths, avoiding duplicates
-              merged_paths = existing_paths + inherited_paths.reject { |p| existing_paths.include?(p) }
-              config.build_settings['FRAMEWORK_SEARCH_PATHS'] = merged_paths
-            end
+          if main_config && main_config.build_settings['FRAMEWORK_SEARCH_PATHS']
+            existing_paths = config.build_settings['FRAMEWORK_SEARCH_PATHS'] || ['$(inherited)']
+            inherited_paths = main_config.build_settings['FRAMEWORK_SEARCH_PATHS']
+            # Merge inherited paths, avoiding duplicates
+            merged_paths = existing_paths + inherited_paths.reject { |p| existing_paths.include?(p) }
+            config.build_settings['FRAMEWORK_SEARCH_PATHS'] = merged_paths
           end
           # Update the xcconfig file with framework search paths and deployment target
           xcconfig_path = config.base_configuration_reference.real_path
-          if xcconfig_path && File.exist?(xcconfig_path)
-            xcconfig_content = File.read(xcconfig_path)
-            # Remove existing IPHONEOS_DEPLOYMENT_TARGET if present
-            xcconfig_content.gsub!(/^IPHONEOS_DEPLOYMENT_TARGET = .*$/, '')
-            # Add deployment target
-            xcconfig_content += "\\nIPHONEOS_DEPLOYMENT_TARGET = {{DEPLOYMENT_TARGET}}\\n"
-            # Copy framework search paths and other Swift-related settings from main app's xcconfig
-            if main_target
-              main_config = main_target.build_configurations.find { |c| c.name == config.name }
-              if main_config
-                main_xcconfig_path = main_config.base_configuration_reference.real_path
-                if main_xcconfig_path && File.exist?(main_xcconfig_path)
-                  main_xcconfig_content = File.read(main_xcconfig_path)
-                  # Copy FRAMEWORK_SEARCH_PATHS (needed for Swift imports)
-                  framework_paths_match = main_xcconfig_content.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)
-                  if framework_paths_match
-                    xcconfig_content.gsub!(/^FRAMEWORK_SEARCH_PATHS = .*$/, '')
-                    xcconfig_content += "\\nFRAMEWORK_SEARCH_PATHS = #{framework_paths_match[1]}\\n"
-                  end
-                  # Copy HEADER_SEARCH_PATHS (includes ExpoModulesCore headers)
-                  header_paths_match = main_xcconfig_content.match(/^HEADER_SEARCH_PATHS = (.+)$/m)
-                  if header_paths_match
-                    xcconfig_content.gsub!(/^HEADER_SEARCH_PATHS = .*$/, '')
-                    xcconfig_content += "\\nHEADER_SEARCH_PATHS = #{header_paths_match[1]}\\n"
-                  end
-                  # Copy OTHER_SWIFT_FLAGS (module maps) but drop host-only Updates /
-                  # DevLauncher maps. Must strip the paired -Xcc too — otherwise
-                  # swiftc sees -Xcc -Xcc -fmodule-map-file=... and rejects the flag.
-                  swift_flags_match = main_xcconfig_content.match(/^OTHER_SWIFT_FLAGS = (.+)$/m)
-                  if swift_flags_match
-                    swift_flags = swift_flags_match[1]
-                      .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*EXUpdates[^"]*"/, '')
-                      .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*EXDevLauncher[^"]*"/, '')
-                      .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*expo-dev-client[^"]*"/, '')
-                      .gsub(/\\s*-fmodule-map-file="[^"]*EXUpdates[^"]*"/, '')
-                      .gsub(/\\s*-fmodule-map-file="[^"]*EXDevLauncher[^"]*"/, '')
-                      .gsub(/\\s*-fmodule-map-file="[^"]*expo-dev-client[^"]*"/, '')
-                    xcconfig_content.gsub!(/^OTHER_SWIFT_FLAGS = .*$/, '')
-                    xcconfig_content += "\\nOTHER_SWIFT_FLAGS = #{swift_flags}\\n"
-                  end
-                  # Copy SWIFT_INCLUDE_PATHS (drop host-only EXUpdates)
-                  swift_include_match = main_xcconfig_content.match(/^SWIFT_INCLUDE_PATHS = (.+)$/m)
-                  if swift_include_match
-                    swift_includes = swift_include_match[1]
-                      .gsub(/\\s*"\\$\\{PODS_CONFIGURATION_BUILD_DIR\\}\\/EXUpdates"/, '')
-                      .gsub(/\\s*"\\$\\{PODS_CONFIGURATION_BUILD_DIR\\}\\/EXDevLauncher"/, '')
-                    xcconfig_content.gsub!(/^SWIFT_INCLUDE_PATHS = .*$/, '')
-                    xcconfig_content += "\\nSWIFT_INCLUDE_PATHS = #{swift_includes}\\n"
-                  end
-                end
-              end
+          next unless xcconfig_path && File.exist?(xcconfig_path)
+          xcconfig_content = File.read(xcconfig_path)
+          # Remove existing IPHONEOS_DEPLOYMENT_TARGET if present
+          xcconfig_content.gsub!(/^IPHONEOS_DEPLOYMENT_TARGET = .*$/, '')
+          # Add deployment target
+          xcconfig_content += "\\nIPHONEOS_DEPLOYMENT_TARGET = {{DEPLOYMENT_TARGET}}\\n"
+          # Copy framework search paths and other Swift-related settings from the main app's xcconfig.
+          # The /m matches are load-bearing: (.+)$ with /m runs to the end of the host
+          # xcconfig, so each copy also carries the keys after it (LIBRARY_SEARCH_PATHS,
+          # OTHER_LDFLAGS, ...). inherit! :search_paths gives the appex no Pod linker
+          # flags, so without this it fails to link Expo / React. Later gsubs filter
+          # OTHER_SWIFT_FLAGS / SWIFT_INCLUDE_PATHS; post_integrate strips excluded libs.
+          main_xcconfig_path = main_config && main_config.base_configuration_reference.real_path
+          if main_xcconfig_path && File.exist?(main_xcconfig_path)
+            main_xcconfig_content = File.read(main_xcconfig_path)
+            # Copy FRAMEWORK_SEARCH_PATHS (needed for Swift imports)
+            framework_paths_match = main_xcconfig_content.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)
+            if framework_paths_match
+              xcconfig_content.gsub!(/^FRAMEWORK_SEARCH_PATHS = .*$/, '')
+              xcconfig_content += "\\nFRAMEWORK_SEARCH_PATHS = #{framework_paths_match[1]}\\n"
             end
-            File.write(xcconfig_path, xcconfig_content)
+            # Copy HEADER_SEARCH_PATHS (includes ExpoModulesCore headers)
+            header_paths_match = main_xcconfig_content.match(/^HEADER_SEARCH_PATHS = (.+)$/m)
+            if header_paths_match
+              xcconfig_content.gsub!(/^HEADER_SEARCH_PATHS = .*$/, '')
+              xcconfig_content += "\\nHEADER_SEARCH_PATHS = #{header_paths_match[1]}\\n"
+            end
+            # Copy OTHER_SWIFT_FLAGS (module maps) but drop host-only Updates /
+            # DevLauncher maps. Must strip the paired -Xcc too — otherwise
+            # swiftc sees -Xcc -Xcc -fmodule-map-file=... and rejects the flag.
+            swift_flags_match = main_xcconfig_content.match(/^OTHER_SWIFT_FLAGS = (.+)$/m)
+            if swift_flags_match
+              swift_flags = swift_flags_match[1]
+                .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*EXUpdates[^"]*"/, '')
+                .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*EXDevLauncher[^"]*"/, '')
+                .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*expo-dev-client[^"]*"/, '')
+                .gsub(/\\s*-fmodule-map-file="[^"]*EXUpdates[^"]*"/, '')
+                .gsub(/\\s*-fmodule-map-file="[^"]*EXDevLauncher[^"]*"/, '')
+                .gsub(/\\s*-fmodule-map-file="[^"]*expo-dev-client[^"]*"/, '')
+              xcconfig_content.gsub!(/^OTHER_SWIFT_FLAGS = .*$/, '')
+              xcconfig_content += "\\nOTHER_SWIFT_FLAGS = #{swift_flags}\\n"
+            end
+            # Copy SWIFT_INCLUDE_PATHS (drop host-only EXUpdates)
+            swift_include_match = main_xcconfig_content.match(/^SWIFT_INCLUDE_PATHS = (.+)$/m)
+            if swift_include_match
+              swift_includes = swift_include_match[1]
+                .gsub(/\\s*"\\$\\{PODS_CONFIGURATION_BUILD_DIR\\}\\/EXUpdates"/, '')
+                .gsub(/\\s*"\\$\\{PODS_CONFIGURATION_BUILD_DIR\\}\\/EXDevLauncher"/, '')
+              xcconfig_content.gsub!(/^SWIFT_INCLUDE_PATHS = .*$/, '')
+              xcconfig_content += "\\nSWIFT_INCLUDE_PATHS = #{swift_includes}\\n"
+            end
           end
+          File.write(xcconfig_path, xcconfig_content)
         end
       end`;
 

@@ -9,10 +9,7 @@ import {
 } from './checks/easCredentials';
 import { checkEntries } from './checks/entries';
 import { checkGeneratedTypes } from './checks/generatedTypes';
-import {
-  nativeUnlinkSummaries,
-  warnHeavyExclusions,
-} from './checks/heavyExclusions';
+import { nativeUnlinkSummaries } from './checks/heavyExclusions';
 import { checkLiveActivitiesConfig } from './checks/liveActivitiesConfig';
 import { checkLiveActivityHostApi } from './checks/liveActivityHostApi';
 import { checkLiveActivityKind } from './checks/liveActivityKind';
@@ -32,76 +29,82 @@ export interface DoctorReport {
   passed: string[];
 }
 
-function collectFailures(ctx: ReturnType<typeof loadProject>): CheckResult[] {
-  const results: CheckResult[] = [];
-  if (ctx.configError) {
-    results.push({
+type ProjectContext = ReturnType<typeof loadProject>;
+
+function checkConfigError(ctx: ProjectContext): CheckResult[] {
+  if (!ctx.configError) {
+    return [];
+  }
+  return [
+    {
       ok: false,
       level: 'error',
       title: 'App config',
       message: `Could not read the Expo app config: ${ctx.configError}`,
       fix: 'Run `npx expo config` to see the same error from Expo CLI.',
-    });
-  }
-  const plugin = checkPlugin(ctx);
-  if (plugin) {
-    results.push(plugin);
-  }
-  const metro = checkMetro(ctx);
-  if (metro) {
-    results.push(metro);
-  }
-  results.push(...checkAppGroups(ctx));
-  results.push(...checkEntries(ctx));
-  results.push(...checkNameSync(ctx));
-  results.push(...checkLiveActivityKind(ctx));
-  results.push(...checkLiveActivitiesConfig(ctx));
-  results.push(...checkEasCredentialErrors(ctx));
-  results.push(...checkGeneratedTypes(ctx));
-  return results;
+    },
+  ];
 }
 
-function collectWarnings(ctx: ReturnType<typeof loadProject>): CheckResult[] {
-  return [
+/** Each check runs once; its results feed both the report and the "passed" list. */
+function runChecks(ctx: ProjectContext): {
+  results: CheckResult[];
+  passed: string[];
+} {
+  const plugin = checkPlugin(ctx);
+  const metro = checkMetro(ctx);
+  const appGroups = checkAppGroups(ctx);
+  const entries = checkEntries(ctx);
+  const nameSync = checkNameSync(ctx);
+
+  const results: CheckResult[] = [
+    ...checkConfigError(ctx),
+    ...(plugin ? [plugin] : []),
+    ...(metro ? [metro] : []),
+    ...appGroups,
+    ...entries,
+    ...nameSync,
+    ...checkLiveActivityKind(ctx),
+    ...checkLiveActivitiesConfig(ctx),
+    ...checkEasCredentialErrors(ctx),
+    ...checkGeneratedTypes(ctx),
     ...warnLegacyConfigName(ctx),
     ...warnUnusedWidgetBundle(ctx),
     ...warnSealedZone(ctx),
     ...warnDualWidgets(ctx),
     ...checkLiveActivityHostApi(ctx),
     ...checkUiMode(ctx),
-    ...warnHeavyExclusions(ctx),
     ...warnExtensionBundleExport(ctx),
     ...checkEasCredentialWarnings(ctx),
   ];
-}
 
-function passedChecks(ctx: ReturnType<typeof loadProject>): string[] {
   const passed: string[] = [];
-  if (!checkPlugin(ctx)) {
+  if (!plugin) {
     passed.push('Expo plugin registered');
   }
-  if (!checkMetro(ctx)) {
+  if (!metro) {
     passed.push('Metro config');
   }
-  if (checkAppGroups(ctx).length === 0 && ctx.targets.length > 0) {
+  if (appGroups.length === 0 && ctx.targets.length > 0) {
     passed.push('App Groups');
   }
-  if (checkEntries(ctx).length === 0) {
+  if (entries.length === 0) {
     passed.push('Entry files');
   }
-  if (checkNameSync(ctx).length === 0) {
+  if (nameSync.length === 0) {
     passed.push('Name sync');
   }
   passed.push(...nativeUnlinkSummaries(ctx));
-  return passed;
+  return { results, passed };
 }
 
 export function runDoctor(projectRoot = process.cwd()): DoctorReport {
-  const ctx = loadProject(projectRoot);
+  const { results, passed } = runChecks(loadProject(projectRoot));
+  // Severity comes from each result, not from which check produced it.
   return {
-    errors: collectFailures(ctx),
-    warnings: collectWarnings(ctx),
-    passed: passedChecks(ctx),
+    errors: results.filter((r) => r.level === 'error'),
+    warnings: results.filter((r) => r.level !== 'error'),
+    passed,
   };
 }
 

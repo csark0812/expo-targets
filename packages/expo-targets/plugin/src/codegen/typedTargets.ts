@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-
+import { writeFileIfChanged } from '../writeFileIfChanged';
 import type { RuntimeTargetConfig } from './collectRuntimeConfigs';
 import { isMultiProductWidgetFolderCodegen } from './widgetKindNames';
 
@@ -230,9 +230,34 @@ export function ensureTsconfigExpoTypesInclude(projectRoot: string): boolean {
     return false;
   }
 
-  parsed.include = [...include, EXPO_TYPES_INCLUDE];
-  fs.writeFileSync(tsconfigPath, `${JSON.stringify(parsed, null, 2)}\n`);
+  // Edit the text in place so comments and formatting in tsconfig.json survive
+  // (re-serializing the parsed JSON used to drop them).
+  const raw = fs.readFileSync(tsconfigPath, 'utf8');
+  const updated = appendToIncludeArray(raw, EXPO_TYPES_INCLUDE);
+  if (!updated) {
+    return false;
+  }
+  fs.writeFileSync(tsconfigPath, updated);
   return true;
+}
+
+/** Insert `entry` as the last element of the top-level `"include": [...]`. */
+export function appendToIncludeArray(
+  raw: string,
+  entry: string
+): string | null {
+  const open = /"include"\s*:\s*\[/.exec(raw);
+  if (!open) {
+    return null;
+  }
+  const close = raw.indexOf(']', open.index + open[0].length);
+  if (close === -1) {
+    return null;
+  }
+  const body = raw.slice(open.index + open[0].length, close);
+  const lastValue = body.trimEnd().replace(/,$/, '').length;
+  const insertAt = open.index + open[0].length + lastValue;
+  return `${raw.slice(0, insertAt)}, ${JSON.stringify(entry)}${raw.slice(insertAt).replace(/^,/, '')}`;
 }
 
 export function writeTargetsTypesFile(
@@ -241,7 +266,7 @@ export function writeTargetsTypesFile(
 ): string {
   const filePath = path.join(projectRoot, GENERATED_RELATIVE_PATH);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, formatTargetsTypesFile(configs));
+  writeFileIfChanged(filePath, formatTargetsTypesFile(configs));
 
   const legacy = path.join(projectRoot, LEGACY_GENERATED_RELATIVE_PATH);
   if (fs.existsSync(legacy)) {

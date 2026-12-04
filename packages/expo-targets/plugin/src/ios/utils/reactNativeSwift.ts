@@ -13,6 +13,8 @@ export interface ReactNativeViewControllerOptions {
   entry?: string;
   appGroup?: string;
   runtimeVersion?: string;
+  /** Host app URL scheme (its bundle id, which Expo registers). */
+  hostScheme?: string;
   maxBundleBytes?: number;
 }
 
@@ -63,16 +65,16 @@ const EXTENSION_DATA_SPECS: Partial<Record<ExtensionType, ExtensionDataSpec>> =
             }
         }`,
     },
+    // Action extensions receive the same NSExtensionItem payload as share.
     action: {
-      templateFile: 'action-extension-data.swift',
-      loadFunction: 'loadActionContent',
-      propsFunction: 'getActionDataProps',
+      templateFile: 'share-extension-data.swift',
+      loadFunction: 'loadSharedContent',
+      propsFunction: 'getSharedDataProps',
       loadMethod: `// Load action content before creating React Native view
         Task {
-            await loadActionContent()
-            // Create React Native view with loaded content
+            await loadSharedContent()
             await MainActor.run {
-                let actionData = getActionDataProps()
+                let actionData = getSharedDataProps()
                 setupReactNativeView(with: actionData)
             }
         }`,
@@ -173,13 +175,12 @@ function getExtensionDataForType(
     };
   }
 
-  let template = readTemplate(spec.templateFile);
-  if (spec.supportsPreprocessing) {
-    template = template.replace(
-      '{{PREPROCESSING_DATA_LOAD}}',
-      preprocessingFile ? PREPROCESSING_DATA_LOAD : ''
-    );
-  }
+  const template = readTemplate(spec.templateFile).replace(
+    '{{PREPROCESSING_DATA_LOAD}}',
+    spec.supportsPreprocessing && preprocessingFile
+      ? PREPROCESSING_DATA_LOAD
+      : ''
+  );
 
   const sections = splitTemplateSections(template, spec);
 
@@ -231,6 +232,7 @@ export function generateReactNativeViewController(
     .replace(/{{BUNDLE_ROOT}}/g, bundleRoot)
     .replace(/{{APP_GROUP}}/g, options.appGroup ?? '')
     .replace(/{{RUNTIME_VERSION}}/g, options.runtimeVersion ?? '')
+    .replace(/{{HOST_SCHEME}}/g, options.hostScheme ?? '')
     .replace(
       /{{MAX_BUNDLE_BYTES}}/g,
       String(options.maxBundleBytes ?? 5 * 1024 * 1024)

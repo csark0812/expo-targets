@@ -1,6 +1,8 @@
 import { requireNativeModule } from 'expo-modules-core';
 
-const ExpoTargetsStorageModule = requireNativeModule('ExpoTargetsStorage') as {
+import { decodeStoredValue, splitEntries } from './codec';
+
+type NativeStorage = {
   setInt: (
     key: string,
     value: number,
@@ -13,7 +15,21 @@ const ExpoTargetsStorageModule = requireNativeModule('ExpoTargetsStorage') as {
     suite: string | null,
     targetName?: string
   ) => void;
+  /** Batch write; values pre-split by JS type so each keeps its native type. */
+  setMany?: (
+    strings: Record<string, string>,
+    numbers: Record<string, number>,
+    bools: Record<string, boolean>,
+    suite: string | null,
+    targetName?: string
+  ) => void;
   remove: (key: string, suite: string | null, targetName?: string) => void;
+  /** Typed read (number / boolean / string). */
+  getValue?: (
+    key: string,
+    suite: string | null,
+    targetName?: string
+  ) => unknown;
   get: (
     key: string,
     suite: string | null,
@@ -36,6 +52,14 @@ const ExpoTargetsStorageModule = requireNativeModule('ExpoTargetsStorage') as {
   getHostedWidgetCount?: (targetName: string) => number;
 };
 
+/**
+ * Resolved on first use, not at import: importing `expo-targets` (e.g. on web,
+ * or just for `createTarget`) must not require the native module.
+ */
+function native(): NativeStorage {
+  return requireNativeModule('ExpoTargetsStorage') as NativeStorage;
+}
+
 export class AppGroupStorage {
   constructor(
     private readonly appGroup: string,
@@ -43,133 +67,97 @@ export class AppGroupStorage {
   ) {}
 
   set(key: string, value: any) {
-    if (value === null || value === undefined) {
-      ExpoTargetsStorageModule.remove(key, this.appGroup, this.targetName);
-    } else if (typeof value === 'number') {
-      ExpoTargetsStorageModule.setInt(
-        key,
-        Math.floor(value),
-        this.appGroup,
-        this.targetName
-      );
-    } else if (typeof value === 'string') {
-      ExpoTargetsStorageModule.setString(
-        key,
-        value,
-        this.appGroup,
-        this.targetName
-      );
-    } else if (typeof value === 'boolean') {
-      ExpoTargetsStorageModule.setInt(
-        key,
-        value ? 1 : 0,
-        this.appGroup,
-        this.targetName
-      );
-    } else if (Array.isArray(value)) {
-      ExpoTargetsStorageModule.setString(
-        key,
-        JSON.stringify(value),
-        this.appGroup,
-        this.targetName
-      );
-    } else {
-      ExpoTargetsStorageModule.setString(
-        key,
-        JSON.stringify(value),
-        this.appGroup,
-        this.targetName
-      );
-    }
+    this.setData({ [key]: value });
   }
 
   get<T = any>(key: string): T | null {
     try {
-      const value = ExpoTargetsStorageModule.get(
-        key,
-        this.appGroup,
-        this.targetName
-      );
+      const mod = native();
+      const value = mod.getValue
+        ? mod.getValue(key, this.appGroup, this.targetName)
+        : mod.get(key, this.appGroup, this.targetName);
       if (value === null || value === undefined) {
         return null;
       }
-
-      if (typeof value === 'string') {
-        try {
-          return JSON.parse(value) as T;
-        } catch {
-          return value as T;
-        }
-      }
-
-      return value as T;
-    } catch {
+      return decodeStoredValue(value) as T;
+    } catch (error) {
+      warnStorageError('get', error);
       return null;
     }
   }
 
   remove(key: string) {
-    ExpoTargetsStorageModule.remove(key, this.appGroup, this.targetName);
+    native().remove(key, this.appGroup, this.targetName);
   }
 
   clear() {
-    ExpoTargetsStorageModule.clearAll(this.appGroup, this.targetName);
+    native().clearAll(this.appGroup, this.targetName);
   }
 
+  /** Write all keys in one native call (one disk commit on Android). */
   setData(data: Record<string, any>) {
-    for (const [key, value] of Object.entries(data)) {
-      this.set(key, value);
+    const { strings, numbers, bools, removed } = splitEntries(data);
+    for (const key of removed) {
+      native().remove(key, this.appGroup, this.targetName);
+    }
+    const mod = native();
+    if (mod.setMany) {
+      mod.setMany(strings, numbers, bools, this.appGroup, this.targetName);
+      return;
+    }
+    // Older native module: per-key writes.
+    for (const [key, value] of Object.entries(strings)) {
+      native().setString(key, value, this.appGroup, this.targetName);
+    }
+    for (const [key, value] of Object.entries({ ...numbers, ...bools })) {
+      native().setInt(
+        key,
+        Math.floor(Number(value)),
+        this.appGroup,
+        this.targetName
+      );
     }
   }
 
   getData<T extends Record<string, any>>(): T {
     try {
-      const rawData = ExpoTargetsStorageModule.getAllData(
-        this.appGroup,
-        this.targetName
-      );
+      const rawData = native().getAllData(this.appGroup, this.targetName);
       if (!rawData || typeof rawData !== 'object') {
         return {} as T;
       }
-
-      const parsedData: Record<string, any> = {};
-
+      const parsedData: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(rawData)) {
-        if (typeof value === 'string') {
-          try {
-            parsedData[key] = JSON.parse(value);
-          } catch {
-            parsedData[key] = value;
-          }
-        } else {
-          parsedData[key] = value;
-        }
+        parsedData[key] = decodeStoredValue(value);
       }
-
       return parsedData as T;
-    } catch {
+    } catch (error) {
+      warnStorageError('getData', error);
       return {} as T;
     }
   }
 
   getKeys(): string[] {
     try {
-      return ExpoTargetsStorageModule.getAllKeys(
-        this.appGroup,
-        this.targetName
-      );
+      return native().getAllKeys(this.appGroup, this.targetName);
     } catch {
       return [];
     }
   }
 
   refresh(targetName?: string) {
-    ExpoTargetsStorageModule.refreshTarget(targetName ?? this.targetName);
+    native().refreshTarget(targetName ?? this.targetName);
+  }
+}
+
+/** A misconfigured App Group otherwise looks exactly like empty data. */
+function warnStorageError(op: string, error: unknown) {
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.warn(`[expo-targets] AppGroupStorage.${op} failed:`, error);
   }
 }
 
 export function refreshAllTargets() {
-  ExpoTargetsStorageModule.refreshTarget(undefined);
+  native().refreshTarget(undefined);
 }
 
 export function clearSharedData(appGroup: string) {
@@ -179,7 +167,7 @@ export function clearSharedData(appGroup: string) {
 
 export function getTargetsConfigFromBundle(): any[] | null {
   try {
-    return ExpoTargetsStorageModule.getTargetsConfig();
+    return native().getTargetsConfig();
   } catch {
     return null;
   }
@@ -188,7 +176,7 @@ export function getTargetsConfigFromBundle(): any[] | null {
 /** True inside an iOS .appex (share/action/…). */
 export function isAppExtension(): boolean {
   try {
-    return ExpoTargetsStorageModule.isAppExtension?.() ?? false;
+    return native().isAppExtension?.() ?? false;
   } catch {
     return false;
   }
@@ -200,7 +188,7 @@ export function isAppExtension(): boolean {
  */
 export function prepareVpnConsent(): string {
   try {
-    return ExpoTargetsStorageModule.prepareVpn?.() ?? 'unavailable';
+    return native().prepareVpn?.() ?? 'unavailable';
   } catch {
     return 'unavailable';
   }
@@ -213,9 +201,7 @@ export function prepareVpnConsent(): string {
  */
 export function requestPinWidget(targetName: string): string {
   try {
-    return (
-      ExpoTargetsStorageModule.requestPinWidget?.(targetName) ?? 'unsupported'
-    );
+    return native().requestPinWidget?.(targetName) ?? 'unsupported';
   } catch {
     return 'unavailable';
   }
@@ -224,7 +210,7 @@ export function requestPinWidget(targetName: string): string {
 /** Android: live App Widget instance count for a target (0 on iOS). */
 export function getHostedWidgetCount(targetName: string): number {
   try {
-    return ExpoTargetsStorageModule.getHostedWidgetCount?.(targetName) ?? 0;
+    return native().getHostedWidgetCount?.(targetName) ?? 0;
   } catch {
     return 0;
   }

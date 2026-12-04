@@ -380,6 +380,15 @@ function liveActivityHandleForConfig(
   );
 }
 
+function requireAppGroup(config: TargetConfig, label: string): string {
+  if (!config.appGroup) {
+    throw new Error(
+      `App Group not configured for target "${label}". Add "appGroup" to your target config.`
+    );
+  }
+  return config.appGroup;
+}
+
 function controlHandleForConfig(
   config: TargetConfig,
   controlName: string
@@ -392,12 +401,7 @@ function controlHandleForConfig(
         'Add it to ios.controls in target.config.json.'
     );
   }
-  const appGroup = config.appGroup;
-  if (!appGroup) {
-    throw new Error(
-      `App Group not configured for target "${config.name}". Add "appGroup" to your target config.`
-    );
-  }
+  const appGroup = requireAppGroup(config, config.name);
   const base = createBaseTarget({
     targetName: controlName,
     config,
@@ -448,12 +452,7 @@ function createWidgetProductHandle(opts: {
   augmentOneToOne?: boolean;
 }): BaseTarget | WidgetProductTarget {
   const { config, productName, componentFunc, augmentOneToOne } = opts;
-  const appGroup = config.appGroup;
-  if (!appGroup) {
-    throw new Error(
-      `App Group not configured for target "${config.name}". Add "appGroup" to your target config.`
-    );
-  }
+  const appGroup = requireAppGroup(config, config.name);
 
   const baseTarget = createBaseTarget({
     targetName: productName,
@@ -475,12 +474,7 @@ function createWidgetProductHandle(opts: {
 }
 
 function createWidgetFolderTarget(config: TargetConfig): WidgetFolderTarget {
-  const appGroup = config.appGroup;
-  if (!appGroup) {
-    throw new Error(
-      `App Group not configured for target "${config.name}". Add "appGroup" to your target config.`
-    );
-  }
+  const appGroup = requireAppGroup(config, config.name);
   if (!isWidgetType(config.type)) {
     throw new Error(
       `[expo-targets] Internal error: folder handle requires widget type`
@@ -488,6 +482,13 @@ function createWidgetFolderTarget(config: TargetConfig): WidgetFolderTarget {
   }
 
   const folderType = config.type as 'widget' | 'watch-widget';
+  const refreshProducts = () => {
+    const storage = new AppGroupStorage(appGroup, config.name);
+    for (const product of galleryProductNames(config)) {
+      storage.refresh(product);
+      expoUiWidgets.get(product)?.reload();
+    }
+  };
 
   return {
     name: config.name,
@@ -514,20 +515,10 @@ function createWidgetFolderTarget(config: TargetConfig): WidgetFolderTarget {
         }).setData(data, { refresh: false });
       }
       if (options?.refresh !== false) {
-        const storage = new AppGroupStorage(appGroup, config.name);
-        for (const product of galleryProductNames(config)) {
-          storage.refresh(product);
-          expoUiWidgets.get(product)?.reload();
-        }
+        refreshProducts();
       }
     },
-    refresh() {
-      const storage = new AppGroupStorage(appGroup, config.name);
-      for (const product of galleryProductNames(config)) {
-        storage.refresh(product);
-        expoUiWidgets.get(product)?.reload();
-      }
-    },
+    refresh: refreshProducts,
   };
 }
 
@@ -547,12 +538,7 @@ function createProductTargetFromConfig(
     });
   }
 
-  const appGroup = config.appGroup;
-  if (!appGroup) {
-    throw new Error(
-      `App Group not configured for target "${productName}". Add "appGroup" to your target config.`
-    );
-  }
+  const appGroup = requireAppGroup(config, productName);
 
   const safariTarget = tryCreateSafariTargetFromConfig(
     productName,

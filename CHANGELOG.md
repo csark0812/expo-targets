@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A native widget target with two or more `ios.liveActivities` entries prebuilds again. The plugin passed the first entry as `liveActivity` next to the authored `ios.liveActivities` list, so the sealed WidgetBundle planner saw both forms and failed with "Use ios.liveActivities OR ios.liveActivity on a widget target, not both."
 - `npx expo-targets doctor` reads the app config through `@expo/config` (`getConfig`), like Expo CLI. An ESM `app.config.js` (`export default`) no longer reports a missing plugin or App Groups. A config that fails to evaluate is reported as an error instead of being read as empty.
+- iOS: the generated Live Activity bridge's `update` now returns `false` for an activity that was dismissed or ended, instead of `true` ([#107](https://github.com/csark0812/expo-targets/issues/107))
 
 ## [2.2.0] - 2026-12-04
 

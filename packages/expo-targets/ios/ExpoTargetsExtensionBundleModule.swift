@@ -67,6 +67,31 @@ public class ExpoTargetsExtensionBundleModule: Module {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
 
+  /// Target names become path components; refuse anything that could escape.
+  private func validTargetName(_ targetName: String) throws -> String {
+    if targetName.isEmpty || targetName.contains("/") || targetName.contains("\\")
+      || targetName == "." || targetName == ".." {
+      throw fail("Invalid extension target name: \(targetName)")
+    }
+    return targetName
+  }
+
+  /// The installed manifest, when it already describes exactly this bundle.
+  private func unchangedManifest(
+    destDir: URL, sha256: String, runtimeVersion: String
+  ) -> [String: Any]? {
+    let manifestURL = destDir.appendingPathComponent("manifest.json")
+    let bundleURL = destDir.appendingPathComponent("main.jsbundle")
+    guard FileManager.default.fileExists(atPath: bundleURL.path),
+          let data = try? Data(contentsOf: manifestURL),
+          let manifest = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          manifest["sha256"] as? String == sha256,
+          manifest["runtimeVersion"] as? String == runtimeVersion else {
+      return nil
+    }
+    return manifest
+  }
+
   private func bundleDir(container: URL, targetName: String) -> URL {
     container
       .appendingPathComponent("expo-targets", isDirectory: true)
@@ -109,11 +134,19 @@ public class ExpoTargetsExtensionBundleModule: Module {
       let data = try Data(contentsOf: sourceURL)
       let sha256 = self.sha256Hex(data)
       let container = try self.containerURL(appGroup: appGroup)
-      let destDir = self.bundleDir(container: container, targetName: targetName)
-      let tmpDir = URL(
-        fileURLWithPath:
-          destDir.path + ".tmp-\(ProcessInfo.processInfo.processIdentifier)"
+      let destDir = self.bundleDir(
+        container: container, targetName: try self.validTargetName(targetName)
       )
+
+      // Most launches re-sync the same bundle: skip the rewrite and dir swap.
+      if let existing = self.unchangedManifest(
+        destDir: destDir, sha256: sha256, runtimeVersion: runtimeVersion
+      ) {
+        return existing
+      }
+
+      // Unique per call, so overlapping installs never delete each other's staging dir.
+      let tmpDir = URL(fileURLWithPath: destDir.path + ".tmp-\(UUID().uuidString)")
 
       let fm = FileManager.default
       try? fm.removeItem(at: tmpDir)
@@ -140,12 +173,16 @@ public class ExpoTargetsExtensionBundleModule: Module {
         options: .atomic
       )
 
-      try? fm.removeItem(at: destDir)
       try fm.createDirectory(
         at: destDir.deletingLastPathComponent(),
         withIntermediateDirectories: true
       )
-      try fm.moveItem(at: tmpDir, to: destDir)
+      if fm.fileExists(atPath: destDir.path) {
+        // Atomic swap: an extension launching mid-install sees old or new, never nothing.
+        _ = try fm.replaceItemAt(destDir, withItemAt: tmpDir)
+      } else {
+        try fm.moveItem(at: tmpDir, to: destDir)
+      }
 
       return manifest
     }

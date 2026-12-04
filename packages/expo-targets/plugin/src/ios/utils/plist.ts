@@ -17,17 +17,6 @@ export function writePlist(filePath: string, data: Record<string, any>): void {
 }
 
 /**
- * Read a plist file into an object.
- */
-export function readPlist(filePath: string): Record<string, any> {
-  const content = FileUtils.readFileIfExists(filePath);
-  if (!content) {
-    throw new Error(`Plist file not found: ${filePath}`);
-  }
-  return plist.parse(content);
-}
-
-/**
  * Merge entitlements with App Clip specific requirements.
  */
 export function mergeAppClipEntitlements(

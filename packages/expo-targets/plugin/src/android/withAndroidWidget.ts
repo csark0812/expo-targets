@@ -10,10 +10,12 @@ import {
   withStringsXml,
 } from '@expo/config-plugins';
 import type { AndroidTargetConfig, Color } from '../config';
+import { writeFileIfChanged } from '../writeFileIfChanged';
 import {
   appendGradleImplementations,
   resolveAndroidExtraImplementations,
 } from './extraImplementations';
+import { upsertComponent } from './manifest';
 import {
   buildAppWidgetProviderXml,
   mergeAppWidgetProviderXml,
@@ -23,11 +25,6 @@ import {
   toWidgetNamePascal,
   xmlFieldsFromProvider,
 } from './resolveAndroidWidgetProviders';
-import { addWidgetSourceSets } from './widgetSourceSets';
-
-function sanitizeResourceName(name: string): string {
-  return sanitizeWidgetResourceName(name);
-}
 
 interface WidgetProps {
   name: string;
@@ -38,7 +35,7 @@ interface WidgetProps {
   directory: string;
 }
 
-function configureGlanceBuild(config: any, props: WidgetProps) {
+function configureGlanceBuild(config: any) {
   let next = withProjectBuildGradle(config, (buildGradleConfig) => {
     addComposeCompilerPlugin(buildGradleConfig);
     return buildGradleConfig;
@@ -48,17 +45,15 @@ function configureGlanceBuild(config: any, props: WidgetProps) {
     applyComposePlugin(buildGradleConfig);
     enableComposeFeatures(buildGradleConfig);
     addGlanceDependencies(buildGradleConfig);
-    addWidgetSourceSets(buildGradleConfig, next, props);
     return buildGradleConfig;
   });
 
   return next;
 }
 
-function configureRemoteViewsBuild(config: any, props: WidgetProps) {
+function configureRemoteViewsBuild(config: any) {
   return withAppBuildGradle(config, (buildGradleConfig) => {
     addRemoteViewsDependencies(buildGradleConfig);
-    addWidgetSourceSets(buildGradleConfig, config, props);
     return buildGradleConfig;
   });
 }
@@ -136,9 +131,9 @@ export const withAndroidWidget: ConfigPlugin<WidgetProps> = (config, props) => {
     : [];
 
   if (widgetType === 'glance') {
-    config = configureGlanceBuild(config, props);
+    config = configureGlanceBuild(config);
   } else {
-    config = configureRemoteViewsBuild(config, props);
+    config = configureRemoteViewsBuild(config);
   }
 
   config = withAppBuildGradle(config, (buildGradleConfig) => {
@@ -381,17 +376,7 @@ function registerGlanceReceiver(
   mainApplication: any,
   provider: ResolvedAndroidWidgetProvider
 ) {
-  mainApplication.receiver = mainApplication.receiver || [];
-
-  const alreadyAdded = mainApplication.receiver.some(
-    (r: any) => r.$['android:name'] === provider.className
-  );
-
-  if (alreadyAdded) {
-    return;
-  }
-
-  mainApplication.receiver.push({
+  upsertComponent(mainApplication, 'receiver', {
     $: {
       'android:name': provider.className,
       'android:exported': 'true',
@@ -422,50 +407,32 @@ function registerUpdateReceiver(
   packageName: string,
   props: WidgetProps
 ) {
-  mainApplication.receiver = mainApplication.receiver || [];
-
-  const widgetNameLower = sanitizeResourceName(props.name);
+  const widgetNameLower = sanitizeWidgetResourceName(props.name);
   const widgetNamePascal = toWidgetNamePascal(props.name);
   const updateReceiverClassName = `${packageName}.widget.${widgetNameLower}.${widgetNamePascal}UpdateReceiver`;
 
-  const updateReceiverAdded = mainApplication.receiver.some(
-    (r: any) => r.$['android:name'] === updateReceiverClassName
-  );
-
-  if (!updateReceiverAdded) {
-    mainApplication.receiver.push({
-      $: {
-        'android:name': updateReceiverClassName,
-        'android:exported': 'false',
+  upsertComponent(mainApplication, 'receiver', {
+    $: {
+      'android:name': updateReceiverClassName,
+      'android:exported': 'false',
+    },
+    'intent-filter': [
+      {
+        action: [
+          {
+            $: { 'android:name': 'expo.modules.targets.UPDATE_WIDGET' },
+          },
+        ],
       },
-      'intent-filter': [
-        {
-          action: [
-            {
-              $: { 'android:name': 'expo.modules.targets.UPDATE_WIDGET' },
-            },
-          ],
-        },
-      ],
-    });
-  }
+    ],
+  });
 }
 
 function registerAppWidgetProvider(
   mainApplication: any,
   provider: ResolvedAndroidWidgetProvider
 ) {
-  mainApplication.receiver = mainApplication.receiver || [];
-
-  const alreadyAdded = mainApplication.receiver.some(
-    (r: any) => r.$['android:name'] === provider.className
-  );
-
-  if (alreadyAdded) {
-    return;
-  }
-
-  mainApplication.receiver.push({
+  upsertComponent(mainApplication, 'receiver', {
     $: {
       'android:name': provider.className,
       'android:exported': 'true',
@@ -515,7 +482,7 @@ function generateWidgetResources(platformRoot: string, props: WidgetProps) {
       existing,
       buildAppWidgetProviderXml(xmlFieldsFromProvider(provider))
     );
-    fs.writeFileSync(xmlPath, xml);
+    writeFileIfChanged(xmlPath, xml);
   }
 }
 
@@ -559,7 +526,7 @@ function writeDefaultLayout(
     android:background="@android:color/transparent">
 </FrameLayout>`;
 
-  fs.writeFileSync(layoutPath, layoutContent);
+  writeFileIfChanged(layoutPath, layoutContent);
 }
 
 function generateDefaultLayoutIfNeeded(
@@ -634,7 +601,7 @@ function generateColorResources(
 
   const lightColors: string[] = [];
   const darkColors: string[] = [];
-  const widgetPrefix = `${sanitizeResourceName(props.name)}_`;
+  const widgetPrefix = `${sanitizeWidgetResourceName(props.name)}_`;
 
   for (const [name, value] of Object.entries(colors)) {
     const prefixedName = `${widgetPrefix}${name}`;
@@ -655,12 +622,18 @@ ${lightColors.join('\n')}
 ${darkColors.join('\n')}
 </resources>`;
 
-  fs.writeFileSync(
-    path.join(valuesDir, `colors_${sanitizeResourceName(props.name)}.xml`),
+  writeFileIfChanged(
+    path.join(
+      valuesDir,
+      `colors_${sanitizeWidgetResourceName(props.name)}.xml`
+    ),
     lightXml
   );
-  fs.writeFileSync(
-    path.join(valuesNightDir, `colors_${sanitizeResourceName(props.name)}.xml`),
+  writeFileIfChanged(
+    path.join(
+      valuesNightDir,
+      `colors_${sanitizeWidgetResourceName(props.name)}.xml`
+    ),
     darkXml
   );
 }

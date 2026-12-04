@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import {
+  appendToIncludeArray,
   ensureTsconfigExpoTypesInclude,
   formatTargetsTypesFile,
   GENERATED_RELATIVE_PATH,
@@ -190,5 +191,15 @@ describe('ensureTsconfigExpoTypesInclude', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('appendToIncludeArray', () => {
+  test('keeps comments and formatting', () => {
+    const raw =
+      '{\n  // app config\n  "extends": "expo/tsconfig.base",\n  "include": ["**/*.ts", "**/*.tsx",]\n}\n';
+    expect(appendToIncludeArray(raw, '.expo/types/**/*.ts')).toBe(
+      '{\n  // app config\n  "extends": "expo/tsconfig.base",\n  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts"]\n}\n'
+    );
   });
 });
