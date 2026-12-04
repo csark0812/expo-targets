@@ -27,6 +27,12 @@ export type TargetWorkspace = {
   /** Existing user Swift files, relative to `targetDirectory`. */
   swiftFiles: string[];
   /**
+   * Every entry under `targetDirectory` (posix, relative, sorted). Bundle-like
+   * folders such as `.xcassets` count as one entry. Used to plan synchronized
+   * folder exceptions.
+   */
+  folderEntries: string[];
+  /**
    * Extra files to Copy Bundle Resources (relative to `targetDirectory`).
    * Content blockers need `blockerList.json` in the appex root.
    */
@@ -71,6 +77,35 @@ function observeSwiftFiles(targetDirectory: string): string[] {
     absolute: false,
     ignore: SWIFT_GLOB_IGNORE,
   }).filter((file) => !isTestOrBuildSwiftFile(file));
+}
+
+/** Folders Xcode treats as a single file. */
+const BUNDLE_FOLDER_EXTENSIONS = new Set([
+  '.xcassets',
+  '.bundle',
+  '.framework',
+  '.xcframework',
+  '.scnassets',
+  '.xcdatamodeld',
+  '.docc',
+]);
+
+function observeFolderEntries(root: string, relative = ''): string[] {
+  const dir = path.join(root, relative);
+  if (!File.isDirectory(dir)) {
+    return [];
+  }
+  const entries: string[] = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    const entry = relative ? `${relative}/${name}` : name;
+    const isDir = File.isDirectory(path.join(root, entry));
+    if (isDir && !BUNDLE_FOLDER_EXTENSIONS.has(path.extname(name))) {
+      entries.push(...observeFolderEntries(root, entry));
+    } else {
+      entries.push(entry);
+    }
+  }
+  return entries;
 }
 
 function observeBundleResourceFiles(
@@ -134,6 +169,9 @@ export function buildTargetWorkspace({
     }),
     swiftFiles: typeConfig.requiresCode
       ? observeSwiftFiles(targetDirectory)
+      : [],
+    folderEntries: typeConfig.requiresCode
+      ? observeFolderEntries(targetDirectory)
       : [],
     bundleResourceFiles: observeBundleResourceFiles(type, targetDirectory),
     userAssetsPath,
