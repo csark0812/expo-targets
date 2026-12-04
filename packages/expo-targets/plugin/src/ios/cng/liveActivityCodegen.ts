@@ -115,6 +115,16 @@ private func ${name}Activity(_ activityId: String) -> Activity<${name}>? {
   Activity<${name}>.activities.first(where: { $0.id == activityId })
 }
 
+/// An activity that can still show an update. ActivityKit keeps dismissed
+/// and ended activities in \`activities\` for a while, so check the state.
+@available(iOS 16.2, *)
+private func ${name}VisibleActivity(_ activityId: String) -> Activity<${name}>? {
+  guard let activity = ${name}Activity(activityId),
+        activity.activityState == .active || activity.activityState == .stale
+  else { return nil }
+  return activity
+}
+
 @available(iOS 16.2, *)
 private func ${name}Content(
   _ state: ${name}.ContentState,
@@ -246,7 +256,7 @@ private final class ${name}BridgeRegistration {
         },
         update: { activityId, contentStateJson in
           guard #available(iOS 16.2, *) else { return false }
-          guard let activity = ${name}Activity(activityId) else { return false }
+          guard let activity = ${name}VisibleActivity(activityId) else { return false }
           let state = ${name}JSON.contentState(from: contentStateJson)
           await activity.update(.init(state: state, staleDate: nil))
           return true
@@ -277,7 +287,7 @@ private final class ${name}BridgeRegistration {
         },
         updateWithOptions: { activityId, contentStateJson, optionsJson in
           guard #available(iOS 16.2, *) else { return false }
-          guard let activity = ${name}Activity(activityId) else { return false }
+          guard let activity = ${name}VisibleActivity(activityId) else { return false }
           let options = ExpoTargetsLiveActivityOptions.dict(optionsJson)
           let state = ${name}JSON.contentState(from: contentStateJson)
           let content = ${name}Content(state, options)

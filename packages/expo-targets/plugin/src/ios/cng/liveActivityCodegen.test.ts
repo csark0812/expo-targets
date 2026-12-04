@@ -100,3 +100,17 @@ describe('liveActivityCodegen closures', () => {
     );
   });
 });
+
+describe('liveActivityCodegen update guard', () => {
+  test('update returns false for a dismissed or ended activity', () => {
+    expect(plainBridge).toContain(
+      'activity.activityState == .active || activity.activityState == .stale'
+    );
+    expect(plainBridge).toMatch(
+      /update: \{ activityId, contentStateJson in\n.*\n\s*guard let activity = TimerAttributesVisibleActivity\(activityId\)/
+    );
+    expect(plainBridge).toMatch(
+      /updateWithOptions: \{ activityId, contentStateJson, optionsJson in\n.*\n\s*guard let activity = TimerAttributesVisibleActivity\(activityId\)/
+    );
+  });
+});
