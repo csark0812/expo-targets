@@ -1,20 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-
+import { isReactNativeNativeType } from '../../../plugin/build/domain';
 import type { CheckResult, ProjectContext } from '../types';
-
-const RN_NATIVE = new Set([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
 
 function hasRnNativeEntry(ctx: ProjectContext): boolean {
   return ctx.targets.some(
     (t) =>
-      t.config.entry && t.config.type && RN_NATIVE.has(t.config.type as string)
+      t.config.entry && t.config.type && isReactNativeNativeType(t.config.type)
   );
 }
 

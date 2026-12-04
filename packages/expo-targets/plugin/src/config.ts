@@ -1,4 +1,5 @@
 import type { ExpoConfig } from '@expo/config-types';
+import type { ReactNativeNativeType } from './domain/typeSets';
 
 export type ExtensionType =
   | 'widget'
@@ -445,13 +446,9 @@ export interface AppShortcutConfig {
   systemImageName?: string;
 }
 
-// Types that support React Native rendering
-export type ReactNativeCompatibleType =
-  | 'share'
-  | 'action'
-  | 'clip'
-  | 'messages'
-  | 'notification-content';
+// Types that render real React Native (safari uses RN Web and is typed with
+// the native-only configs; see RN_COMPATIBLE_TYPES for every `entry` type).
+export type ReactNativeCompatibleType = ReactNativeNativeType;
 
 // Types that do NOT support React Native (use native rendering)
 export type NativeOnlyType = Exclude<ExtensionType, ReactNativeCompatibleType>;

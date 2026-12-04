@@ -14,6 +14,8 @@ import {
   isReactNativeCompatible,
   isReactNativeNative,
   isReactNativeWeb,
+  isWatchOSType,
+  isWidgetKitType,
   REACT_NATIVE_COMPATIBLE_TYPES,
   requiresAppGroup,
   resolveTargetBundleIdentifier,
@@ -57,8 +59,7 @@ function validateEntry(props: IosTargetProps, projectRoot: string): void {
       ui: props.ui,
     });
     const allowExpoUiWidget =
-      uiMode === 'expo-ui' &&
-      (props.type === 'widget' || props.type === 'watch-widget');
+      uiMode === 'expo-ui' && isWidgetKitType(props.type);
     if (!(isReactNativeCompatible(props.type) || allowExpoUiWidget)) {
       throw new Error(
         `Target '${props.name}' (type: ${props.type}) does not support an entry. ` +
@@ -164,7 +165,7 @@ function resolveDeploymentTarget(
       props.type as keyof typeof TYPE_MINIMUM_DEPLOYMENT_TARGETS
     ];
 
-  if (props.type === 'watch' || props.type === 'watch-widget') {
+  if (isWatchOSType(props.type)) {
     return resolveWatchDeploymentTarget(props, typeMinimum);
   }
 
@@ -209,7 +210,7 @@ const withTargetPods: ConfigPlugin<{
   }
 
   // watchOS companions / widgets are native SwiftUI only — CocoaPods/RN cannot target watchos here.
-  if (props.type === 'watch' || props.type === 'watch-widget') {
+  if (isWatchOSType(props.type)) {
     props.logger.log(
       `Skipping Podfile for watchOS target: ${targetProductName}`
     );
@@ -309,11 +310,7 @@ function withExpoWidgetsAppGroupKeys(
     entry: props.entry,
     ui: props.ui,
   });
-  if (
-    uiMode !== 'expo-ui' ||
-    !(props.type === 'widget' || props.type === 'watch-widget') ||
-    !props.appGroup
-  ) {
+  if (uiMode !== 'expo-ui' || !isWidgetKitType(props.type) || !props.appGroup) {
     return config;
   }
 

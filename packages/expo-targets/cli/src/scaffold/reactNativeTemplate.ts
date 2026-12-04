@@ -1,14 +1,7 @@
-const RN_CAPABLE = new Set([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-  'safari',
-]);
+import { isReactNativeCompatibleType } from '../../../plugin/build/domain';
 
 export function isReactNativeCapableType(type: string): boolean {
-  return RN_CAPABLE.has(type);
+  return isReactNativeCompatibleType(type);
 }
 
 function toCamel(pascalName: string): string {
@@ -19,7 +12,7 @@ export function getReactNativeTemplate(
   type: string,
   pascalName: string
 ): string {
-  const generic = RN_CAPABLE.has(type) ? type : 'share';
+  const generic = isReactNativeCompatibleType(type) ? type : 'share';
   const exportName = toCamel(pascalName);
 
   return `import { createTarget } from 'expo-targets';

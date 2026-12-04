@@ -1,13 +1,6 @@
+import { isReactNativeNativeType } from '../../../plugin/build/domain';
 import { resolveNativeUnlink } from '../../../plugin/build/resolveExcludedPackages';
 import type { CheckResult, ProjectContext } from '../types';
-
-const RN_NATIVE_TYPES = new Set([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
 
 export function nativeUnlinkSummaries(ctx: ProjectContext): string[] {
   const lines: string[] = [];
@@ -15,7 +8,7 @@ export function nativeUnlinkSummaries(ctx: ProjectContext): string[] {
   for (const target of ctx.targets) {
     const { type, entry, name, excludedPackages, linkedPackages, ios } =
       target.config;
-    if (!(entry && type && RN_NATIVE_TYPES.has(type))) {
+    if (!(entry && type && isReactNativeNativeType(type))) {
       continue;
     }
     const resolved = resolveNativeUnlink({

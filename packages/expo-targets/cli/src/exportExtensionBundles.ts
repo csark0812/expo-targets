@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import process from 'node:process';
+import { isReactNativeNativeType } from '../../plugin/build/domain';
 import { writePublishLayout } from './extensionBundle/fsInstall';
 import {
   exportTargetHermesBundle,
@@ -8,14 +9,6 @@ import {
   writeExtensionBundleAssetModules,
 } from './extensionBundle/hermesExport';
 import { loadProject } from './project';
-
-const RN_NATIVE = new Set([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
 
 function resolveRuntimeVersion(
   expo: Record<string, unknown>,
@@ -132,7 +125,7 @@ function exportSingleTarget(
   opts: ExportTargetOpts
 ): ExportTargetResult {
   const { type, name, entry } = target.config;
-  if (!(entry && type && RN_NATIVE.has(type))) {
+  if (!(entry && type && isReactNativeNativeType(type))) {
     return { ok: false, code: 0 };
   }
 

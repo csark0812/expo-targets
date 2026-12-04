@@ -51,6 +51,22 @@ export {
   REACT_NATIVE_NATIVE_TYPES,
   REACT_NATIVE_WEB_TYPES,
 } from './rnCompat';
+export type { ReactNativeNativeType } from './typeSets';
+export {
+  DEFAULT_EXTENSION_BUNDLE_MAX_BYTES,
+  EXTENSION_BUNDLE_MAX_BYTES,
+  isReactNativeCompatibleType,
+  isReactNativeNativeType,
+  isReactNativeWebType,
+  isWatchOSType,
+  isWidgetKitType,
+  maxBundleBytesForType,
+  RN_COMPATIBLE_TYPES,
+  RN_NATIVE_TYPES,
+  RN_WEB_TYPES,
+  WATCHOS_TYPES,
+  WIDGETKIT_TYPES,
+} from './typeSets';
 export type { ExtensionType } from './types';
 export type { UiMode } from './uiMode';
 export { isIllegalUiMode, resolveUiMode } from './uiMode';

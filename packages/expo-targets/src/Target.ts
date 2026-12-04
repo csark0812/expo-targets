@@ -4,6 +4,11 @@ import type {
   ReactNativeCompatibleType,
   TargetConfig,
 } from '../plugin/src/config';
+import {
+  isReactNativeNativeType,
+  isReactNativeWebType,
+  isWidgetKitType,
+} from '../plugin/src/domain/typeSets';
 import { resolveUiMode } from '../plugin/src/domain/uiMode';
 import {
   resolveControlConfigs,
@@ -181,28 +186,18 @@ function getProcessEnv(): Record<string, string | undefined> {
   return proc?.env ?? {};
 }
 
-const EXTENSION_TYPES: Set<ReactNativeCompatibleType> = new Set([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
-
-const WEB_EXTENSION_TYPES: Set<ExtensionType> = new Set(['safari']);
-
 function isExtensionType(
   type: ExtensionType
 ): type is ReactNativeCompatibleType {
-  return EXTENSION_TYPES.has(type as ReactNativeCompatibleType);
+  return isReactNativeNativeType(type);
 }
 
 function isWebExtensionType(type: ExtensionType): boolean {
-  return WEB_EXTENSION_TYPES.has(type);
+  return isReactNativeWebType(type);
 }
 
 function isWidgetType(type: ExtensionType): boolean {
-  return type === 'widget' || type === 'watch-widget';
+  return isWidgetKitType(type);
 }
 
 function shouldRefreshAfterSetData(
@@ -646,10 +641,7 @@ function registerTargetComponent(
     ui: (config as { ui?: 'native' | 'expo-ui' | 'react-native' }).ui,
   });
 
-  if (
-    uiMode === 'expo-ui' &&
-    (config.type === 'widget' || config.type === 'watch-widget')
-  ) {
+  if (uiMode === 'expo-ui' && isWidgetKitType(config.type)) {
     registerExpoUiWidget(targetName, componentFunc);
     return;
   }

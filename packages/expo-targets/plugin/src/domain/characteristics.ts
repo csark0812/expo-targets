@@ -1,3 +1,4 @@
+import { RN_NATIVE_TYPES, RN_WEB_TYPES } from './typeSets';
 import type { ExtensionType } from './types';
 
 /**
@@ -57,15 +58,9 @@ export interface TypeCharacteristicFlags {
 export type TypeCharacteristics = BaseTypeCharacteristics &
   TypeCharacteristicFlags;
 
-const REACT_NATIVE_NATIVE = new Set<ExtensionType>([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
+const REACT_NATIVE_NATIVE = new Set<ExtensionType>(RN_NATIVE_TYPES);
 
-const REACT_NATIVE_WEB = new Set<ExtensionType>(['safari']);
+const REACT_NATIVE_WEB = new Set<ExtensionType>(RN_WEB_TYPES);
 
 const ISOLATED_SEARCH_PATHS = new Set<ExtensionType>([
   'clip',

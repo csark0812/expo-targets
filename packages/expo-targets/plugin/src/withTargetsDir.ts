@@ -11,6 +11,7 @@ import {
 } from './codegen/typedTargets';
 import { widgetKindNamesForCodegen } from './codegen/widgetKindNames';
 import {
+  isReactNativeNativeType,
   resolveTargetAppGroup,
   resolveTargetBundleIdentifiers,
 } from './domain';
@@ -228,14 +229,6 @@ const withCompanionUiTarget: ConfigPlugin<{
   return next;
 };
 
-const RN_SIDeload_TYPES = [
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-] as const;
-
 function warnMissingRuntimeForSideload(opts: {
   evaluatedConfig: any;
   targetName: string;
@@ -245,7 +238,7 @@ function warnMissingRuntimeForSideload(opts: {
   if (
     opts.evaluatedConfig.entry &&
     !opts.runtimeVersion &&
-    RN_SIDeload_TYPES.includes(opts.evaluatedConfig.type)
+    isReactNativeNativeType(opts.evaluatedConfig.type)
   ) {
     opts.logger.warn(
       `expo.runtimeVersion is missing — App Group sideload for "${opts.targetName}" will never load (falls back to embedded). Set a string runtimeVersion in app.json.`
