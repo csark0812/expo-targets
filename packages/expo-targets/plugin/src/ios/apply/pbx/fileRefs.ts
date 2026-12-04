@@ -1,6 +1,4 @@
-
 import type { XcodeProject } from '@expo/config-plugins';
-
 
 /**
  * PBXFileReference creation for files referenced in place (outside `ios/`).

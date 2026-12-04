@@ -1,7 +1,7 @@
 import type { XcodeProject } from '@expo/config-plugins';
-
 import type { Logger } from '../../../logger';
 import type { BundleReactNativePlan } from '../../plan/types';
+import { ensureShellScriptPhase } from './shellScriptPhase';
 
 const PHASE_NAME = 'Bundle React Native code and images';
 
@@ -73,53 +73,6 @@ done
 `;
 }
 
-/** Quote a string the way Expo writes host Bundle RN phases (single-line + \\n). */
-function toPbxString(value: string): string {
-  return `"${value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')}"`;
-}
-
-function findShellScriptPhase({
-  project,
-  targetUuid,
-  phaseName,
-}: {
-  project: XcodeProject;
-  targetUuid: string;
-  phaseName: string;
-}): { uuid: string; phase: any } | undefined {
-  const xcodeProject = project as any;
-  const target = xcodeProject.hash.project.objects.PBXNativeTarget[targetUuid];
-  const section = xcodeProject.hash.project.objects.PBXShellScriptBuildPhase;
-  if (!(target?.buildPhases && section)) {
-    return;
-  }
-
-  const quoted = `"${phaseName}"`;
-  for (const ref of target.buildPhases) {
-    const phase = section[ref.value];
-    if (!phase) continue;
-    if (phase.name === phaseName || phase.name === quoted) {
-      return { uuid: ref.value, phase };
-    }
-  }
-}
-
-function applyPhaseFields(phase: any, shellScript: string): void {
-  phase.name = `"${PHASE_NAME}"`;
-  phase.shellPath = '/bin/sh';
-  phase.shellScript = toPbxString(shellScript);
-  phase.alwaysOutOfDate = 1;
-  phase.inputPaths = [
-    '"$(SRCROOT)/.xcode.env"',
-    '"$(SRCROOT)/.xcode.env.local"',
-  ];
-  phase.outputPaths = [];
-  phase.runOnlyForDeploymentPostprocessing = 0;
-}
-
 /**
  * Ensure the target has an idempotent Bundle RN shell phase for `plan`.
  */
@@ -134,33 +87,12 @@ export function ensureBundleReactNativePhase({
   plan: BundleReactNativePlan;
   logger?: Logger;
 }): void {
-  const xcodeProject = project as any;
-  const shellScript = buildExtensionBundleShellScript(plan.entryFile);
-  const existing = findShellScriptPhase({
-    project,
-    targetUuid,
-    phaseName: PHASE_NAME,
+  const result = ensureShellScriptPhase(project, targetUuid, {
+    name: PHASE_NAME,
+    script: buildExtensionBundleShellScript(plan.entryFile),
+    inputPaths: ['"$(SRCROOT)/.xcode.env"', '"$(SRCROOT)/.xcode.env.local"'],
   });
-
-  if (existing) {
-    applyPhaseFields(existing.phase, shellScript);
-    logger?.log(`Updated ${PHASE_NAME} for entry ${plan.entryFile}`);
-    return;
-  }
-
-  // Create the phase shell, then overwrite fields so quoting matches Expo host.
-  const { buildPhase } = xcodeProject.addBuildPhase(
-    [],
-    'PBXShellScriptBuildPhase',
-    PHASE_NAME,
-    targetUuid,
-    {
-      shellPath: '/bin/sh',
-      shellScript: ':',
-      inputPaths: [],
-      outputPaths: [],
-    }
+  logger?.log(
+    `${result === 'added' ? 'Added' : 'Updated'} ${PHASE_NAME} for entry ${plan.entryFile}`
   );
-  applyPhaseFields(buildPhase, shellScript);
-  logger?.log(`Added ${PHASE_NAME} for entry ${plan.entryFile}`);
 }

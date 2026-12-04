@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { resolveUiMode } from '../../domain/uiMode';
+import { isExpoUiWidget } from '../../domain/uiMode';
 import type { TargetWorkspace } from '../observe/workspace';
 import {
   hasExplicitGalleryKinds,
@@ -22,17 +22,6 @@ const REACT_NATIVE_VIEW_CONTROLLER = 'ReactNativeViewController.swift';
 const REACT_NATIVE_CLIP_APP = 'ReactNativeClipApp.swift';
 const MESSAGES_VIEW_CONTROLLER = 'MessagesViewController.swift';
 const SAFARI_HANDLER = 'SafariWebExtensionHandler.swift';
-
-function isExpoUiWidget(props: IOSTargetProps): boolean {
-  return (
-    resolveUiMode({
-      type: props.type,
-      entry: props.entry,
-      ui: props.ui,
-    }) === 'expo-ui' &&
-    (props.type === 'widget' || props.type === 'watch-widget')
-  );
-}
 
 function isNativeWidgetKitTarget(props: IOSTargetProps): boolean {
   return (

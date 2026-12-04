@@ -1,16 +1,9 @@
 import type { XcodeProject } from '@expo/config-plugins';
 
 import type { Logger } from '../../../logger';
+import { ensureShellScriptPhase } from './shellScriptPhase';
 
 const PHASE_NAME = '[expo-targets] Copy Frameworks into App Clip';
-
-/** Quote a string the way Expo writes host shell phases (single-line + \\n). */
-function toPbxString(value: string): string {
-  return `"${value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')}"`;
-}
 
 /**
  * Host post-embed script: RN App Clips link Expo/RN via @rpath but CocoaPods
@@ -85,42 +78,6 @@ fi
 `;
 }
 
-function findShellScriptPhase({
-  project,
-  targetUuid,
-  phaseName,
-}: {
-  project: XcodeProject;
-  targetUuid: string;
-  phaseName: string;
-}): { uuid: string; phase: any } | undefined {
-  const xcodeProject = project as any;
-  const target = xcodeProject.hash.project.objects.PBXNativeTarget[targetUuid];
-  const section = xcodeProject.hash.project.objects.PBXShellScriptBuildPhase;
-  if (!(target?.buildPhases && section)) {
-    return;
-  }
-
-  const quoted = `"${phaseName}"`;
-  for (const ref of target.buildPhases) {
-    const phase = section[ref.value];
-    if (!phase) continue;
-    if (phase.name === phaseName || phase.name === quoted) {
-      return { uuid: ref.value, phase };
-    }
-  }
-}
-
-function applyPhaseFields(phase: any, shellScript: string): void {
-  phase.name = `"${PHASE_NAME}"`;
-  phase.shellPath = '/bin/sh';
-  phase.shellScript = toPbxString(shellScript);
-  phase.alwaysOutOfDate = 1;
-  phase.inputPaths = [];
-  phase.outputPaths = [];
-  phase.runOnlyForDeploymentPostprocessing = 0;
-}
-
 /**
  * Idempotent host shell phase: copy Frameworks into AppClips/<clip>.app.
  * Only needed for React Native App Clips (dynamic @rpath Expo/RN frameworks).
@@ -136,70 +93,13 @@ export function ensureCopyFrameworksIntoAppClipPhase({
   clipProductName: string;
   logger?: Logger;
 }): void {
-  const xcodeProject = project as any;
-  const shellScript = buildCopyFrameworksIntoAppClipScript(clipProductName);
-  const existing = findShellScriptPhase({
-    project,
-    targetUuid: mainTargetUuid,
-    phaseName: PHASE_NAME,
+  const result = ensureShellScriptPhase(project, mainTargetUuid, {
+    name: PHASE_NAME,
+    script: buildCopyFrameworksIntoAppClipScript(clipProductName),
+    // Must run after CocoaPods embeds frameworks into the host .app.
+    moveToEnd: true,
   });
-
-  if (existing) {
-    applyPhaseFields(existing.phase, shellScript);
-    movePhaseToEnd({
-      project: xcodeProject,
-      targetUuid: mainTargetUuid,
-      phaseUuid: existing.uuid,
-    });
-    logger?.log(`Updated ${PHASE_NAME} for ${clipProductName}`);
-    return;
-  }
-
-  const added = xcodeProject.addBuildPhase(
-    [],
-    'PBXShellScriptBuildPhase',
-    PHASE_NAME,
-    mainTargetUuid,
-    {
-      shellPath: '/bin/sh',
-      shellScript: ':',
-      inputPaths: [],
-      outputPaths: [],
-    }
+  logger?.log(
+    `${result === 'added' ? 'Added' : 'Updated'} ${PHASE_NAME} for ${clipProductName}`
   );
-  applyPhaseFields(added.buildPhase, shellScript);
-  // Must run after CocoaPods embeds frameworks into the host .app.
-  const phaseUuid =
-    added.uuid ??
-    findShellScriptPhase({
-      project,
-      targetUuid: mainTargetUuid,
-      phaseName: PHASE_NAME,
-    })?.uuid;
-  if (phaseUuid) {
-    movePhaseToEnd({
-      project: xcodeProject,
-      targetUuid: mainTargetUuid,
-      phaseUuid,
-    });
-  }
-  logger?.log(`Added ${PHASE_NAME} for ${clipProductName}`);
-}
-
-function movePhaseToEnd({
-  project,
-  targetUuid,
-  phaseUuid,
-}: {
-  project: any;
-  targetUuid: string;
-  phaseUuid: string;
-}): void {
-  const target = project.hash.project.objects.PBXNativeTarget[targetUuid];
-  if (!target?.buildPhases) return;
-  const phases = target.buildPhases as { value: string; comment?: string }[];
-  const idx = phases.findIndex((p) => p.value === phaseUuid);
-  if (idx < 0 || idx === phases.length - 1) return;
-  const [phase] = phases.splice(idx, 1);
-  phases.push(phase!);
 }
