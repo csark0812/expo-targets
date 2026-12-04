@@ -142,15 +142,14 @@ class ExpoTargetsStorageModule : Module() {
     }
 
     Function("refreshTarget") { name: String? ->
-      ExpoTargetsLogger.d(TAG, "refreshTarget called: name=$name")
       val context = appContext.reactContext
       if (context == null) {
         ExpoTargetsLogger.w(TAG, "refreshTarget: React context is null, cannot refresh")
       } else if (name != null) {
-        ExpoTargetsLogger.d(TAG, "refreshTarget: Calling ExpoTargetsReceiver.refreshWidget for '$name'")
         ExpoTargetsReceiver.refreshWidget(context, name)
       } else {
-        ExpoTargetsLogger.w(TAG, "refreshTarget: name is null, skipping refresh")
+        // Match iOS reloadAllTimelines: refresh every Android widget target.
+        widgetTargetNames(context).forEach { ExpoTargetsReceiver.refreshWidget(context, it) }
       }
     }
 
@@ -319,6 +318,18 @@ class ExpoTargetsStorageModule : Module() {
    * Reads `assets/expo_targets_config.json` written by the config plugin
    * ([withAndroidTargetsConfig]).
    */
+  /** Names of widget targets built for Android, from the generated config asset. */
+  private fun widgetTargetNames(context: Context): List<String> {
+    val configs = readTargetsConfigAsset(context) as? List<*> ?: return emptyList()
+    return configs.mapNotNull { entry ->
+      val config = entry as? Map<*, *> ?: return@mapNotNull null
+      val platforms = config["platforms"] as? List<*>
+      val isAndroidWidget =
+        config["type"] == "widget" && platforms?.contains("android") == true
+      if (isAndroidWidget) config["name"] as? String else null
+    }
+  }
+
   private fun readTargetsConfigAsset(context: Context): Any? {
     return try {
       context.assets.open(TARGETS_CONFIG_ASSET).bufferedReader().use { reader ->
