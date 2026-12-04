@@ -1667,13 +1667,40 @@ List `intents` at the top level of an `app-intent` target to declare App Intents
 | Key | Meaning |
 | --- | --- |
 | `name` | Swift type name, and the name JS handlers register under. |
-| `parameters[].type` | `string`, `int`, `double`, `bool`, `date` (ISO string in JS), `url` (string in JS) or `enum` (with `options`; JS gets `value`). |
+| `parameters[].type` | `string`, `int`, `double`, `bool`, `date` (ISO string in JS), `url` (string in JS), `enum` (with `options`; JS gets `value`) or `entity` (with `entity`; see below). |
 | `parameters[].optional` / `default` | An optional parameter can be left empty. A `default` is not allowed for `date` or `url`. |
 | `perform` | `"js"` (default) awaits the JS handler. `"open"` opens the app first. `{ "swift": "Hook" }` calls `Hook.perform(_ params: [String: Any]) async throws -> String?` in a user-owned file under `targets/<name>/ios/`. |
 | `background` | `"js"` only, default `true`. When JS is not running, iOS 26+ continues the intent in the foreground so the app starts. Older iOS queues the call for `AppIntents.getPending()` and speaks `dialog`. |
 | `dialog` | Spoken or shown when the handler returns none. `${param}` is filled in. Default `Done`. |
 | `timeoutMs` | How long to wait for the handler. Default `10000`. |
-| `shortcuts[].phrases` | Each phrase must contain `${applicationName}` and at most one `${param}`, and that parameter must be an `enum`. Apple allows at most 10 App Shortcuts per app, legacy entries included. |
+| `shortcuts[].phrases` | Each phrase must contain `${applicationName}` and at most one `${param}`, and that parameter must be an `enum` or `entity`. Apple allows at most 10 App Shortcuts per app, legacy entries included. |
+
+#### Entities: parameters from app data
+
+List `entities` on the same target. An `entity` parameter then lets Siri, Shortcuts and Spotlight offer items from a catalog that JS writes:
+
+```json
+{
+  "entities": [{ "name": "Dish", "title": "Dish", "spotlight": true }],
+  "intents": [
+    {
+      "name": "Reorder",
+      "title": "Reorder",
+      "parameters": [{ "name": "dish", "type": "entity", "entity": "Dish" }],
+      "shortcuts": [{ "phrases": ["Reorder ${dish} in ${applicationName}"] }]
+    }
+  ]
+}
+```
+
+```ts
+await AppIntents.setEntities('Dish', [
+  { id: 'soup', title: 'Tomato soup', subtitle: 'Starter', synonyms: ['soup'] },
+]);
+useAppIntent('Reorder', ({ dish }) => reorder(dish.id)); // dish = { id, title, subtitle? }
+```
+
+Prebuild generates an `AppEntity` and an `EntityStringQuery` per entity. The query matches on title and synonyms. `setEntities` refreshes App Shortcut phrases. With `spotlight: true` it also re-indexes that kind in Spotlight (`IndexedEntity`, iOS 18+). Catalogs live in UserDefaults, so keep each to a few hundred items. An entity parameter cannot have a `default`.
 
 Handle the intent in JS with `useAppIntent` or `AppIntents.setHandler` (see [api.md](./api.md#app-intents)).
 

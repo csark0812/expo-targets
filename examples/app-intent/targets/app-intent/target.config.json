@@ -90,6 +90,33 @@
           "optional": true
         }
       ]
+    },
+    {
+      "name": "ETOpenTag",
+      "title": "ET Open Tag",
+      "perform": "open",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "entity",
+          "entity": "ETJournalTag",
+          "title": "Tag"
+        }
+      ],
+      "shortcuts": [
+        {
+          "phrases": ["Open ${tag} in ${applicationName}"],
+          "shortTitle": "Open Tag",
+          "symbol": "tag"
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "ETJournalTag",
+      "title": "Journal Tag",
+      "spotlight": true
     }
   ]
 }

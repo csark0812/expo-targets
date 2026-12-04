@@ -121,6 +121,19 @@ export default function App() {
     refresh();
   });
 
+  useAppIntent('ETOpenTag', ({ tag }) => {
+    storage.set('ai:result', JSON.stringify({ tag }));
+    refresh();
+  });
+
+  useEffect(() => {
+    // Siri, Shortcuts and Spotlight offer these for the `tag` parameter.
+    AppIntents.setEntities('ETJournalTag', [
+      { id: 'work', title: 'Work', synonyms: ['job'] },
+      { id: 'family', title: 'Family', subtitle: 'Home life' },
+    ]);
+  }, []);
+
   useEffect(() => {
     AppIntents.getPending().then((calls) => {
       if (calls.length === 0) return;

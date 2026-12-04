@@ -536,6 +536,8 @@ await AppIntents.clearPending(missed.map((c) => c.id));
 | `useAppIntent(name, handler)` | Registers the handler while the component is mounted. It always calls the latest `handler`. |
 | `AppIntents.setHandler(name, handler)` | Same, outside React. Returns an unsubscribe function. |
 | handler return | `{ dialog?, value? }`. `dialog` is spoken or shown, and `value` feeds the next Shortcuts action. A thrown error fails the intent with its message. |
+| `AppIntents.setEntities(kind, items)` | Replaces the catalog for an `entities[].name`: `{ id, title, subtitle?, synonyms? }[]`. It rejects empty or repeated ids. It also refreshes App Shortcut phrases and, for `spotlight: true`, Spotlight. |
+| `AppIntents.getEntities(kind)` | The catalog last written for `kind`. |
 | `AppIntents.getPending()` | `{ id, name, params, at }[]`, up to the newest 100 calls. |
 | `AppIntents.clearPending(ids?)` | Drops the given calls, or all calls when `ids` is omitted. |
 

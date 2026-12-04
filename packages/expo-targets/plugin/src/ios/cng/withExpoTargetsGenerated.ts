@@ -37,6 +37,12 @@ import {
   generateControlWidgetSwift,
 } from './controlCodegen';
 import {
+  ENTITY_INDEXER_CLASS,
+  generateEntityIndexerSwift,
+  generateEntitySwift,
+  validateEntities,
+} from './entitiesCodegen';
+import {
   generateIntentSwift,
   generateRunIntentHandlerStubSwift,
   generateRunIntentHandlerSwift,
@@ -136,6 +142,33 @@ export function pushControlPlans(
   }
 }
 
+/** Validates intents and entities together, then plans entity files. */
+function pushEntityPlans(
+  plans: GeneratedFilePlan[],
+  target: TargetConfig,
+  legacyShortcutCount: number
+): void {
+  const declared = target.intents ?? [];
+  const entities = target.entities ?? [];
+  const context = `Target "${target.name}"`;
+  validateEntities(
+    entities,
+    context,
+    declared.map((i) => i.name)
+  );
+  validateIntents(declared, context, {
+    legacyShortcutCount,
+    entityNames: entities.map((e) => e.name),
+  });
+  for (const entity of entities) {
+    plans.push({
+      fileName: `${entity.name}.entity.swift`,
+      contents: generateEntitySwift(entity),
+      targetNames: ['MAIN'],
+    });
+  }
+}
+
 function pushAppIntentPlans(
   plans: GeneratedFilePlan[],
   target: TargetConfig
@@ -145,12 +178,11 @@ function pushAppIntentPlans(
   const declared = target.intents ?? [];
   const legacyShortcuts = (target.ios?.appShortcuts ??
     []) as AppShortcutConfig[];
-  validateIntents(declared, `Target "${target.name}"`, legacyShortcuts.length);
+  pushEntityPlans(plans, target, legacyShortcuts.length);
   const shortcuts: AppShortcutConfig[] = [
     ...legacyShortcuts,
     ...shortcutEntriesForIntents(declared),
   ];
-
   for (const intent of declared) {
     plans.push({
       fileName: `${intent.name}.generated.swift`,
@@ -235,6 +267,28 @@ function pushRunIntentPlans(
   }
 }
 
+/** Refreshes App Shortcut parameters and Spotlight after `setEntities`. */
+function pushEntityIndexerPlan(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const entities = targets
+    .filter((t) => t.type === 'app-intent')
+    .flatMap((t) => t.entities ?? []);
+  if (entities.length === 0) return;
+  const hasShortcuts = plans.some(
+    (p) => p.fileName === 'ExpoTargetsAppShortcuts.swift'
+  );
+  plans.push({
+    fileName: `${ENTITY_INDEXER_CLASS}.swift`,
+    contents: generateEntityIndexerSwift(
+      entities,
+      hasShortcuts ? 'ExpoTargetsAppShortcuts' : null
+    ),
+    targetNames: ['MAIN'],
+  });
+}
+
 export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   validateIntentReferences(targets);
   const plans: GeneratedFilePlan[] = [];
@@ -244,6 +298,7 @@ export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
     pushAppIntentPlans(plans, target);
   }
   pushRunIntentPlans(plans, targets);
+  pushEntityIndexerPlan(plans, targets);
   return plans;
 }
 

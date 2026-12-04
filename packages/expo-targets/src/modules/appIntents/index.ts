@@ -10,7 +10,10 @@ import { useEffect, useRef } from 'react';
  */
 
 /** Parameter values as JS receives them (dates are ISO strings, URLs strings, enums their `value`). */
-export type AppIntentParams = Record<string, string | number | boolean>;
+export type AppIntentParams = Record<
+  string,
+  string | number | boolean | { id: string; title: string; subtitle?: string }
+>;
 
 /** What a handler may return. */
 export type AppIntentResult = {
@@ -25,6 +28,19 @@ export type AppIntentHandler<P extends AppIntentParams = AppIntentParams> = (
   info: { callId: string; name: string }
   // biome-ignore lint/suspicious/noConfusingVoidType: handlers may return nothing
 ) => AppIntentResult | void | Promise<AppIntentResult | void>;
+
+/**
+ * One item of app data Siri, Shortcuts and Spotlight can offer for an
+ * `entity` parameter (`entities` in config). Handlers receive
+ * `{ id, title, subtitle? }`.
+ */
+export type AppIntentEntity = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  /** Extra words Siri and Shortcuts match on. */
+  synonyms?: string[];
+};
 
 /** A call that arrived while no JS handler was registered. */
 export type PendingAppIntent = {
@@ -47,6 +63,8 @@ type NativeAppIntents = {
     error: string | null
   ) => Promise<void>;
   getPending: () => Promise<string>;
+  setEntities?: (kind: string, json: string) => Promise<void>;
+  getEntities?: (kind: string) => Promise<string>;
   clearPending: (ids: string[] | null) => Promise<void>;
   addListener: (
     eventName: 'onIntent',
@@ -152,10 +170,52 @@ async function clearPending(ids?: string[]): Promise<void> {
   await native()?.clearPending(ids ?? null);
 }
 
+function checkEntities(kind: string, entities: AppIntentEntity[]): void {
+  const ids = new Set<string>();
+  for (const e of entities) {
+    if (!(e.id && e.title)) {
+      throw new Error(
+        `[expo-targets] ${kind}: every entity needs an id and a title.`
+      );
+    }
+    if (ids.has(e.id)) {
+      throw new Error(`[expo-targets] ${kind}: duplicate entity id "${e.id}".`);
+    }
+    ids.add(e.id);
+  }
+}
+
+/**
+ * Replace the catalog for an entity kind (`entities[].name` in config).
+ * Refreshes App Shortcut phrases and, for `spotlight: true`, the Spotlight
+ * index. The whole list is rejected when an id or title is empty or an id
+ * repeats. Catalogs live in UserDefaults: keep them to a few hundred items.
+ */
+async function setEntities(
+  kind: string,
+  entities: AppIntentEntity[]
+): Promise<void> {
+  checkEntities(kind, entities);
+  await native()?.setEntities?.(kind, JSON.stringify(entities));
+}
+
+/** The catalog last written for `kind`. */
+async function getEntities(kind: string): Promise<AppIntentEntity[]> {
+  const json = await native()?.getEntities?.(kind);
+  if (!json) return [];
+  try {
+    return JSON.parse(json) as AppIntentEntity[];
+  } catch {
+    return [];
+  }
+}
+
 export const AppIntents = {
   /** True where the native module is linked (iOS builds with expo-targets). */
   isAvailable: (): boolean => native() !== null,
   setHandler,
+  setEntities,
+  getEntities,
   getPending,
   clearPending,
 };

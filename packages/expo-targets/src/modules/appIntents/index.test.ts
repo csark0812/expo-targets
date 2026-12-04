@@ -8,6 +8,10 @@ const getPending = mock(async () =>
   JSON.stringify([{ id: 'p1', name: 'Greet', params: '{"who":"Ada"}', at: 1 }])
 );
 const clearPending = mock(async (_ids: string[] | null) => {});
+const setEntities = mock(async (_kind: string, _json: string) => {});
+const getEntities = mock(
+  async (_kind: string) => '[{"id":"1","title":"Soup"}]'
+);
 
 const fakeNative = {
   registerHandler,
@@ -15,6 +19,8 @@ const fakeNative = {
   resolve,
   getPending,
   clearPending,
+  setEntities,
+  getEntities,
   addListener: (_name: string, fn: (event: unknown) => void) => {
     listener = fn;
     return { remove: () => {} };
@@ -83,5 +89,29 @@ describe('AppIntents', () => {
     ]);
     await AppIntents.clearPending(['p1']);
     expect(clearPending).toHaveBeenCalledWith(['p1']);
+  });
+});
+
+describe('AppIntents entities', () => {
+  beforeEach(() => __resetAppIntentsForTests(fakeNative));
+
+  test('entities are validated and stored as JSON', async () => {
+    await AppIntents.setEntities('Dish', [{ id: '1', title: 'Soup' }]);
+    expect(setEntities).toHaveBeenCalledWith(
+      'Dish',
+      '[{"id":"1","title":"Soup"}]'
+    );
+    expect(await AppIntents.getEntities('Dish')).toEqual([
+      { id: '1', title: 'Soup' },
+    ]);
+    expect(
+      AppIntents.setEntities('Dish', [
+        { id: '1', title: 'A' },
+        { id: '1', title: 'B' },
+      ])
+    ).rejects.toThrow('duplicate entity id "1"');
+    expect(
+      AppIntents.setEntities('Dish', [{ id: '', title: 'A' }])
+    ).rejects.toThrow('needs an id and a title');
   });
 });

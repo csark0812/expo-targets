@@ -188,3 +188,29 @@ public final class ExpoTargetsAppIntentDispatcher {
     return text
   }
 }
+
+/// Entity catalogs JS writes with `AppIntents.setEntities` and generated
+/// `EntityQuery` types read. Kept in UserDefaults, so keep catalogs compact.
+public enum ExpoTargetsAppIntentCatalog {
+  static func key(_ kind: String) -> String { "expo-targets.appIntents.entities.\(kind)" }
+
+  public static func records(kind: String) -> [[String: Any]] {
+    UserDefaults.standard.array(forKey: key(kind)) as? [[String: Any]] ?? []
+  }
+
+  static func set(kind: String, json: String) throws {
+    guard let data = json.data(using: .utf8),
+      let records = try JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+    else {
+      throw ExpoTargetsAppIntentFailure(message: "setEntities expects an array of objects")
+    }
+    UserDefaults.standard.set(records, forKey: key(kind))
+  }
+
+  /// Generated `ExpoTargetsEntityIndexer` (main app) refreshes App Shortcut
+  /// parameters and the Spotlight index for `kind`.
+  static func reindex(kind: String) {
+    guard let indexer = NSClassFromString("ExpoTargetsEntityIndexer") else { return }
+    _ = (indexer as AnyObject).perform(NSSelectorFromString("reindex:"), with: kind as NSString)
+  }
+}

@@ -478,7 +478,8 @@ export type IntentParameterType =
   | 'bool'
   | 'date'
   | 'url'
-  | 'enum';
+  | 'enum'
+  | 'entity';
 
 export interface IntentParameterConfig {
   /** Swift property name and the key JS handlers receive. */
@@ -493,6 +494,21 @@ export interface IntentParameterConfig {
   default?: string | number | boolean;
   /** Choices for `type: "enum"`. `value` reaches JS; `title` is shown. */
   options?: { value: string; title: string }[];
+  /** `type: "entity"` only: an `entities[].name` on the same target. */
+  entity?: string;
+}
+
+/**
+ * App data Siri, Shortcuts and Spotlight can pick from (`entities` on an
+ * `app-intent` target). JS fills the catalog with `AppIntents.setEntities`.
+ */
+export interface IntentEntityConfig {
+  /** Swift type name and the catalog kind JS writes. */
+  name: string;
+  /** Shown as the type name ("Dish"). Defaults to `name`. */
+  title?: string;
+  /** Index entities in Spotlight (iOS 18+). Default `false`. */
+  spotlight?: boolean;
 }
 
 export interface IntentShortcutConfig {
@@ -697,6 +713,8 @@ interface BaseTargetConfig {
    * See docs/app-intents.md.
    */
   intents?: IntentConfig[];
+  /** App data intents take as parameters (`type: "app-intent"` only). */
+  entities?: IntentEntityConfig[];
 }
 
 // Target config for React Native compatible types

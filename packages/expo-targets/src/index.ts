@@ -7,6 +7,7 @@ export type {
   Color,
   ExtensionType,
   IntentConfig,
+  IntentEntityConfig,
   IntentParameterConfig,
   IntentParameterType,
   IntentShortcutConfig,
@@ -38,6 +39,7 @@ export type {
 } from './liveActivityLayout';
 export { createLiveActivityLayout } from './liveActivityLayout';
 export type {
+  AppIntentEntity,
   AppIntentHandler,
   AppIntentParams,
   AppIntentResult,

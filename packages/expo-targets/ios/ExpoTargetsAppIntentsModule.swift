@@ -46,6 +46,15 @@ public class ExpoTargetsAppIntentsModule: Module {
       await ExpoTargetsAppIntentDispatcher.shared.pendingJson()
     }
 
+    AsyncFunction("setEntities") { (kind: String, json: String) in
+      try ExpoTargetsAppIntentCatalog.set(kind: kind, json: json)
+      ExpoTargetsAppIntentCatalog.reindex(kind: kind)
+    }
+
+    AsyncFunction("getEntities") { (kind: String) -> String in
+      ExpoTargetsAppIntentDispatcher.json(ExpoTargetsAppIntentCatalog.records(kind: kind))
+    }
+
     AsyncFunction("clearPending") { (ids: [String]?) async in
       await ExpoTargetsAppIntentDispatcher.shared.clearPending(ids: ids)
     }

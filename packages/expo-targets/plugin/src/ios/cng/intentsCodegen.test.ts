@@ -147,12 +147,12 @@ describe('validateIntents', () => {
     );
     expect(message).toContain('enum needs options');
     expect(message).toContain('must include ${applicationName}');
-    expect(message).toContain('can only use enum parameters');
+    expect(message).toContain('can only use enum or entity parameters');
   });
 
   test('caps App Shortcuts at 10 including legacy ones', () => {
-    expect(() => validateIntents([reorder], 'T', 10)).toThrow(
-      'Apple allows at most 10'
-    );
+    expect(() =>
+      validateIntents([reorder], 'T', { legacyShortcutCount: 10 })
+    ).toThrow('Apple allows at most 10');
   });
 });

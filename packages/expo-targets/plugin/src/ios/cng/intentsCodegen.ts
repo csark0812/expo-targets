@@ -97,6 +97,7 @@ const PARAM_TYPES = new Set([
   'date',
   'url',
   'enum',
+  'entity',
 ]);
 // biome-ignore lint/suspicious/noTemplateCurlyInString: the phrase token users write
 const APP_NAME_TOKEN = '${applicationName}';
@@ -144,7 +145,24 @@ function defaultMatchesType(p: IntentParameterConfig): boolean {
   }
 }
 
-function validateParameter(p: IntentParameterConfig, where: string): string[] {
+function validateEntityParam(
+  p: IntentParameterConfig,
+  pw: string,
+  entities: Set<string>
+): string[] {
+  if (!(p.entity && entities.has(p.entity))) {
+    return [`${pw}: entity must name one of this target's entities.`];
+  }
+  return p.default === undefined
+    ? []
+    : [`${pw}: entities cannot have a default.`];
+}
+
+function validateParameter(
+  p: IntentParameterConfig,
+  where: string,
+  entities: Set<string>
+): string[] {
   const pw = `${where} parameter "${p.name}"`;
   const errors: string[] = [];
   if (!SWIFT_IDENT.test(p.name) || SWIFT_KEYWORDS.has(p.name)) {
@@ -154,6 +172,8 @@ function validateParameter(p: IntentParameterConfig, where: string): string[] {
     errors.push(`${pw}: unknown type "${p.type}".`);
   } else if (p.type === 'enum') {
     errors.push(...validateEnum(p, pw));
+  } else if (p.type === 'entity') {
+    errors.push(...validateEntityParam(p, pw, entities));
   } else if (p.default !== undefined && !defaultMatchesType(p)) {
     errors.push(`${pw}: default does not fit type ${p.type}.`);
   }
@@ -177,14 +197,18 @@ function validatePhrase(
   for (const n of used) {
     const p = (intent.parameters ?? []).find((x) => x.name === n);
     if (!p) errors.push(`${pw} names unknown parameter "${n}".`);
-    else if (p.type !== 'enum') {
-      errors.push(`${pw} can only use enum parameters.`);
+    else if (p.type !== 'enum' && p.type !== 'entity') {
+      errors.push(`${pw} can only use enum or entity parameters.`);
     }
   }
   return errors;
 }
 
-function validateParameters(intent: IntentConfig, where: string): string[] {
+function validateParameters(
+  intent: IntentConfig,
+  where: string,
+  entities: Set<string>
+): string[] {
   const errors: string[] = [];
   const seen = new Set<string>();
   for (const p of intent.parameters ?? []) {
@@ -192,7 +216,7 @@ function validateParameters(intent: IntentConfig, where: string): string[] {
       errors.push(`${where}: duplicate parameter "${p.name}".`);
     }
     seen.add(p.name);
-    errors.push(...validateParameter(p, where));
+    errors.push(...validateParameter(p, where, entities));
   }
   return errors;
 }
@@ -208,7 +232,11 @@ function validateShortcuts(intent: IntentConfig, where: string): string[] {
   return errors;
 }
 
-function validateIntent(intent: IntentConfig, context: string): string[] {
+function validateIntent(
+  intent: IntentConfig,
+  context: string,
+  entities: Set<string>
+): string[] {
   const where = `${context} intent "${intent.name}"`;
   const errors: string[] = [];
   if (!(intent.name && SWIFT_IDENT.test(intent.name))) {
@@ -216,7 +244,7 @@ function validateIntent(intent: IntentConfig, context: string): string[] {
   }
   if (!intent.title) errors.push(`${where}: title is required.`);
   errors.push(...validatePerform(intent, where));
-  errors.push(...validateParameters(intent, where));
+  errors.push(...validateParameters(intent, where, entities));
   errors.push(...validateShortcuts(intent, where));
   return errors;
 }
@@ -225,8 +253,10 @@ function validateIntent(intent: IntentConfig, context: string): string[] {
 export function validateIntents(
   intents: IntentConfig[],
   context: string,
-  legacyShortcutCount = 0
+  options: { legacyShortcutCount?: number; entityNames?: string[] } = {}
 ): void {
+  const legacyShortcutCount = options.legacyShortcutCount ?? 0;
+  const entities = new Set(options.entityNames ?? []);
   const errors: string[] = [];
   const names = new Set<string>();
   for (const intent of intents) {
@@ -234,7 +264,7 @@ export function validateIntents(
       errors.push(`${context}: duplicate intent "${intent.name}".`);
     }
     names.add(intent.name);
-    errors.push(...validateIntent(intent, context));
+    errors.push(...validateIntent(intent, context, entities));
   }
   const shortcutCount =
     legacyShortcutCount +
@@ -267,6 +297,8 @@ function swiftValueType(intent: IntentConfig, p: IntentParameterConfig) {
       return 'URL';
     case 'enum':
       return enumTypeName(intent, p);
+    case 'entity':
+      return p.entity ?? 'String';
   }
 }
 
@@ -328,6 +360,8 @@ function paramToJsonSwift(p: IntentParameterConfig, value: string) {
       return `${value}.absoluteString`;
     case 'enum':
       return `${value}.rawValue`;
+    case 'entity':
+      return `${value}.jsonValue`;
     default:
       return value;
   }
