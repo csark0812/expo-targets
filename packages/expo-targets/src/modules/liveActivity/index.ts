@@ -1,3 +1,4 @@
+import type { EventSubscription } from 'expo';
 import { requireNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type {
@@ -27,6 +28,90 @@ type NativeLiveActivity = {
   endAll: () => Promise<void>;
   endAllForAttributes?: (attributesName: string) => Promise<void>;
   areActivitiesEnabled: () => Promise<boolean>;
+  // iOS only (absent on Android and on hosts built before these existed).
+  startWithOptions?: (
+    attributesName: string,
+    attributesJson: string,
+    contentStateJson: string,
+    optionsJson: string
+  ) => Promise<string>;
+  updateWithOptions?: (
+    activityId: string,
+    contentStateJson: string,
+    optionsJson: string
+  ) => Promise<boolean>;
+  endWithOptions?: (activityId: string, optionsJson: string) => Promise<void>;
+  getPushToken?: (activityId: string) => Promise<string | null>;
+  observe?: (attributesName: string) => Promise<boolean>;
+  addListener?: (
+    eventName: LiveActivityEventName,
+    listener: (event: never) => void
+  ) => EventSubscription;
+};
+
+type LiveActivityEventName =
+  | 'onPushToken'
+  | 'onPushToStartToken'
+  | 'onStateChange';
+
+/** Date, or milliseconds since epoch. */
+export type LiveActivityDate = Date | number;
+
+/** Shared by start, update and end. */
+export type LiveActivityContentOptions = {
+  /** When the content goes stale; the system shows it as outdated after this. */
+  staleDate?: LiveActivityDate;
+  /** Orders this activity against others from the app (higher shows first). */
+  relevanceScore?: number;
+};
+
+export type LiveActivityAlert = {
+  title: string;
+  body: string;
+  /** `'default'` or a sound file name in the app bundle. */
+  sound?: string;
+};
+
+export type LiveActivityUpdateOptions = LiveActivityContentOptions & {
+  /** Lights the screen and shows an alert (Dynamic Island expands). */
+  alert?: LiveActivityAlert;
+};
+
+export type LiveActivityEndOptions<S = LiveActivityContentState> =
+  LiveActivityContentOptions & {
+    /** Final content shown until the activity is dismissed. */
+    contentState?: S;
+    /**
+     * `'immediate'` (default, matches earlier releases), `'default'` (system
+     * keeps it on the Lock Screen up to 4 hours), or a date to remove it by.
+     */
+    dismissalPolicy?: 'immediate' | 'default' | LiveActivityDate;
+  };
+
+export type LiveActivityPushTokenEvent = {
+  activityId: string;
+  attributesName: string;
+  /** Hex APNs token for updating this activity. */
+  token: string;
+};
+
+export type LiveActivityPushToStartTokenEvent = {
+  attributesName: string;
+  /** Hex APNs push-to-start token (iOS 17.2+). */
+  token: string;
+};
+
+export type LiveActivityState =
+  | 'active'
+  | 'ended'
+  | 'dismissed'
+  | 'stale'
+  | 'pending';
+
+export type LiveActivityStateEvent = {
+  activityId: string;
+  attributesName: string;
+  state: LiveActivityState;
 };
 
 export type LiveActivityContentState = Record<
@@ -42,22 +127,47 @@ export type LiveActivityStartOptions = {
    * Does not call global `endAll`.
    */
   replaceExisting?: boolean;
+} & LiveActivityStartExtras;
+
+export type LiveActivityStartExtras = LiveActivityContentOptions & {
+  /** Broadcast push channel id (iOS 18+). Overrides `pushType` for this start. */
+  channelId?: string;
 };
 
 export type LiveActivityHandle<
   N extends LiveActivityAttributesName = LiveActivityAttributesName,
 > = {
   attributesName: N;
-  start: (options: {
-    attributes: LiveActivityPayloadFor<N>['attributes'];
-    contentState: LiveActivityPayloadFor<N>['contentState'];
-    replaceExisting?: boolean;
-  }) => Promise<string>;
+  start: (
+    options: {
+      attributes: LiveActivityPayloadFor<N>['attributes'];
+      contentState: LiveActivityPayloadFor<N>['contentState'];
+      replaceExisting?: boolean;
+    } & LiveActivityStartExtras
+  ) => Promise<string>;
   update: (
     activityId: string,
-    contentState: LiveActivityPayloadFor<N>['contentState']
+    contentState: LiveActivityPayloadFor<N>['contentState'],
+    options?: LiveActivityUpdateOptions
   ) => Promise<boolean>;
-  end: (activityId: string) => Promise<void>;
+  end: (
+    activityId: string,
+    options?: LiveActivityEndOptions<LiveActivityPayloadFor<N>['contentState']>
+  ) => Promise<void>;
+  /** Current APNs update token (hex), or null (no `pushType: "token"`, Android, not issued yet). */
+  getPushToken: (activityId: string) => Promise<string | null>;
+  /** Fires when iOS issues or rotates an activity's update token. Send each to your server. */
+  addPushTokenListener: (
+    listener: (event: LiveActivityPushTokenEvent) => void
+  ) => EventSubscription;
+  /** Fires with the push-to-start token for this attributes type (iOS 17.2+). */
+  addPushToStartTokenListener: (
+    listener: (event: LiveActivityPushToStartTokenEvent) => void
+  ) => EventSubscription;
+  /** Fires when an activity of this type becomes active, stale, ended or dismissed. */
+  addStateListener: (
+    listener: (event: LiveActivityStateEvent) => void
+  ) => EventSubscription;
 };
 
 function getNative(): NativeLiveActivity {
@@ -143,7 +253,7 @@ export async function startLiveActivity<N extends LiveActivityAttributesName>(
     attributes: LiveActivityPayloadFor<N>['attributes'];
     contentState: LiveActivityPayloadFor<N>['contentState'];
     replaceExisting?: boolean;
-  }
+  } & LiveActivityStartExtras
 ): Promise<string> {
   if (options.replaceExisting !== false) {
     await endActivitiesForAttributes(attributesName);
@@ -167,16 +277,64 @@ export async function startLiveActivity<N extends LiveActivityAttributesName>(
     );
     return instance.id;
   }
-  return getNative().start(
-    attributesName,
-    JSON.stringify(options.attributes ?? {}),
-    JSON.stringify(options.contentState ?? {})
-  );
+  const native = getNative();
+  const attributesJson = JSON.stringify(options.attributes ?? {});
+  const contentStateJson = JSON.stringify(options.contentState ?? {});
+  const extras = encodeOptions({
+    staleDate: options.staleDate,
+    relevanceScore: options.relevanceScore,
+    channelId: options.channelId,
+  });
+  if (extras && typeof native.startWithOptions === 'function') {
+    return native.startWithOptions(
+      attributesName,
+      attributesJson,
+      contentStateJson,
+      extras
+    );
+  }
+  return native.start(attributesName, attributesJson, contentStateJson);
+}
+
+function toMs(date: LiveActivityDate | undefined): number | undefined {
+  if (date === undefined) {
+    return;
+  }
+  return date instanceof Date ? date.getTime() : date;
+}
+
+/** JSON for the native *WithOptions calls, or null when nothing is set. */
+export function encodeOptions(options: {
+  staleDate?: LiveActivityDate;
+  relevanceScore?: number;
+  channelId?: string;
+  alert?: LiveActivityAlert;
+  contentState?: unknown;
+  dismissalPolicy?: 'immediate' | 'default' | LiveActivityDate;
+}): string | null {
+  const out: Record<string, unknown> = {};
+  if (options.staleDate !== undefined) out.staleDate = toMs(options.staleDate);
+  if (options.relevanceScore !== undefined) {
+    out.relevanceScore = options.relevanceScore;
+  }
+  if (options.channelId !== undefined) out.channelId = options.channelId;
+  if (options.alert !== undefined) out.alert = options.alert;
+  if (options.contentState !== undefined) {
+    out.contentStateJson = JSON.stringify(options.contentState);
+  }
+  if (options.dismissalPolicy !== undefined) {
+    out.dismissalPolicy =
+      typeof options.dismissalPolicy === 'string'
+        ? options.dismissalPolicy
+        : toMs(options.dismissalPolicy);
+  }
+  return Object.keys(out).length > 0 ? JSON.stringify(out) : null;
 }
 
 export async function updateLiveActivity<N extends LiveActivityAttributesName>(
   activityId: string,
-  contentState: LiveActivityPayloadFor<N>['contentState']
+  contentState: LiveActivityPayloadFor<N>['contentState'],
+  options?: LiveActivityUpdateOptions
 ): Promise<boolean> {
   const expoUi = getExpoUiLiveActivityInstance(activityId);
   if (expoUi) {
@@ -185,16 +343,71 @@ export async function updateLiveActivity<N extends LiveActivityAttributesName>(
     );
     return true;
   }
-  return getNative().update(activityId, JSON.stringify(contentState ?? {}));
+  const native = getNative();
+  const contentStateJson = JSON.stringify(contentState ?? {});
+  const extras = options ? encodeOptions(options) : null;
+  if (extras && typeof native.updateWithOptions === 'function') {
+    return native.updateWithOptions(activityId, contentStateJson, extras);
+  }
+  return native.update(activityId, contentStateJson);
 }
 
-export async function endLiveActivity(activityId: string): Promise<void> {
+export async function endLiveActivity(
+  activityId: string,
+  options?: LiveActivityEndOptions<unknown>
+): Promise<void> {
   const expoUi = getExpoUiLiveActivityInstance(activityId);
   if (expoUi) {
     await expoUi.end();
     return;
   }
-  return getNative().end(activityId);
+  const native = getNative();
+  const extras = options ? encodeOptions(options) : null;
+  if (extras && typeof native.endWithOptions === 'function') {
+    return native.endWithOptions(activityId, extras);
+  }
+  return native.end(activityId);
+}
+
+/** APNs update token (hex) for a running activity, or null. */
+export async function getLiveActivityPushToken(
+  activityId: string
+): Promise<string | null> {
+  const expoUi = getExpoUiLiveActivityInstance(activityId);
+  if (expoUi) {
+    return expoUi.getPushToken();
+  }
+  const native = getNative();
+  if (typeof native.getPushToken !== 'function') {
+    return null;
+  }
+  return native.getPushToken(activityId);
+}
+
+const noopSubscription: EventSubscription = { remove: () => {} };
+
+function addLiveActivityListener<E extends { attributesName: string }>(
+  attributesName: string,
+  eventName: LiveActivityEventName,
+  listener: (event: E) => void
+): EventSubscription {
+  if (Platform.OS !== 'ios') {
+    return noopSubscription;
+  }
+  const native = getNative();
+  if (
+    typeof native.addListener !== 'function' ||
+    typeof native.observe !== 'function'
+  ) {
+    return noopSubscription;
+  }
+  const subscription = native.addListener(eventName, ((event: E) => {
+    if (event.attributesName === attributesName) {
+      listener(event);
+    }
+  }) as (event: never) => void);
+  void native.observe(attributesName);
+  return subscription;
 }
 
 export async function endAllLiveActivities(): Promise<void> {
@@ -214,9 +427,16 @@ export function buildLiveActivityHandle<N extends LiveActivityAttributesName>(
   return {
     attributesName,
     start: (options) => startLiveActivity(attributesName, options),
-    update: (activityId, contentState) =>
-      updateLiveActivity(activityId, contentState),
-    end: (activityId) => endLiveActivity(activityId),
+    update: (activityId, contentState, options) =>
+      updateLiveActivity(activityId, contentState, options),
+    end: (activityId, options) => endLiveActivity(activityId, options),
+    getPushToken: getLiveActivityPushToken,
+    addPushTokenListener: (listener) =>
+      addLiveActivityListener(attributesName, 'onPushToken', listener),
+    addPushToStartTokenListener: (listener) =>
+      addLiveActivityListener(attributesName, 'onPushToStartToken', listener),
+    addStateListener: (listener) =>
+      addLiveActivityListener(attributesName, 'onStateChange', listener),
   };
 }
 
@@ -240,5 +460,6 @@ export const LiveActivity = {
   update: updateLiveActivity,
   end: endLiveActivity,
   endAll: endAllLiveActivities,
+  getPushToken: getLiveActivityPushToken,
   areActivitiesEnabled: areLiveActivitiesEnabled,
 };

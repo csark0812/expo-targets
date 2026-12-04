@@ -35,3 +35,68 @@ describe('liveActivityCodegen multi-target rows', () => {
     expect(files[0]?.bridge).not.toContain('MeetingLiveAttributes');
   });
 });
+
+const tokenBridge = generateLiveActivityBridgeSwift({
+  attributesName: 'DeliveryAttributes',
+  contentState: { eta: 'int' },
+  pushType: 'token',
+});
+const plainBridge = generateLiveActivityBridgeSwift({
+  attributesName: 'TimerAttributes',
+  contentState: { seconds: 'int' },
+});
+
+describe('liveActivityCodegen push type', () => {
+  test('pushType token requests .token; otherwise nil unless a channel is given', () => {
+    expect(tokenBridge).toMatch(
+      /DeliveryAttributesPushType[\s\S]*?\.channel\(channel\)[\s\S]*?return \.token/
+    );
+    expect(plainBridge).toMatch(
+      /TimerAttributesPushType[\s\S]*?\.channel\(channel\)[\s\S]*?return nil/
+    );
+  });
+});
+
+describe('liveActivityCodegen observer and options', () => {
+  test('observer emits push token, push-to-start and state events', () => {
+    expect(tokenBridge).toContain('activity.pushTokenUpdates');
+    expect(tokenBridge).toContain(
+      'Activity<DeliveryAttributes>.pushToStartTokenUpdates'
+    );
+    expect(tokenBridge).toContain('activity.activityStateUpdates');
+    expect(tokenBridge).toContain(
+      'Activity<DeliveryAttributes>.activityUpdates'
+    );
+    // Swift string interpolation must survive the TS template literal.
+    expect(tokenBridge).toContain('"state": "\\(state)"');
+    for (const event of [
+      'onPushToken',
+      'onPushToStartToken',
+      'onStateChange',
+    ]) {
+      expect(tokenBridge).toContain(`"${event}"`);
+    }
+  });
+});
+
+describe('liveActivityCodegen closures', () => {
+  test('registers every options-aware closure', () => {
+    for (const closure of [
+      'startWithOptions:',
+      'updateWithOptions:',
+      'endWithOptions:',
+      'pushToken:',
+      'observe:',
+    ]) {
+      expect(tokenBridge).toContain(closure);
+    }
+    expect(tokenBridge).toContain('alertConfiguration: alert');
+    expect(tokenBridge).toContain('DeliveryAttributesDismissalPolicy(options)');
+  });
+
+  test('plain end keeps the immediate dismissal it always had', () => {
+    expect(plainBridge).toContain(
+      'await activity.end(nil, dismissalPolicy: .immediate)'
+    );
+  });
+});

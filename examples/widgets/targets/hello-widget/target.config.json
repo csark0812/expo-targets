@@ -16,7 +16,8 @@
     "liveActivity": {
       "attributesName": "HelloWidgetAttributes",
       "static": { "title": "string" },
-      "contentState": { "status": "string" }
+      "contentState": { "status": "string" },
+      "pushType": "token"
     },
     "colors": {
       "AccentColor": { "light": "#007AFF", "dark": "#0A84FF" },

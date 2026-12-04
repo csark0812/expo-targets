@@ -484,7 +484,8 @@ await ContentBlocker.reload({ targetName: "MyBlocker" });
 Live Activities belong to a **widget target folder**. Export handles from the target entry (`targets/<name>/index.ts`), then call `start` / `update` / `end` on that handle.
 
 - **Preferred:** `createTarget('PoplWidgets').liveActivity('DynamicIslandAttributes')` (omit the name when the folder declares exactly one Live Activity).
-- **Global helpers:** `areLiveActivitiesEnabled()`, `endAllLiveActivities()`, and id-based `LiveActivity.update(id, …)` / `LiveActivity.end(id)` when you only store the activity id in app code.
+- **Global helpers:** `areLiveActivitiesEnabled()`, `endAllLiveActivities()`, and id-based `LiveActivity.update(id, …)` / `LiveActivity.end(id)` / `LiveActivity.getPushToken(id)` when you only store the activity id in app code.
+- **Push and lifecycle (iOS):** handles also expose `getPushToken(id)`, `addPushTokenListener`, `addPushToStartTokenListener` and `addStateListener`. `start` accepts `staleDate`, `relevanceScore` and `channelId`; `update(id, state, { staleDate, relevanceScore, alert })`; `end(id, { contentState, dismissalPolicy })`. See [widgets.md](widgets.md#push-updates-alerts-and-dismissal).
 - **Deprecated:** `LiveActivity.create`, `createLiveActivity`, and `LiveActivity.start(attributesName, …)` — doctor warns; use folder handles instead.
 
 - **iOS:** ActivityKit (16.2+). Attributes and the host bridge are CNG into `ios/*/ExpoTargetsGenerated/` (gitignored). Activity UI stays under `targets/<widget>/ios/`.
