@@ -6,6 +6,8 @@
  * which means re-discovering every extension target already in the file.
  */
 
+import { listTargetBlocks } from './rubyBlocks';
+
 export interface PodfileTargetRef {
   targetName: string;
   deploymentTarget: string;
@@ -17,68 +19,25 @@ export interface ExcludedPackagesTargetRef {
   linkerTokens: string[];
 }
 
-const NESTED_TARGET_START = /^\s+target\s+'([^']+)'\s+do/;
 const PLATFORM_LINE = /platform\s+:ios,\s+'([^']+)'/;
-const STANDALONE_TARGET =
-  /target\s+'([^']+)'\s+do\s+platform\s+:ios,\s+'([^']+)'/g;
 /** Keep in sync with EXCLUDED_PACKAGES_MARKER in podfile.ts */
 const EXCLUDED_PACKAGES_LINE =
   /# \[expo-targets-excluded-packages-list\]\s*(.+)/;
 const EXCLUDED_LINKER_LINE = /# \[expo-targets-excluded-linker-list\]\s*(.+)/;
 
-/**
- * The main target's block, up to the `post_install` hook when there is one.
- */
-function mainTargetBody(
+/** Target blocks nested anywhere inside the main target. */
+function nestedTargetBlocks(
   podfile: string,
   mainTargetName: string
-): string | undefined {
-  const start = podfile.indexOf(`target '${mainTargetName}' do`);
-  if (start < 0) {
-    return;
-  }
-
-  const postInstallStart = podfile.indexOf('post_install do', start);
-  return postInstallStart >= 0
-    ? podfile.substring(start, postInstallStart)
-    : podfile.substring(start);
-}
-
-/** How much a line changes the Ruby block nesting depth. */
-function depthDelta(line: string): number {
-  return (/\bdo\b/.test(line) ? 1 : 0) - (/\bend\b/.test(line) ? 1 : 0);
-}
-
-/**
- * Split the main target's body into the target blocks nested inside it.
- */
-function nestedTargetBlocks(
-  body: string,
-  mainTargetName: string
 ): { name: string; block: string }[] {
-  const blocks: { name: string; block: string }[] = [];
-  let open: { name: string; lines: string[]; depth: number } | undefined;
-
-  for (const line of body.split('\n')) {
-    const start = line.match(NESTED_TARGET_START);
-    if (start && start[1] !== mainTargetName) {
-      open = { name: start[1], lines: [line], depth: 1 };
-      continue;
-    }
-
-    if (!open) {
-      continue;
-    }
-
-    open.lines.push(line);
-    open.depth += depthDelta(line);
-    if (open.depth === 0) {
-      blocks.push({ name: open.name, block: open.lines.join('\n') });
-      open = undefined;
-    }
+  const blocks = listTargetBlocks(podfile);
+  const main = blocks.find((b) => b.name === mainTargetName);
+  if (!main) {
+    return [];
   }
-
-  return blocks;
+  return blocks
+    .filter((b) => b !== main && b.start > main.start && b.end <= main.end)
+    .map((b) => ({ name: b.name, block: podfile.slice(b.start, b.end) }));
 }
 
 /**
@@ -93,12 +52,7 @@ export function findReactNativeExtensionTargets(
     fallbackDeploymentTarget,
   }: { mainTargetName: string; fallbackDeploymentTarget: string }
 ): PodfileTargetRef[] {
-  const body = mainTargetBody(podfile, mainTargetName);
-  if (!body) {
-    return [];
-  }
-
-  return nestedTargetBlocks(body, mainTargetName)
+  return nestedTargetBlocks(podfile, mainTargetName)
     .filter(({ block }) => block.includes('inherit! :search_paths'))
     .map(({ name, block }) => ({
       targetName: name,
@@ -115,12 +69,7 @@ export function findExcludedPackagesTargets(
   podfile: string,
   mainTargetName: string
 ): ExcludedPackagesTargetRef[] {
-  const body = mainTargetBody(podfile, mainTargetName);
-  if (!body) {
-    return [];
-  }
-
-  return nestedTargetBlocks(body, mainTargetName)
+  return nestedTargetBlocks(podfile, mainTargetName)
     .filter(({ block }) => block.includes('inherit! :search_paths'))
     .map(({ name, block }) => {
       const match = block.match(EXCLUDED_PACKAGES_LINE);
@@ -139,26 +88,24 @@ export function findExcludedPackagesTargets(
 }
 
 /**
- * Standalone extension targets: siblings of the main target that declare their
- * own platform on the line right after `do`.
+ * Standalone extension targets: top-level siblings of the main target that
+ * declare their own `platform :ios`.
  */
 export function findStandaloneExtensionTargets(
   podfile: string,
   mainTargetName: string
 ): PodfileTargetRef[] {
-  const targets: PodfileTargetRef[] = [];
-  const pattern = new RegExp(STANDALONE_TARGET.source, 'g');
-  let match = pattern.exec(podfile);
-
-  while (match !== null) {
-    const [, targetName, deploymentTarget] = match;
-    if (targetName !== mainTargetName) {
-      targets.push({ targetName, deploymentTarget });
+  return listTargetBlocks(podfile).flatMap((block) => {
+    if (block.depth !== 0 || block.name === mainTargetName) {
+      return [];
     }
-    match = pattern.exec(podfile);
-  }
-
-  return targets;
+    const platform = podfile
+      .slice(block.bodyStart, block.bodyEnd)
+      .match(PLATFORM_LINE)?.[1];
+    return platform
+      ? [{ targetName: block.name, deploymentTarget: platform }]
+      : [];
+  });
 }
 
 /**
