@@ -5,7 +5,6 @@
   "platforms": ["ios", "android"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.native.notification-content.notification-content",
-    "displayName": "ET NCE Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "NotificationViewController",

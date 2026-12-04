@@ -5,7 +5,6 @@
   "platforms": ["ios", "android"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.keyboard.keyboard",
-    "displayName": "ET Keyboard Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "KeyboardViewController",

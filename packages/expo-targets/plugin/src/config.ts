@@ -171,6 +171,7 @@ interface BaseIosTargetConfig {
   icon?: string;
   deploymentTarget?: string;
   bundleIdentifier?: string;
+  /** iOS-only display name; defaults to the target's `displayName`. */
   displayName?: string;
   colors?: Record<string, string | Color>;
   images?: Record<string, string>;

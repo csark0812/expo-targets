@@ -305,6 +305,53 @@ test('withTargets resolveRequest returns mapped entry files', () => {
   });
 });
 
+test('withTargets defaults projectRoot to metroConfig.projectRoot', () => {
+  const root = shareContentProject();
+  tempRoots.push(root);
+  const config = withTargets(
+    { projectRoot: root, resolver: { assetExts: [] } } as any,
+    { silent: true }
+  );
+  const result = config.resolver!.resolveRequest!(
+    {
+      resolveRequest: () => ({ type: 'sourceFile', filePath: '/fallback' }),
+    } as any,
+    'targets/share-content/index',
+    'ios'
+  );
+  expect(result).toEqual({
+    type: 'sourceFile',
+    filePath: path.join(root, 'targets/share-content/index.tsx'),
+  });
+});
+
+test('withTargets reads targetsRoot from the app config plugin options', () => {
+  const root = shareContentProject();
+  tempRoots.push(root);
+  fs.renameSync(path.join(root, 'targets'), path.join(root, 'extensions'));
+  const configPath = path.join(
+    root,
+    'extensions/share-content/target.config.json'
+  );
+  const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  cfg.entry = './extensions/share-content/index.tsx';
+  fs.writeFileSync(configPath, JSON.stringify(cfg));
+  fs.writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ name: 'fixture', version: '1.0.0' })
+  );
+  fs.writeFileSync(
+    path.join(root, 'app.json'),
+    JSON.stringify({
+      expo: { plugins: [['expo-targets', { targetsRoot: './extensions' }]] },
+    })
+  );
+  const { entryMap } = scanTargetsDirectory(root);
+  expect([...entryMap.values()]).toEqual([
+    path.join(root, 'extensions/share-content/index.tsx'),
+  ]);
+});
+
 describe('withTargetsMetro', () => {
   test('deprecated alias behaves like withTargets', () => {
     const root = makeTempProject([

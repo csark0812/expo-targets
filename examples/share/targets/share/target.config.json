@@ -6,7 +6,6 @@
   "entry": "./targets/share/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.share.share",
-    "displayName": "Example Share",
     "activationRules": [
       {
         "type": "text"

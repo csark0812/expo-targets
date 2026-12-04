@@ -188,20 +188,29 @@ export function warnMissingMetroWrapper(
     return;
   }
 
-  const metroPath = path.join(projectRoot, 'metro.config.js');
-  if (!fs.existsSync(metroPath)) {
+  const metroFile = METRO_CONFIG_FILES.find((name) =>
+    fs.existsSync(path.join(projectRoot, name))
+  );
+  if (!metroFile) {
     logger.warn(
       'metro.config.js not found; wrap Metro with withTargets from expo-targets/metro'
     );
     return;
   }
 
-  const content = fs.readFileSync(metroPath, 'utf8');
+  const content = fs.readFileSync(path.join(projectRoot, metroFile), 'utf8');
   if (
     !(content.includes('withTargets') || content.includes('withTargetsMetro'))
   ) {
     logger.warn(
-      'metro.config.js does not use withTargets; extension entries may not resolve'
+      `${metroFile} does not use withTargets; extension entries may not resolve`
     );
   }
 }
+
+const METRO_CONFIG_FILES = [
+  'metro.config.js',
+  'metro.config.ts',
+  'metro.config.cjs',
+  'metro.config.mjs',
+];

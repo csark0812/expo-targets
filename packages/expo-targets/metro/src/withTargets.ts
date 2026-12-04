@@ -208,7 +208,9 @@ export function withTargets(
   metroConfig: MetroConfig,
   options?: { projectRoot?: string; targetsRoot?: string; silent?: boolean }
 ): MetroConfig {
-  const projectRoot = options?.projectRoot || process.cwd();
+  // getDefaultConfig(__dirname) sets projectRoot, so most apps pass nothing.
+  const projectRoot =
+    options?.projectRoot || metroConfig.projectRoot || process.cwd();
   const { entryMap, warnings } = scanTargetsDirectory(
     projectRoot,
     options?.targetsRoot

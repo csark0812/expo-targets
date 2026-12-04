@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.quicklook-thumbnail.quicklook-thumbnail",
-    "displayName": "ET QLThumb Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "ThumbnailProvider",

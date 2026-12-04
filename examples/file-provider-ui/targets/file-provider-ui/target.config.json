@@ -5,7 +5,6 @@
   "platforms": ["ios", "android"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.file-provider-ui.file-provider-ui",
-    "displayName": "ET FileProvUI Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "DocumentActionViewController"

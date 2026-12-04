@@ -6,7 +6,6 @@
   "entry": "./targets/trick-share/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.share",
-    "displayName": "ET Trick Share",
     "activationRules": [{ "type": "text" }, { "type": "url" }]
   }
 }

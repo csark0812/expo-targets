@@ -6,7 +6,6 @@
   "entry": "./targets/ks-clip/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.kitchensink.ks-clip",
-    "displayName": "KS Clip",
     "entitlements": {
       "com.apple.developer.associated-domains": [
         "appclips:kitchensink.example.expotargets.dev"

@@ -6,7 +6,6 @@
   "entry": "./targets/trick-safari/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.safari",
-    "displayName": "ET Trick Safari",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "SafariWebExtensionHandler"

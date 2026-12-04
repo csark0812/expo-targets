@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.account-auth.account-auth",
-    "displayName": "ET AcctAuth Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "AccountAuthViewController"

@@ -5,7 +5,6 @@
   "platforms": ["ios", "android"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.credentials-provider.credentials-provider",
-    "displayName": "ET Creds Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "CredentialProviderViewController"

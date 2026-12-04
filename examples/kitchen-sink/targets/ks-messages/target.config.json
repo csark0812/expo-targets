@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "entry": "./targets/ks-messages/index.tsx",
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.kitchensink.ks-messages",
-    "displayName": "KS Messages"
+    "bundleIdentifier": "com.expotargets.example.kitchensink.ks-messages"
   }
 }

@@ -7,7 +7,6 @@
   "ui": "expo-ui",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.share.shareexpoui",
-    "displayName": "ET Share Expo UI",
     "activationRules": [{ "type": "text" }, { "type": "url" }]
   },
   "android": {

@@ -295,6 +295,11 @@ function nativeUnlinkProps(
   };
 }
 
+/** `ios.displayName` lets the iOS name differ from Android's. */
+function iosDisplayName(evaluatedConfig: EvaluatedTarget['config']) {
+  return evaluatedConfig.ios?.displayName ?? evaluatedConfig.displayName;
+}
+
 const withTargetIos: ConfigPlugin<{
   context: TargetContext;
   runtimeConfigs: any[];
@@ -328,7 +333,7 @@ const withTargetIos: ConfigPlugin<{
     ...(evaluatedConfig.ios || {}),
     type: evaluatedConfig.type,
     name: targetName,
-    displayName: evaluatedConfig.displayName,
+    displayName: iosDisplayName(evaluatedConfig),
     appGroup: evaluatedConfig.appGroup,
     entry: evaluatedConfig.entry,
     ui: evaluatedConfig.ui,

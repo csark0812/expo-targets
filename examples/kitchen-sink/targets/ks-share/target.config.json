@@ -6,7 +6,6 @@
   "entry": "./targets/ks-share/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.kitchensink.ks-share",
-    "displayName": "KS Share",
     "activationRules": [{ "type": "text" }, { "type": "url" }]
   }
 }

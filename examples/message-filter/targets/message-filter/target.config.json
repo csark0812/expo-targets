@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.message-filter.message-filter",
-    "displayName": "ET MsgFilter Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "MessageFilterExtension"

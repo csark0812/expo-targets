@@ -4,7 +4,6 @@
   "displayName": "ET Watch Widget",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.watch-widget.watch.watch-widget",
-    "displayName": "ET Watch Widget"
+    "bundleIdentifier": "com.expotargets.example.watch-widget.watch.watch-widget"
   }
 }

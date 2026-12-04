@@ -4,7 +4,6 @@
   "displayName": "ET Trick NSE",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.trick.nse",
-    "displayName": "ET Trick NSE"
+    "bundleIdentifier": "com.expotargets.example.trick.nse"
   }
 }

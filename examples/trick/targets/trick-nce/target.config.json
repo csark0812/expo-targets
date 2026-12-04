@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.nce",
-    "displayName": "ET Trick NCE",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "NotificationViewController",

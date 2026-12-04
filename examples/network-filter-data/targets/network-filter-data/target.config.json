@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.network-filter-data.network-filter-data",
-    "displayName": "ET NEFilter Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "FilterDataProvider"

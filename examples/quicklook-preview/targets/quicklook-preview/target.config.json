@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.quicklook-preview.quicklook-preview",
-    "displayName": "ET QLPreview Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "PreviewViewController",

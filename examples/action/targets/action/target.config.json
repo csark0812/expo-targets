@@ -6,7 +6,6 @@
   "entry": "./targets/action/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.action.action",
-    "displayName": "Example Action",
     "activationRules": [
       {
         "type": "image",

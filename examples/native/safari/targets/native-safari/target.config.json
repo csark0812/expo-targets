@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.native.safari.safari",
-    "displayName": "ET Safari Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "SafariWebExtensionHandler"

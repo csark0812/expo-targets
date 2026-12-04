@@ -6,7 +6,6 @@
   "entry": "./targets/hello-expo-ui/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.helloexpoui",
-    "displayName": "Hello Expo UI",
     "kinds": [
       {
         "name": "HelloExpoUi",

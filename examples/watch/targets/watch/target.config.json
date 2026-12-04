@@ -4,7 +4,6 @@
   "displayName": "ET Watch Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.watch.watch",
-    "displayName": "ET Watch Target"
+    "bundleIdentifier": "com.expotargets.example.watch.watch"
   }
 }

@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.widgets",
-    "displayName": "ET Trick Widget",
     "deploymentTarget": "18.0",
     "liveActivity": {
       "attributesName": "TrickActivityAttributes",

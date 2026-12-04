@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.photo-editing.photo-editing",
-    "displayName": "ET PhotoEdit Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "PhotoEditingViewController",

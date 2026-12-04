@@ -6,7 +6,6 @@
   "entry": "./targets/notification-content/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.notification-content.notification-content",
-    "displayName": "ET NCE Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "NotificationViewController",

@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.intent.intent",
-    "displayName": "ET Intent Target",
     "intents": {
       "intentsSupported": ["INSendMessageIntent"],
       "ui": true

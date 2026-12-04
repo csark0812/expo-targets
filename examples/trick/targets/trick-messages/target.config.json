@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "entry": "./targets/trick-messages/index.tsx",
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.trick.messages",
-    "displayName": "ET Trick Messages"
+    "bundleIdentifier": "com.expotargets.example.trick.messages"
   }
 }

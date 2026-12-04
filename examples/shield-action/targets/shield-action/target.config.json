@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.shield-action.shield-action",
-    "displayName": "ET ShieldAct Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "ShieldActionExtension"

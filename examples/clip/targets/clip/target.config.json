@@ -6,7 +6,6 @@
   "entry": "./targets/clip/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.clip.clip",
-    "displayName": "Example Clip",
     "entitlements": {
       "com.apple.developer.associated-domains": [
         "appclips:clip.example.expotargets.dev"

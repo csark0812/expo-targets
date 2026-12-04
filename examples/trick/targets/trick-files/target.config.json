@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.files",
-    "displayName": "ET Trick Files",
     "fileProviderDomain": {
       "identifier": "com.expotargets.example.trick.files",
       "displayName": "ET Trick Files"

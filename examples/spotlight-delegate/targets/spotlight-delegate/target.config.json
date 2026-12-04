@@ -5,7 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.spotlight-delegate.spotlight-delegate",
-    "displayName": "ET SpotDel Target",
     "infoPlist": {
       "NSExtension": {
         "NSExtensionPrincipalClass": "SpotlightDelegate"

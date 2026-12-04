@@ -4,8 +4,7 @@
   "displayName": "ET NSE Target",
   "platforms": ["ios", "android"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.notification-service.notification-service",
-    "displayName": "ET NSE Target"
+    "bundleIdentifier": "com.expotargets.example.notification-service.notification-service"
   },
   "android": {
     "channelId": "expo_targets_notification_service",
