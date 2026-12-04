@@ -8,11 +8,6 @@
     "intents": {
       "intentsSupported": ["INSendMessageIntent"],
       "ui": true
-    },
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "IntentHandler"
-      }
     }
   }
 }

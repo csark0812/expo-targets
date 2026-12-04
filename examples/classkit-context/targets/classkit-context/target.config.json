@@ -4,11 +4,6 @@
   "displayName": "ET ClassKit Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.classkit-context.classkit-context",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "ClassKitContextProvider"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.classkit-context.classkit-context"
   }
 }

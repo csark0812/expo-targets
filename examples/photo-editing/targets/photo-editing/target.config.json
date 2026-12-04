@@ -7,7 +7,6 @@
     "bundleIdentifier": "com.expotargets.example.photo-editing.photo-editing",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "PhotoEditingViewController",
         "NSExtensionAttributes": {
           "PHSupportedMediaTypes": ["Image"]
         }

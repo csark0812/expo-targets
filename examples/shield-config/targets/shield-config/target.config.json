@@ -4,11 +4,6 @@
   "displayName": "ET ShieldCfg Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.shield-config.shield-config",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "ShieldConfigurationExtension"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.shield-config.shield-config"
   }
 }

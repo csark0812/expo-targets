@@ -4,11 +4,6 @@
   "displayName": "ET Unwanted Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.unwanted-communication.unwanted-communication",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "ClassificationViewController"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.unwanted-communication.unwanted-communication"
   }
 }

@@ -8,7 +8,6 @@
     "bundleIdentifier": "com.expotargets.example.notification-content.notification-content",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "NotificationViewController",
         "NSExtensionAttributes": {
           "UNNotificationExtensionCategory": "myNotificationCategory",
           "UNNotificationExtensionInitialContentSizeRatio": 0.5,

@@ -4,11 +4,6 @@
   "displayName": "ET Trick Keyboard",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.trick.keyboard",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "KeyboardViewController"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.trick.keyboard"
   }
 }

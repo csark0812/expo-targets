@@ -4,11 +4,6 @@
   "displayName": "ET AuthSvc Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.authentication-services.authentication-services",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "AuthenticationServicesHandler"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.authentication-services.authentication-services"
   }
 }

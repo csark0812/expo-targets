@@ -4,11 +4,6 @@
   "displayName": "ET DevAct Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.device-activity-monitor.device-activity-monitor",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "DeviceActivityMonitorExtension"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.device-activity-monitor.device-activity-monitor"
   }
 }

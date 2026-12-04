@@ -4,12 +4,7 @@
   "displayName": "ET Print Target",
   "platforms": ["ios", "android"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.print-service.print-service",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "PrinterExtension"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.print-service.print-service"
   },
   "android": {}
 }

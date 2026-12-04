@@ -4,11 +4,6 @@
   "displayName": "ET MsgFilter Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.message-filter.message-filter",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "MessageFilterExtension"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.message-filter.message-filter"
   }
 }

@@ -7,7 +7,6 @@
     "bundleIdentifier": "com.expotargets.example.keyboard.keyboard",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "KeyboardViewController",
         "NSExtensionAttributes": {
           "IsASCIICapable": true,
           "PrefersRightToLeft": false,

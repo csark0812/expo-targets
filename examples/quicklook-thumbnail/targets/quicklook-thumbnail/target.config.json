@@ -7,7 +7,6 @@
     "bundleIdentifier": "com.expotargets.example.quicklook-thumbnail.quicklook-thumbnail",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "ThumbnailProvider",
         "NSExtensionAttributes": {
           "QLSupportedContentTypes": ["com.expotargets.etqlt"],
           "QLThumbnailMinimumDimension": 0

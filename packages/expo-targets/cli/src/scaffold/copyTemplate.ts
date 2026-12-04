@@ -7,6 +7,7 @@ import {
   WALLET_UI_TEMPLATE,
   type WidgetTemplateOptions,
 } from './templates/ios';
+import { IOS_HANDLER_TEMPLATES } from './templates/iosHandlers';
 import {
   getLiveActivityUiTemplate,
   getPerformHookStub,
@@ -172,13 +173,22 @@ export function copyTemplate(options: CopyTemplateOptions): void {
           }
         : undefined;
 
-    const template = resolveIosTemplate(
-      options.type,
-      options.pascalName,
-      widgetOptions
-    );
-    const filename = getTemplateFilename(options.type);
-    fs.writeFileSync(path.join(platformDir, filename), template);
+    const handler = IOS_HANDLER_TEMPLATES[options.type];
+    if (handler) {
+      // Class name matches the type's default NSExtensionPrincipalClass.
+      fs.writeFileSync(
+        path.join(platformDir, handler.fileName),
+        handler.source(options.appGroup ?? 'group.com.example.app')
+      );
+    } else {
+      const template = resolveIosTemplate(
+        options.type,
+        options.pascalName,
+        widgetOptions
+      );
+      const filename = getTemplateFilename(options.type);
+      fs.writeFileSync(path.join(platformDir, filename), template);
+    }
   }
 
   writeSupplementaryFiles(platformDir, options.type, options.includeIntentUi);

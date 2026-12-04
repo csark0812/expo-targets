@@ -30,6 +30,7 @@ export type {
   TypeCharacteristics,
 } from './characteristics';
 export {
+  defaultPrincipalClassForType,
   EXTENSION_POINT_IDENTIFIERS,
   EXTENSION_TYPES,
   getFrameworksForType,

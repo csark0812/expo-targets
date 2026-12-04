@@ -4,11 +4,6 @@
   "displayName": "ET Matter Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.matter.matter",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "MatterSupportExtension"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.matter.matter"
   }
 }

@@ -8,7 +8,6 @@
     "infoPlist": {
       "CSExtensionLabel": "etSpotlightImporter",
       "NSExtension": {
-        "NSExtensionPrincipalClass": "ImportExtension",
         "NSExtensionAttributes": {
           "CSSupportedContentTypes": ["com.expotargets.etspot"]
         }

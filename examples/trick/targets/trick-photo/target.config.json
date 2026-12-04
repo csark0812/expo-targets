@@ -7,7 +7,6 @@
     "bundleIdentifier": "com.expotargets.example.trick.photo",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "PhotoEditingViewController",
         "NSExtensionAttributes": {
           "PHSupportedMediaTypes": ["Image"]
         }

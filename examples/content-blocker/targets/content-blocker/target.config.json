@@ -4,11 +4,6 @@
   "displayName": "ET Blocker Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.content-blocker.content-blocker",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "ContentBlockerRequestHandler"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.content-blocker.content-blocker"
   }
 }

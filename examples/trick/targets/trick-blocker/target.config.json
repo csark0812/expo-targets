@@ -4,11 +4,6 @@
   "displayName": "ET Trick Blocker",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.trick.blocker",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "ContentBlockerRequestHandler"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.trick.blocker"
   }
 }

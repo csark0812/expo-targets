@@ -5,11 +5,6 @@
   "platforms": ["ios"],
   "ios": {
     "bundleIdentifier": "com.expotargets.example.safari.safari",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "SafariWebExtensionHandler"
-      }
-    },
     "manifest": {
       "permissions": ["storage", "nativeMessaging"],
       "content_scripts": [

@@ -7,7 +7,6 @@
     "bundleIdentifier": "com.expotargets.example.trick.nce",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "NotificationViewController",
         "NSExtensionAttributes": {
           "UNNotificationExtensionCategory": "myNotificationCategory",
           "UNNotificationExtensionInitialContentSizeRatio": 0.5,

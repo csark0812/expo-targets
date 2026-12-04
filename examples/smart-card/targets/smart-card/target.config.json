@@ -4,11 +4,6 @@
   "displayName": "ET SmartCard Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.smart-card.smart-card",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "Token"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.smart-card.smart-card"
   }
 }

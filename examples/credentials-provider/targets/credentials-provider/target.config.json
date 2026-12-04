@@ -4,12 +4,7 @@
   "displayName": "ET Creds Target",
   "platforms": ["ios", "android"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.credentials-provider.credentials-provider",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "CredentialProviderViewController"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.credentials-provider.credentials-provider"
   },
   "android": {}
 }

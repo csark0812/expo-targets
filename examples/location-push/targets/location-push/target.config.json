@@ -4,11 +4,6 @@
   "displayName": "ET LocPush Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.location-push.location-push",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "LocationPushService"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.location-push.location-push"
   }
 }

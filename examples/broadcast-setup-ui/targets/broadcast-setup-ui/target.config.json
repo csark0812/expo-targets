@@ -4,11 +4,6 @@
   "displayName": "ET BroadcastUI Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.broadcast-setup-ui.broadcast-setup-ui",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "BroadcastSetupViewController"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.broadcast-setup-ui.broadcast-setup-ui"
   }
 }

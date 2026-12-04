@@ -5,11 +5,6 @@
   "platforms": ["ios"],
   "entry": "./targets/trick-safari/index.tsx",
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.trick.safari",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "SafariWebExtensionHandler"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.trick.safari"
   }
 }

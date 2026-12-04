@@ -7,7 +7,6 @@
     "bundleIdentifier": "com.expotargets.example.quicklook-preview.quicklook-preview",
     "infoPlist": {
       "NSExtension": {
-        "NSExtensionPrincipalClass": "PreviewViewController",
         "NSExtensionAttributes": {
           "QLSupportedContentTypes": ["com.expotargets.etql"]
         }

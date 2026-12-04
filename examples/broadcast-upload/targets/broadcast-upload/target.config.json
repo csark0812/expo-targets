@@ -4,11 +4,6 @@
   "displayName": "ET Broadcast Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.broadcast-upload.broadcast-upload",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "SampleHandler"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.broadcast-upload.broadcast-upload"
   }
 }

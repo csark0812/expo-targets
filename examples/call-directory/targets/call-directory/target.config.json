@@ -4,12 +4,7 @@
   "displayName": "ET CallDir Target",
   "platforms": ["ios", "android"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.call-directory.call-directory",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "CallDirectoryHandler"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.call-directory.call-directory"
   },
   "android": {}
 }

@@ -4,11 +4,6 @@
   "displayName": "ET VirtConf Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.virtual-conference.virtual-conference",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "VirtualConferenceProvider"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.virtual-conference.virtual-conference"
   }
 }

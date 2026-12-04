@@ -4,11 +4,6 @@
   "displayName": "ET NEFilter Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.network-filter-data.network-filter-data",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "FilterDataProvider"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.network-filter-data.network-filter-data"
   }
 }

@@ -4,11 +4,6 @@
   "displayName": "ET NEDNS Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.network-dns-proxy.network-dns-proxy",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "DNSProxyProvider"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.network-dns-proxy.network-dns-proxy"
   }
 }

@@ -4,11 +4,6 @@
   "displayName": "ET NEProxy Target",
   "platforms": ["ios"],
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.network-app-proxy.network-app-proxy",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "AppProxyProvider"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.network-app-proxy.network-app-proxy"
   }
 }
