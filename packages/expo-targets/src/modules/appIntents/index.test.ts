@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
+
+let listener: ((event: unknown) => void) | null = null;
+const registerHandler = mock(async (_name: string) => {});
+const unregisterHandler = mock(async (_name: string) => {});
+const resolve = mock(async (..._args: (string | null)[]) => {});
+const getPending = mock(async () =>
+  JSON.stringify([{ id: 'p1', name: 'Greet', params: '{"who":"Ada"}', at: 1 }])
+);
+const clearPending = mock(async (_ids: string[] | null) => {});
+
+const fakeNative = {
+  registerHandler,
+  unregisterHandler,
+  resolve,
+  getPending,
+  clearPending,
+  addListener: (_name: string, fn: (event: unknown) => void) => {
+    listener = fn;
+    return { remove: () => {} };
+  },
+};
+
+mock.module('react', () => ({
+  useEffect: () => {},
+  useRef: (v: unknown) => ({ current: v }),
+}));
+
+const { AppIntents, __resetAppIntentsForTests } = await import('./index');
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe('AppIntents', () => {
+  beforeEach(() => {
+    __resetAppIntentsForTests(fakeNative);
+    listener = null;
+    registerHandler.mockClear();
+    unregisterHandler.mockClear();
+    resolve.mockClear();
+  });
+
+  test('registers a handler and resolves with its result', async () => {
+    AppIntents.setHandler('Greet', ({ who }) => ({
+      dialog: `Hi ${who}`,
+      value: 'ok',
+    }));
+    expect(registerHandler).toHaveBeenCalledWith('Greet');
+    listener?.({ callId: 'c1', name: 'Greet', params: '{"who":"Ada"}' });
+    await flush();
+    expect(resolve).toHaveBeenCalledWith('c1', 'Hi Ada', 'ok', null);
+  });
+
+  test('handler errors become intent failures', async () => {
+    AppIntents.setHandler('Fail', async () => {
+      throw new Error('nope');
+    });
+    listener?.({ callId: 'c2', name: 'Fail', params: '{}' });
+    await flush();
+    expect(resolve).toHaveBeenCalledWith('c2', null, null, 'nope');
+  });
+
+  test('a handler returning nothing resolves empty', async () => {
+    AppIntents.setHandler('Quiet', () => {});
+    listener?.({ callId: 'c3', name: 'Quiet', params: 'not json' });
+    await flush();
+    expect(resolve).toHaveBeenCalledWith('c3', null, null, null);
+  });
+
+  test('unsubscribe unregisters only its own handler', () => {
+    const off = AppIntents.setHandler('Greet', () => {});
+    AppIntents.setHandler('Greet', () => {});
+    off();
+    expect(unregisterHandler).not.toHaveBeenCalled();
+  });
+
+  test('pending calls are parsed', async () => {
+    expect(await AppIntents.getPending()).toEqual([
+      { id: 'p1', name: 'Greet', params: { who: 'Ada' }, at: 1 },
+    ]);
+    await AppIntents.clearPending(['p1']);
+    expect(clearPending).toHaveBeenCalledWith(['p1']);
+  });
+});

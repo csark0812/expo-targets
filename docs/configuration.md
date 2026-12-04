@@ -1567,6 +1567,53 @@ import AppIntents
 struct MyAppIntentExtension: AppIntentsExtension {}
 ```
 
+### Intents in config, handled in JS
+
+List `intents` at the top level of an `app-intent` target to declare App Intents with typed parameters, Siri phrases and a JS handler. You don't write any Swift. Prebuild generates one `AppIntent` struct per entry in the main app, plus the `AppShortcutsProvider`. The legacy `ios.appIntents` / `ios.appShortcuts` keys still work, and both forms can appear in the same target.
+
+```json
+{
+  "type": "app-intent",
+  "name": "Mood",
+  "platforms": ["ios"],
+  "intents": [
+    {
+      "name": "LogMood",
+      "title": "Log Mood",
+      "parameters": [
+        {
+          "name": "mood",
+          "type": "enum",
+          "options": [
+            { "value": "great", "title": "Great" },
+            { "value": "low", "title": "Low" }
+          ],
+          "default": "great"
+        },
+        { "name": "note", "type": "string", "optional": true }
+      ],
+      "dialog": "Logged ${mood}.",
+      "shortcuts": [
+        { "phrases": ["Log ${mood} mood in ${applicationName}"], "symbol": "face.smiling" }
+      ]
+    }
+  ]
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `name` | Swift type name, and the name JS handlers register under. |
+| `parameters[].type` | `string`, `int`, `double`, `bool`, `date` (ISO string in JS), `url` (string in JS) or `enum` (with `options`; JS gets `value`). |
+| `parameters[].optional` / `default` | An optional parameter can be left empty. A `default` is not allowed for `date` or `url`. |
+| `perform` | `"js"` (default) awaits the JS handler. `"open"` opens the app first. `{ "swift": "Hook" }` calls `Hook.perform(_ params: [String: Any]) async throws -> String?` in a user-owned file under `targets/<name>/ios/`. |
+| `background` | `"js"` only, default `true`. When JS is not running, iOS 26+ continues the intent in the foreground so the app starts. Older iOS queues the call for `AppIntents.getPending()` and speaks `dialog`. |
+| `dialog` | Spoken or shown when the handler returns none. `${param}` is filled in. Default `Done`. |
+| `timeoutMs` | How long to wait for the handler. Default `10000`. |
+| `shortcuts[].phrases` | Each phrase must contain `${applicationName}` and at most one `${param}`, and that parameter must be an `enum`. Apple allows at most 10 App Shortcuts per app, legacy entries included. |
+
+Handle the intent in JS with `useAppIntent` or `AppIntents.setHandler` (see [api.md](./api.md#app-intents)).
+
 **Filesystem zones:** host shells and provider go flat under `ios/*/ExpoTargetsGenerated/` (gitignored). Per-target sealed build goes under `ExpoTargetsGenerated/<Product>/`. Perform hooks and empty `@main` extension go under `targets/*/ios/` (committed). See [widgets.md](./widgets.md) for the same zone rule on Live Activities.
 
 **When to use App Intents vs legacy Intent:**

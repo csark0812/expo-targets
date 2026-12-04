@@ -15,6 +15,7 @@ on:
       - "examples/widgets/**"
       - "examples/share/**"
       - "examples/clip/**"
+      - "examples/app-intent/**"
       - "scripts/ci/native-build.sh"
       - ".github/workflows/native-build.yml"
       - "bun.lock"
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [widgets, share, clip]
+        example: [widgets, share, clip, app-intent]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

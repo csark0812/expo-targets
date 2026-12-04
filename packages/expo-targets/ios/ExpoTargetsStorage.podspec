@@ -26,5 +26,7 @@ Pod::Spec.new do |s|
     'ExpoTargetsContentBlockerModule.swift',
     'ExpoTargetsLiveActivityModule.swift',
     'ExpoTargetsLiveActivityBridge.swift',
+    'ExpoTargetsAppIntentDispatcher.swift',
+    'ExpoTargetsAppIntentsModule.swift',
   ]
 end
