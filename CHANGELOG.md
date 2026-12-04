@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - iOS: App Intents declared in config and handled in JS. `intents` on an `app-intent` target generates typed `AppIntent` structs (string, int, double, bool, date, url and enum parameters), Siri phrases and dialogs. `useAppIntent` / `AppIntents.setHandler` answer them, and `AppIntents.getPending()` returns calls made while JS was not running. On iOS 26+ an intent continues in the foreground when JS is not running.
+- iOS: controls, widgets and Live Activities can run a config intent. Set `intent` (and `params`) on a button control, or use `Button(intent: ExpoTargetsRunIntent("Name", params: …))` in native SwiftUI. The intent runs in the app process as a `LiveActivityIntent`, and widgets and controls reload afterwards.
 
 ### Fixed
 

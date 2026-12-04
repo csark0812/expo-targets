@@ -22,18 +22,41 @@
         "systemImageName": "moon",
         "onSystemImageName": "moon.fill",
         "description": "Toggle stored in the App Group"
+      },
+      {
+        "name": "HelloWidgetLogWater",
+        "title": "Log Water",
+        "systemImageName": "drop",
+        "description": "Runs the LogWater intent in JS",
+        "intent": "LogWater",
+        "params": {
+          "amount": 1
+        }
       }
     ],
     "liveActivity": {
       "attributesName": "HelloWidgetAttributes",
-      "static": { "title": "string" },
-      "contentState": { "status": "string" },
+      "static": {
+        "title": "string"
+      },
+      "contentState": {
+        "status": "string"
+      },
       "pushType": "token"
     },
     "colors": {
-      "AccentColor": { "light": "#007AFF", "dark": "#0A84FF" },
-      "BackgroundColor": { "light": "#F2F2F7", "dark": "#1C1C1E" },
-      "TextPrimary": { "light": "#000000", "dark": "#FFFFFF" }
+      "AccentColor": {
+        "light": "#007AFF",
+        "dark": "#0A84FF"
+      },
+      "BackgroundColor": {
+        "light": "#F2F2F7",
+        "dark": "#1C1C1E"
+      },
+      "TextPrimary": {
+        "light": "#000000",
+        "dark": "#FFFFFF"
+      }
     },
     "images": {
       "Logo": "./assets/logo.png"
