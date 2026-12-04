@@ -2,10 +2,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { IntentConfig } from '../../config';
 import {
+  generateFocusFilterSwift,
   generateIntentSwift,
   mainAppSwiftFiles,
   shortcutEntriesForIntents,
   templatePhrase,
+  validateFocusFilter,
   validateIntents,
 } from './intentsCodegen';
 
@@ -188,5 +190,45 @@ describe('mainAppSwiftFiles', () => {
       ])
     ).toEqual(['AHook.swift', 'View.swift']);
     expect(mainAppSwiftFiles()).toEqual([]);
+  });
+});
+
+describe('focusFilter', () => {
+  const filter = {
+    title: 'Show projects',
+    parameters: [
+      {
+        name: 'project',
+        type: 'enum' as const,
+        default: 'work',
+        options: [
+          { value: 'work', title: 'Work' },
+          { value: 'home', title: 'Home' },
+        ],
+      },
+      { name: 'quiet', type: 'bool' as const, optional: true },
+    ],
+  };
+
+  test('generates a SetFocusFilterIntent that saves its values', () => {
+    const swift = generateFocusFilterSwift(filter);
+    expect(swift).toContain(
+      'struct ExpoTargetsFocusFilter: SetFocusFilterIntent'
+    );
+    expect(swift).toContain('enum ExpoTargetsFocusFilterProjectOption');
+    expect(swift).toContain('default: .option0');
+    expect(swift).toContain('var quiet: Bool?');
+    expect(swift).toContain('DisplayRepresentation(title: Self.title)');
+    expect(swift).toContain('ExpoTargetsFocusFilterStore.apply(params)');
+  });
+
+  test('every parameter needs a default or optional', () => {
+    expect(() =>
+      validateFocusFilter(
+        { title: '', parameters: [{ name: 'x', type: 'string' }] },
+        'Target "T"'
+      )
+    ).toThrow(/title is required[\s\S]*"x": needs a default/);
+    expect(() => validateFocusFilter(filter, 'Target "T"')).not.toThrow();
   });
 });

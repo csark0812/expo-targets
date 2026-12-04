@@ -119,5 +119,37 @@
       "title": "Journal Tag",
       "spotlight": true
     }
-  ]
+  ],
+  "focusFilter": {
+    "title": "Journal prompts",
+    "description": "Pick which prompts the journal shows during this Focus.",
+    "parameters": [
+      {
+        "name": "prompts",
+        "type": "enum",
+        "title": "Prompts",
+        "default": "all",
+        "options": [
+          {
+            "value": "all",
+            "title": "All"
+          },
+          {
+            "value": "work",
+            "title": "Work"
+          },
+          {
+            "value": "calm",
+            "title": "Calm"
+          }
+        ]
+      },
+      {
+        "name": "hideStreak",
+        "type": "bool",
+        "title": "Hide streak",
+        "default": false
+      }
+    ]
+  }
 }

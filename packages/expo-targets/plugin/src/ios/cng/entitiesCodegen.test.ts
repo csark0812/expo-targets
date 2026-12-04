@@ -90,3 +90,25 @@ describe('entity parameters', () => {
     expect(names).toContain('ExpoTargetsEntityIndexer.swift');
   });
 });
+
+describe('focusFilter plans', () => {
+  const owner = (name: string): TargetConfig => ({
+    type: 'app-intent',
+    name,
+    platforms: ['ios'],
+    focusFilter: { title: 'Projects' },
+  });
+
+  test('plans the filter in the app', () => {
+    const plan = collectPlans([owner('A')]).find(
+      (p) => p.fileName === 'ExpoTargetsFocusFilter.swift'
+    );
+    expect(plan?.targetNames).toEqual(['MAIN']);
+  });
+
+  test('allows one filter per app', () => {
+    expect(() => collectPlans([owner('A'), owner('B')])).toThrow(
+      'Only one target may declare focusFilter (found: A, B)'
+    );
+  });
+});

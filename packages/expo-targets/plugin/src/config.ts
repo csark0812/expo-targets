@@ -511,6 +511,18 @@ export interface IntentEntityConfig {
   spotlight?: boolean;
 }
 
+/**
+ * A Focus filter (Settings > Focus > Focus Filters). The user picks the values
+ * for each Focus; JS reads them with `useFocusFilter` / `AppIntents.getFocusFilter`.
+ */
+export interface FocusFilterConfig {
+  /** Shown in Focus settings ("Show work projects"). */
+  title: string;
+  description?: string;
+  /** Each needs a `default` or `optional: true`, so a fresh filter is valid. */
+  parameters?: IntentParameterConfig[];
+}
+
 export interface IntentShortcutConfig {
   /**
    * Siri phrases. Use `${applicationName}` (required in every phrase) and
@@ -722,6 +734,8 @@ interface BaseTargetConfig {
   intents?: IntentConfig[];
   /** App data intents take as parameters (`type: "app-intent"` only). */
   entities?: IntentEntityConfig[];
+  /** A Focus filter the user configures per Focus (`type: "app-intent"` only). */
+  focusFilter?: FocusFilterConfig;
 }
 
 // Target config for React Native compatible types

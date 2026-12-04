@@ -66,10 +66,15 @@ type NativeAppIntents = {
   setEntities?: (kind: string, json: string) => Promise<void>;
   getEntities?: (kind: string) => Promise<string>;
   clearPending: (ids: string[] | null) => Promise<void>;
-  addListener: (
+  getFocusFilter?: () => string | null;
+  addListener: ((
     eventName: 'onIntent',
     listener: (event: IntentEvent) => void
-  ) => EventSubscription;
+  ) => EventSubscription) &
+    ((
+      eventName: 'onFocusFilter',
+      listener: (event: { params: string }) => void
+    ) => EventSubscription);
 };
 
 let cachedNative: NativeAppIntents | null | undefined;
@@ -210,6 +215,15 @@ async function getEntities(kind: string): Promise<AppIntentEntity[]> {
   }
 }
 
+/**
+ * The values the user set for the current Focus (config `focusFilter`), or
+ * `null` before any Focus has applied the filter.
+ */
+function getFocusFilter(): AppIntentParams | null {
+  const json = native()?.getFocusFilter?.();
+  return json ? parseParams(json) : null;
+}
+
 export const AppIntents = {
   /** True where the native module is linked (iOS builds with expo-targets). */
   isAvailable: (): boolean => native() !== null,
@@ -218,6 +232,7 @@ export const AppIntents = {
   getEntities,
   getPending,
   clearPending,
+  getFocusFilter,
 };
 
 /**
@@ -234,6 +249,26 @@ export function useAppIntent<P extends AppIntentParams = AppIntentParams>(
     () => setHandler<P>(name, (params, info) => ref.current(params, info)),
     [name]
   );
+}
+
+/**
+ * Follow the Focus filter (config `focusFilter`): called with the current
+ * values on mount, then each time the user's Focus changes them.
+ */
+export function useFocusFilter<P extends AppIntentParams = AppIntentParams>(
+  listener: (params: P | null) => void
+): void {
+  const ref = useRef(listener);
+  ref.current = listener;
+  useEffect(() => {
+    const mod = native();
+    ref.current(getFocusFilter() as P | null);
+    if (!mod) return;
+    const sub = mod.addListener('onFocusFilter', (event) => {
+      ref.current(parseParams(event.params) as P);
+    });
+    return () => sub.remove();
+  }, []);
 }
 
 /** @internal test hook: reset state and optionally inject the native module. */

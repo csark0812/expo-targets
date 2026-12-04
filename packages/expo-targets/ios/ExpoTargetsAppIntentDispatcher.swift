@@ -214,3 +214,21 @@ public enum ExpoTargetsAppIntentCatalog {
     _ = (indexer as AnyObject).perform(NSSelectorFromString("reindex:"), with: kind as NSString)
   }
 }
+
+/// The parameters of the config `focusFilter`, as the user set them for the
+/// current Focus. Saved on every change, so JS can read them at launch, and
+/// posted so a running app hears the change at once.
+public enum ExpoTargetsFocusFilterStore {
+  static let key = "expo-targets.appIntents.focusFilter"
+  public static let didChange = Notification.Name("ExpoTargetsFocusFilterDidChange")
+
+  public static func apply(_ params: [String: Any]) {
+    let json = ExpoTargetsAppIntentDispatcher.json(params)
+    UserDefaults.standard.set(json, forKey: key)
+    NotificationCenter.default.post(name: didChange, object: nil, userInfo: ["params": json])
+  }
+
+  public static func current() -> String? {
+    UserDefaults.standard.string(forKey: key)
+  }
+}

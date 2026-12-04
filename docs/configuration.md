@@ -1703,6 +1703,36 @@ useAppIntent('Reorder', ({ dish }) => reorder(dish.id)); // dish = { id, title, 
 
 Prebuild generates an `AppEntity` and an `EntityStringQuery` per entity. The query matches on title and synonyms. `setEntities` refreshes App Shortcut phrases. With `spotlight: true` it also re-indexes that kind in Spotlight (`IndexedEntity`, iOS 18+). Catalogs live in UserDefaults, so keep each to a few hundred items. An entity parameter cannot have a `default`.
 
+#### Focus filters
+
+`focusFilter` on the same target adds your app to Settings > Focus > Focus Filters. The user picks values for each Focus, and JS reads them:
+
+```json
+{
+  "focusFilter": {
+    "title": "Show projects",
+    "parameters": [
+      {
+        "name": "project",
+        "type": "enum",
+        "default": "all",
+        "options": [
+          { "value": "all", "title": "All" },
+          { "value": "work", "title": "Work" }
+        ]
+      },
+      { "name": "hideBadges", "type": "bool", "default": false }
+    ]
+  }
+}
+```
+
+```ts
+useFocusFilter((filter) => setProject(filter?.project ?? 'all'));
+```
+
+Parameters use the same types as intent parameters. Each needs a `default` or `optional: true`. Prebuild generates one `SetFocusFilterIntent` in the app. When a Focus starts or ends, iOS runs it with that Focus's values, and they are saved and sent to JS if it is running. `useFocusFilter` gets the saved values on mount (`null` before any Focus applied the filter). Only one target per app may declare `focusFilter`.
+
 Handle the intent in JS with `useAppIntent` or `AppIntents.setHandler` (see [api.md](./api.md#app-intents)).
 
 **Filesystem zones:** host shells and provider go flat under `ios/*/ExpoTargetsGenerated/` (gitignored). Per-target sealed build goes under `ExpoTargetsGenerated/<Product>/`. Perform hooks and empty `@main` extension go under `targets/*/ios/` (committed). See [widgets.md](./widgets.md) for the same zone rule on Live Activities.

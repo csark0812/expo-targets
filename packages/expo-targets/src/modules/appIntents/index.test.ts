@@ -13,7 +13,10 @@ const getEntities = mock(
   async (_kind: string) => '[{"id":"1","title":"Soup"}]'
 );
 
+let focusJson: string | null = null;
+
 const fakeNative = {
+  getFocusFilter: () => focusJson,
   registerHandler,
   unregisterHandler,
   resolve,
@@ -32,11 +35,15 @@ mock.module('expo', () => ({
 }));
 
 mock.module('react', () => ({
-  useEffect: () => {},
+  useEffect: (fn: () => void) => {
+    fn();
+  },
   useRef: (v: unknown) => ({ current: v }),
 }));
 
-const { AppIntents, __resetAppIntentsForTests } = await import('./index');
+const { AppIntents, useFocusFilter, __resetAppIntentsForTests } = await import(
+  './index'
+);
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -113,5 +120,25 @@ describe('AppIntents entities', () => {
     expect(
       AppIntents.setEntities('Dish', [{ id: '', title: 'A' }])
     ).rejects.toThrow('needs an id and a title');
+  });
+});
+
+describe('Focus filter', () => {
+  beforeEach(() => {
+    __resetAppIntentsForTests(fakeNative);
+    listener = null;
+    focusJson = null;
+  });
+
+  test('reads null before any Focus applied the filter', () => {
+    expect(AppIntents.getFocusFilter()).toBeNull();
+  });
+
+  test('useFocusFilter gets current values, then changes', () => {
+    focusJson = '{"project":"work"}';
+    const seen: unknown[] = [];
+    useFocusFilter((params) => seen.push(params));
+    listener?.({ params: '{"project":"home"}' });
+    expect(seen).toEqual([{ project: 'work' }, { project: 'home' }]);
   });
 });

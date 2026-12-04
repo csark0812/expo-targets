@@ -540,6 +540,8 @@ await AppIntents.clearPending(missed.map((c) => c.id));
 | `AppIntents.getEntities(kind)` | The catalog last written for `kind`. |
 | `AppIntents.getPending()` | `{ id, name, params, at }[]`, up to the newest 100 calls. |
 | `AppIntents.clearPending(ids?)` | Drops the given calls, or all calls when `ids` is omitted. |
+| `useFocusFilter(listener)` | Calls `listener` with the config `focusFilter` values on mount, then on each change. `null` before any Focus applied the filter. |
+| `AppIntents.getFocusFilter()` | The values the current Focus set, or `null`. |
 
 If no handler is registered when Siri runs the intent, the intent waits up to 2 seconds for JS to start. On iOS 26 and later it then continues in the foreground. On older iOS it queues the call.
 

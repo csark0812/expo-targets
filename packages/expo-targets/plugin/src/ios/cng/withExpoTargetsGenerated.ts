@@ -9,6 +9,7 @@ import {
 import type {
   AppIntentHostConfig,
   AppShortcutConfig,
+  FocusFilterConfig,
   TargetConfig,
 } from '../../config';
 import { DEFAULT_TARGETS_ROOT } from '../../targetsRoot';
@@ -43,6 +44,8 @@ import {
   validateEntities,
 } from './entitiesCodegen';
 import {
+  FOCUS_FILTER_TYPE,
+  generateFocusFilterSwift,
   generateIntentSwift,
   generateIntentSwiftHookStub,
   generateRunIntentHandlerStubSwift,
@@ -53,6 +56,7 @@ import {
   RUN_INTENT_TYPE,
   resolvePerform,
   shortcutEntriesForIntents,
+  validateFocusFilter,
   validateIntents,
 } from './intentsCodegen';
 import {
@@ -291,6 +295,34 @@ function pushEntityIndexerPlan(
   });
 }
 
+/** One Focus filter per app: the struct name is fixed. */
+function pushFocusFilterPlan(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const owners = targets.filter(
+    (t) => t.type === 'app-intent' && t.focusFilter
+  );
+  if (owners.length === 0) return;
+  if (owners.length > 1) {
+    throw new Error(
+      `[expo-targets] Only one target may declare focusFilter (found: ${owners.map((t) => t.name).join(', ')}).`
+    );
+  }
+  const [owner] = owners;
+  const filter = owner.focusFilter as FocusFilterConfig;
+  validateFocusFilter(
+    filter,
+    `Target "${owner.name}"`,
+    (owner.entities ?? []).map((e) => e.name)
+  );
+  plans.push({
+    fileName: `${FOCUS_FILTER_TYPE}.swift`,
+    contents: generateFocusFilterSwift(filter),
+    targetNames: ['MAIN'],
+  });
+}
+
 export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   validateIntentReferences(targets);
   const plans: GeneratedFilePlan[] = [];
@@ -301,6 +333,7 @@ export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   }
   pushRunIntentPlans(plans, targets);
   pushEntityIndexerPlan(plans, targets);
+  pushFocusFilterPlan(plans, targets);
   return plans;
 }
 
