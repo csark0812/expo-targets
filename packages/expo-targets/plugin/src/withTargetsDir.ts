@@ -10,6 +10,7 @@ import {
   writeTargetsTypesFile,
 } from './codegen/typedTargets';
 import { widgetKindNamesForCodegen } from './codegen/widgetKindNames';
+import { resolveTargetBundleIdentifiers } from './domain';
 import {
   ensureHostAppGroups,
   warnMissingMetroWrapper,
@@ -106,6 +107,35 @@ function validateWatchWidgetCompanion(targets: EvaluatedTarget[]): void {
         'Add targets/watch/ next to targets/watch-widget/.'
     );
   }
+}
+
+/**
+ * Resolve every iOS target's bundle id up front so same-type siblings don't
+ * collide on `<app>.<type>`, and fail early on any duplicate. Writes the
+ * resolved id back into `ios.bundleIdentifier`, so every later step (Xcode, EAS credentials, runtime config) agrees.
+ */
+function assignBundleIdentifiers(
+  targets: EvaluatedTarget[],
+  mainBundleIdentifier: string | undefined
+): void {
+  if (!mainBundleIdentifier) {
+    return;
+  }
+  const iosTargets = targets.filter(
+    ({ config }) => config.platforms?.includes('ios') && config.type
+  );
+  const ids = resolveTargetBundleIdentifiers(
+    mainBundleIdentifier,
+    iosTargets.map(({ config, targetPath, targetDirName }) => ({
+      type: config.type,
+      name: config.name || targetDirName,
+      bundleIdentifier: config.ios?.bundleIdentifier,
+      source: path.relative(process.cwd(), targetPath) || targetPath,
+    }))
+  );
+  iosTargets.forEach(({ config }, index) => {
+    config.ios = { ...(config.ios || {}), bundleIdentifier: ids[index] };
+  });
 }
 
 /** Ensure watch companions are applied before nested watch-widget extensions.
@@ -484,6 +514,7 @@ export const withTargetsDir: ConfigPlugin<{
   );
   validateMessagePayloadProviders(targets);
   validateWatchWidgetCompanion(targets);
+  assignBundleIdentifiers(targets, config.ios?.bundleIdentifier);
 
   let next = ensureHostAppGroups(config, targets, logger);
   next = ensureHostLiveActivities(next, targets, logger);

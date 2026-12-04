@@ -6,7 +6,6 @@ import { withDangerousMod, withInfoPlist } from '@expo/config-plugins';
 import {
   type ExtensionType,
   type IOSTargetConfigWithReactNative,
-  TYPE_BUNDLE_IDENTIFIER_SUFFIXES,
   TYPE_MINIMUM_DEPLOYMENT_TARGETS,
 } from '../../config';
 import {
@@ -20,6 +19,7 @@ import {
   REACT_NATIVE_COMPATIBLE_TYPES,
   requiresAppGroup,
   resolveApplicationGroups,
+  resolveTargetBundleIdentifier,
   resolveUiMode,
   shouldUseAppGroups,
   TYPE_CHARACTERISTICS,
@@ -385,12 +385,12 @@ const withTargetEASCredentials: ConfigPlugin<{
     return config;
   }
 
-  // Calculate bundle identifier (same logic as withXcodeChanges)
-  const bundleIdentifierSuffix =
-    TYPE_BUNDLE_IDENTIFIER_SUFFIXES[props.type] ||
-    Paths.sanitizeTargetName(props.name);
-  const bundleIdentifier =
-    props.bundleIdentifier || `${mainBundleId}.${bundleIdentifierSuffix}`;
+  const bundleIdentifier = resolveTargetBundleIdentifier({
+    mainBundleIdentifier: mainBundleId,
+    type: props.type,
+    name: props.name,
+    bundleIdentifier: props.bundleIdentifier,
+  });
 
   const easEntitlements = buildEasEntitlements({
     props,

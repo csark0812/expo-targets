@@ -14,9 +14,11 @@ export {
   resolveApplicationGroups,
   shouldUseAppGroups,
 } from './appGroups';
+export type { BundleIdTargetInput } from './bundleIds';
 export {
-  bundleIdentifierSuffixForType,
-  TYPE_BUNDLE_IDENTIFIER_SUFFIXES,
+  bundleIdentifierSegmentForName,
+  resolveTargetBundleIdentifier,
+  resolveTargetBundleIdentifiers,
 } from './bundleIds';
 export type {
   AndroidBucket,
