@@ -40,4 +40,6 @@ export interface ProjectContext {
   plugins: unknown[];
   hostAppGroups: string[];
   targets: DiscoveredTarget[];
+  /** Set when `@expo/config` could not evaluate the app config. */
+  configError?: string;
 }
