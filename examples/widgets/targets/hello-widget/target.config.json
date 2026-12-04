@@ -3,7 +3,6 @@
   "name": "HelloWidget",
   "displayName": "Hello Widget",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.widgets",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.hello",
     "displayName": "Hello Widget",

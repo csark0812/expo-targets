@@ -3,7 +3,6 @@
   "name": "Keyboard",
   "displayName": "ET Keyboard Target",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.keyboard",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.keyboard.keyboard",
     "displayName": "ET Keyboard Target",

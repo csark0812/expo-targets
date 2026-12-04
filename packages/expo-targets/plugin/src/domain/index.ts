@@ -8,10 +8,12 @@
 export {
   APP_GROUP_ENTITLEMENT_KEY,
   EAS_APP_GROUP_TYPES,
+  hostAppGroup,
   omitEmptyApplicationGroups,
   REQUIRES_APP_GROUP_TYPES,
   requiresAppGroup,
   resolveApplicationGroups,
+  resolveTargetAppGroup,
   shouldUseAppGroups,
 } from './appGroups';
 export type { BundleIdTargetInput } from './bundleIds';

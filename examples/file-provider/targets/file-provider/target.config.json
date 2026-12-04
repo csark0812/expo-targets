@@ -3,7 +3,6 @@
   "name": "FileProvider",
   "displayName": "ET FileProv Target",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.file-provider",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.file-provider.file-provider",
     "displayName": "ET FileProv Target",

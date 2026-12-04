@@ -3,7 +3,6 @@
   "name": "NativeAction",
   "displayName": "Native Action",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.native.action",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.native.action.action",
     "displayName": "Native Action",

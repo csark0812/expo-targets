@@ -4,7 +4,6 @@
   "displayName": "Example Action",
   "platforms": ["ios", "android"],
   "entry": "./targets/action/index.tsx",
-  "appGroup": "group.com.expotargets.example.action",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.action.action",
     "displayName": "Example Action",

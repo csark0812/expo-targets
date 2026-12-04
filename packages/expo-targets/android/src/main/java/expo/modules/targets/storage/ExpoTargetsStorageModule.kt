@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.net.VpnService
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.targets.ExpoTargetsConfig
 import expo.modules.targets.ExpoTargetsLogger
 import expo.modules.targets.ExpoTargetsReceiver
 import java.lang.ref.WeakReference
@@ -14,7 +15,7 @@ import java.lang.ref.WeakReference
 class ExpoTargetsStorageModule : Module() {
   companion object {
     private const val TAG = "Storage"
-    const val TARGETS_CONFIG_ASSET = "expo_targets_config.json"
+    const val TARGETS_CONFIG_ASSET = ExpoTargetsConfig.ASSET
 
     @Volatile
     private var moduleRef: WeakReference<ExpoTargetsStorageModule>? = null
@@ -327,20 +328,11 @@ class ExpoTargetsStorageModule : Module() {
    * ([withAndroidTargetsConfig]).
    */
   private fun readTargetsConfigAsset(context: Context): Any? {
+    val json = ExpoTargetsConfig.readJson(context) ?: return null
     return try {
-      context.assets.open(TARGETS_CONFIG_ASSET).bufferedReader().use { reader ->
-        val json = reader.readText()
-        if (json.isBlank()) {
-          null
-        } else {
-          parseJsonValue(org.json.JSONTokener(json).nextValue())
-        }
-      }
-    } catch (e: java.io.FileNotFoundException) {
-      ExpoTargetsLogger.d(TAG, "getTargetsConfig: asset missing (${e.message})")
-      null
+      parseJsonValue(org.json.JSONTokener(json).nextValue())
     } catch (e: Exception) {
-      ExpoTargetsLogger.w(TAG, "getTargetsConfig: failed to read asset: ${e.message}")
+      ExpoTargetsLogger.w(TAG, "getTargetsConfig: failed to parse asset: ${e.message}")
       null
     }
   }

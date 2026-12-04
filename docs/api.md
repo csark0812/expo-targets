@@ -135,7 +135,8 @@ import { refreshAllTargets, clearSharedData } from "expo-targets";
 // Refresh all widgets and controls (useful after bulk updates)
 refreshAllTargets();
 
-// Clear all data for a specific App Group
+// Clear all data in the app's App Group (or pass a group explicitly)
+clearSharedData();
 clearSharedData("group.com.yourapp");
 ```
 
@@ -404,7 +405,13 @@ Low-level storage access for advanced use cases:
 ```typescript
 import { AppGroupStorage } from "expo-targets";
 
-const storage = new AppGroupStorage("group.com.yourapp");
+// The app's App Group (what prebuild gives every target by default)
+const storage = new AppGroupStorage();
+
+// Or name a group, and optionally a target namespace (`<Target>:<key>`,
+// the same keys `createTarget("Share").storage` uses)
+const other = new AppGroupStorage("group.com.yourapp.other");
+const shareKeys = new AppGroupStorage(undefined, "Share");
 
 // Individual key operations
 storage.set("key", "value");

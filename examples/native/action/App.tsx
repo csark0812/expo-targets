@@ -12,15 +12,14 @@ import {
   View,
 } from 'react-native';
 
-const APP_GROUP = 'group.com.expotargets.example.native.action';
 /** Matches target.config.json `name` / Android TARGET_NAME meta. */
 const ANDROID_TARGET_NAME = 'NativeAction';
 const IOS_STORAGE_KEY = 'nativeAction:items';
 
 const storage =
   Platform.OS === 'android'
-    ? new AppGroupStorage(APP_GROUP, ANDROID_TARGET_NAME)
-    : new AppGroupStorage(APP_GROUP);
+    ? new AppGroupStorage(undefined, ANDROID_TARGET_NAME)
+    : new AppGroupStorage();
 
 function storageKey(): string {
   return Platform.OS === 'android' ? 'items' : IOS_STORAGE_KEY;

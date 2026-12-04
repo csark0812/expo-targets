@@ -3,7 +3,6 @@
   "name": "HelloExpoUi",
   "displayName": "Hello Expo UI",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.widgets",
   "entry": "./targets/hello-expo-ui/index.tsx",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.helloexpoui",

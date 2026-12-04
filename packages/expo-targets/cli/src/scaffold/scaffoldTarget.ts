@@ -372,7 +372,8 @@ function writeScaffoldedTarget(
     widgetUi: response.widgetUi,
     configurableWidget: response.configurableWidget,
     includeIntentUi: response.includeIntentUI,
-    appGroup,
+    // No appGroup: targets inherit the app's group at prebuild. Native
+    // templates still get the literal, since Swift/Kotlin need it.
     includeLiveActivity: response.includeLiveActivity,
     liveActivityAttributesName: `${pascalName}Attributes`,
   });

@@ -3,7 +3,6 @@
   "name": "NotificationService",
   "displayName": "ET NSE Target",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.notification-service",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.notification-service.notification-service",
     "displayName": "ET NSE Target"

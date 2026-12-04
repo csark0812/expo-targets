@@ -3,7 +3,6 @@
   "name": "KsWidget",
   "displayName": "KS Widget",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.kitchensink",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.kitchensink.ks-widgets",
     "displayName": "KS Widget",

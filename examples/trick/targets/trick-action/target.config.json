@@ -4,7 +4,6 @@
   "displayName": "ET Trick Action",
   "platforms": ["ios"],
   "entry": "./targets/trick-action/index.tsx",
-  "appGroup": "group.com.expotargets.example.trick",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.action",
     "displayName": "ET Trick Action",

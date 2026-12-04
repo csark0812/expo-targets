@@ -10,7 +10,10 @@ import {
   writeTargetsTypesFile,
 } from './codegen/typedTargets';
 import { widgetKindNamesForCodegen } from './codegen/widgetKindNames';
-import { resolveTargetBundleIdentifiers } from './domain';
+import {
+  resolveTargetAppGroup,
+  resolveTargetBundleIdentifiers,
+} from './domain';
 import {
   ensureHostAppGroups,
   warnMissingMetroWrapper,
@@ -158,24 +161,6 @@ function sortTargetsForApply(targets: EvaluatedTarget[]): EvaluatedTarget[] {
   });
 }
 
-/**
- * App Groups are inherited from the main app when a target does not name one.
- */
-function resolveAppGroup(
-  evaluatedConfig: any,
-  expoConfig: any
-): string | undefined {
-  if (evaluatedConfig.appGroup) {
-    return evaluatedConfig.appGroup;
-  }
-
-  const mainAppGroups =
-    expoConfig.ios?.entitlements?.['com.apple.security.application-groups'];
-  return Array.isArray(mainAppGroups) && mainAppGroups.length > 0
-    ? mainAppGroups[0]
-    : undefined;
-}
-
 interface TargetContext {
   target: EvaluatedTarget;
   targetDirectory: string;
@@ -237,6 +222,7 @@ const withCompanionUiTarget: ConfigPlugin<{
     displayName,
     platforms: ['ios'],
     appGroup,
+    hostAppGroup: resolveTargetAppGroup(undefined, config.ios?.entitlements),
   });
 
   return next;
@@ -390,7 +376,10 @@ const withTarget: ConfigPlugin<{
   );
 
   const targetDirectory = path.relative(projectRoot, path.dirname(targetPath));
-  const appGroup = resolveAppGroup(evaluatedConfig, config);
+  const appGroup = resolveTargetAppGroup(
+    evaluatedConfig.appGroup,
+    config.ios?.entitlements
+  );
   const context: TargetContext = {
     target,
     targetDirectory,
@@ -417,6 +406,9 @@ const withTarget: ConfigPlugin<{
   runtimeConfigs.push({
     ...evaluatedConfig,
     appGroup,
+    // The app's own group, so `new AppGroupStorage()` means the host group
+    // even when a target uses a different one.
+    hostAppGroup: resolveTargetAppGroup(undefined, config.ios?.entitlements),
     liveActivity: resolveLiveActivityConfig(evaluatedConfig),
   });
 

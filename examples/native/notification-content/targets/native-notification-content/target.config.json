@@ -3,7 +3,6 @@
   "name": "NativeNotificationContent",
   "displayName": "ET NCE Target",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.native.notification-content",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.native.notification-content.notification-content",
     "displayName": "ET NCE Target",

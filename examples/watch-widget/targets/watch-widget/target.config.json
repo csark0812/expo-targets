@@ -3,7 +3,6 @@
   "name": "WatchWidget",
   "displayName": "ET Watch Widget",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.watch-widget",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.watch-widget.watch.watch-widget",
     "displayName": "ET Watch Widget"

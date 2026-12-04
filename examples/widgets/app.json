@@ -10,11 +10,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.widgets",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.widgets"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET Widgets"
       }

@@ -10,7 +10,7 @@ import expo.modules.targets.ExpoTargetsRemoteViewsProvider
  * com.expotargets.example.widgets.widget.helloremoteviewsbundle.StatusProvider
  */
 class StatusProvider :
-  ExpoTargetsRemoteViewsProvider("group.com.expotargets.example.widgets") {
+  ExpoTargetsRemoteViewsProvider() {
   companion object {
     private const val TARGET = "HelloRemoteViewsBundle"
   }

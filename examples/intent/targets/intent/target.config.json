@@ -3,7 +3,6 @@
   "name": "Intent",
   "displayName": "ET Intent Target",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.intent",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.intent.intent",
     "displayName": "ET Intent Target",

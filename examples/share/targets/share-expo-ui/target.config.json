@@ -5,7 +5,6 @@
   "platforms": ["ios", "android"],
   "entry": "./targets/share-expo-ui/index.tsx",
   "ui": "expo-ui",
-  "appGroup": "group.com.expotargets.example.share",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.share.shareexpoui",
     "displayName": "ET Share Expo UI",

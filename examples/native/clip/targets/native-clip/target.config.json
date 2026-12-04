@@ -3,7 +3,6 @@
   "name": "NativeClip",
   "displayName": "Native Clip",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.native.clip",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.native.clip.clip",
     "displayName": "Native Clip",
