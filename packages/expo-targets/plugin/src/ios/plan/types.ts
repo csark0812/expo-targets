@@ -227,6 +227,8 @@ export interface BundleReactNativePlan {
 
 /** Safari RN Web export into sealed `Resources/popup.js`. */
 export interface SafariWebBundlePlan {
+  /** Target `name` from target.config (what `export-safari --target` takes). */
+  targetName: string;
   /** Project-root relative entry (no leading `./`). */
   entryFile: string;
   /** Absolute sealed popup.js path. */

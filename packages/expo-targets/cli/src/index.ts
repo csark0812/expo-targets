@@ -191,8 +191,9 @@ program
 program
   .command('export-safari')
   .description('Export Safari extension RN Web bundles to sealed Resources')
-  .action(() => {
-    process.exit(runExportSafari());
+  .option('--target <name>', 'Only this safari target (target.config name)')
+  .action((options: { target?: string }) => {
+    process.exit(runExportSafari(process.cwd(), { target: options.target }));
   });
 
 program.parse();

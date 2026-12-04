@@ -1031,6 +1031,7 @@ describe('composeXcodeTargetPlan safari with entry', () => {
     expect(plan.safari?.referencePath).toContain('Resources');
     expect(plan.bundleReactNative).toBeUndefined();
     expect(plan.safariWebBundle).toEqual({
+      targetName: expect.any(String),
       entryFile: 'index.tsx',
       popupJsPath: MY_SAFARI_POPUP_JS,
       popupJsReferencePath: MY_SAFARI_POPUP_REF,

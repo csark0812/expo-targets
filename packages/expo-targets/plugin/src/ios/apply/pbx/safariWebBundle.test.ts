@@ -14,8 +14,9 @@ const fixturePath = path.join(
 );
 
 describe('buildSafariWebBundleShellScript', () => {
-  test('invokes export-safari-bundle with entry and popup paths', () => {
+  test('invokes the main CLI export-safari for the target', () => {
     const script = buildSafariWebBundleShellScript({
+      targetName: 'MySafari',
       entryFile: 'targets/safari/index.tsx',
       popupJsPath: '/tmp/popup.js',
       popupJsReferencePath: path.join(
@@ -28,9 +29,8 @@ describe('buildSafariWebBundleShellScript', () => {
     });
 
     expect(script).toContain('SKIP_SAFARI_EXPORT=1');
-    expect(script).toContain('export-safari-bundle.js');
-    expect(script).toContain('targets/safari/index.tsx');
-    expect(script).toContain('Resources/popup.js');
+    expect(script).toContain('bin/expo-targets.js');
+    expect(script).toContain('export-safari --target "MySafari"');
   });
 });
 
@@ -42,6 +42,7 @@ describe('ensureSafariWebBundlePhase', () => {
       productName: 'App',
     })!;
     const plan = {
+      targetName: 'MySafari',
       entryFile: 'targets/safari/index.tsx',
       popupJsPath: '/tmp/popup.js',
       popupJsReferencePath:
@@ -67,6 +68,7 @@ describe('ensureSafariWebBundlePhase', () => {
 
     expect(phases).toHaveLength(1);
     expect(phases[0].alwaysOutOfDate).toBe(1);
-    expect(phases[0].shellScript).toContain('targets/safari/index.tsx');
+    expect(phases[0].shellScript).toContain('export-safari --target');
+    expect(phases[0].shellScript).toContain('MySafari');
   });
 });

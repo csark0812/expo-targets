@@ -22,7 +22,7 @@ mock.module('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
 
-mock.module('expo-modules-core', () => ({
+mock.module('expo', () => ({
   requireNativeModule: () => ({
     start: nativeStart,
     update: mock(async () => true),
