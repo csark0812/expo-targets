@@ -16,6 +16,10 @@ public struct ExpoTargetsAppIntentReply {
 public struct ExpoTargetsAppIntentFailure: LocalizedError {
   public let message: String
   public var errorDescription: String? { message }
+
+  public init(message: String) {
+    self.message = message
+  }
 }
 
 /// Routes config-declared App Intents (generated `AppIntent` structs in the
