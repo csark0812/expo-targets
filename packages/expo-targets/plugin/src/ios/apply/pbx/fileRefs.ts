@@ -1,9 +1,6 @@
-import path from 'node:path';
+
 import type { XcodeProject } from '@expo/config-plugins';
 
-import * as File from '../../utils/file';
-import * as Paths from '../../utils/paths';
-import { addResourceFileToGroup } from './groups';
 
 /**
  * PBXFileReference creation for files referenced in place (outside `ios/`).
@@ -79,56 +76,4 @@ export function addExternalFileReference({
   }
 
   return fileRefUuid;
-}
-
-/**
- * Add Assets.xcassets to a target's Resources build phase if it exists.
- */
-export function addTargetAssets({
-  platformProjectRoot,
-  targetName,
-  targetUuid,
-  xcodeProject,
-  isStickers,
-}: {
-  platformProjectRoot: string;
-  targetName: string;
-  targetUuid: string;
-  xcodeProject: any;
-  isStickers?: boolean;
-}): void {
-  const _targetProductName = Paths.sanitizeTargetName(targetName);
-  const assetsPath = Paths.getAssetsXcassetsPath({
-    platformProjectRoot,
-    targetName,
-    isStickers,
-  });
-  // Get the actual group directory name (includes 'Target' suffix)
-  const targetGroupPath = Paths.getTargetGroupPath({
-    platformProjectRoot,
-    targetName,
-  });
-  const targetDirName = path.basename(targetGroupPath);
-
-  if (File.isDirectory(assetsPath)) {
-    const _assetsFolderName = isStickers
-      ? 'Stickers.xcassets'
-      : 'Assets.xcassets';
-
-    // Add Assets.xcassets as a resource file
-    const relativePath = path.relative(platformProjectRoot, assetsPath);
-
-    addResourceFileToGroup({
-      filepath: relativePath,
-      groupName: targetDirName,
-      project: xcodeProject,
-      isBuildFile: true,
-      verbose: true,
-      targetUuid,
-    });
-  } else {
-    const _assetsFolderName = isStickers
-      ? 'Stickers.xcassets'
-      : 'Assets.xcassets';
-  }
 }

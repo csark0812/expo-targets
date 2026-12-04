@@ -203,35 +203,3 @@ function movePhaseToEnd({
   const [phase] = phases.splice(idx, 1);
   phases.push(phase!);
 }
-
-/**
- * CocoaPods appends `[CP] Embed Pods Frameworks` after prebuild — inject this
- * into `post_install` so the copy phase stays last.
- */
-export function buildReorderAppClipFrameworksCopyPhaseRuby(
-  mainTargetName: string
-): string {
-  const safe = mainTargetName.replace(/'/g, "\\'");
-  return `
-    # [expo-targets] Keep App Clip framework-copy after CocoaPods embed.
-    begin
-      require 'xcodeproj'
-      project_path = Dir.glob('*.xcodeproj').first
-      if project_path
-        project = Xcodeproj::Project.open(project_path)
-        target = project.targets.find { |t| t.name == '${safe}' }
-        phase_name = '[expo-targets] Copy Frameworks into App Clip'
-        if target
-          phase = target.shell_script_build_phases.find { |p| p.name == phase_name }
-          if phase
-            target.build_phases.delete(phase)
-            target.build_phases << phase
-            project.save
-          end
-        end
-      end
-    rescue => e
-      Pod::UI.puts "[expo-targets] skip App Clip phase reorder: #{e}"
-    end
-`;
-}
