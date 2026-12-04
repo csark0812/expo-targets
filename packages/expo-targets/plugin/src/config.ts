@@ -384,6 +384,13 @@ interface BaseIosTargetConfig {
 export interface IosControlConfig {
   /** Swift identifier, e.g. `LogExpenseControl`. Also the control `kind`. */
   name: string;
+  /**
+   * `'button'` (default) runs an intent that opens the app. `'toggle'` flips an
+   * on/off value stored in the App Group under `<name>:isOn` without opening the
+   * app; read it with `control(name).getData().isOn`, set it with
+   * `control(name).setData({ isOn })`. `url` is ignored for toggles.
+   */
+  kind?: 'button' | 'toggle';
   /** Default label (runtime `title` from the App Group wins). */
   title: string;
   /** Default SF Symbol (runtime `systemImageName` from the App Group wins). */
@@ -398,6 +405,8 @@ export interface IosControlConfig {
    * Omit to just open the app.
    */
   url?: string;
+  /** Toggle only: SF Symbol shown while on. Defaults to `systemImageName`. */
+  onSystemImageName?: string;
 }
 
 /** WidgetKit family names (expo-ui supportedFamilies). */

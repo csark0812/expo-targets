@@ -13,6 +13,14 @@
         "title": "Open Widgets",
         "systemImageName": "square.grid.2x2",
         "description": "Opens the widgets example"
+      },
+      {
+        "name": "HelloWidgetToggle",
+        "kind": "toggle",
+        "title": "Hello Focus",
+        "systemImageName": "moon",
+        "onSystemImageName": "moon.fill",
+        "description": "Toggle stored in the App Group"
       }
     ],
     "liveActivity": {

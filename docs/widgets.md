@@ -240,7 +240,7 @@ Use the same `appGroup` as `target.config.json`.
 
 ## Control Center controls
 
-iOS 18 controls (Control Center, Lock Screen, Action button) live in the widget `.appex` and are declared on `ios.controls`. Each row is a button that opens the host app, optionally at `url`.
+iOS 18 controls (Control Center, Lock Screen, Action button) live in the widget `.appex` and are declared on `ios.controls`. Each row is a button that opens the host app, optionally at `url`, or a toggle (`"kind": "toggle"`).
 
 ```json
 {
@@ -278,7 +278,23 @@ control.setData({ title: 'Coffee', systemImageName: 'cup.and.saucer' });
 control.refresh(); // reload without writing
 ```
 
-**URLs.** Apple documents universal links as the supported way to open an app from an App Intent; custom-scheme `OpenURLIntent` was reported broken on iOS 18.0 and fixed in 18.1 ([forum](https://developer.apple.com/forums/thread/762586)). Toggles and configurable controls (`SetValueIntent`, `ControlConfigurationIntent`) stay in user deepen for now.
+**URLs.** Apple documents universal links as the supported way to open an app from an App Intent; custom-scheme `OpenURLIntent` was reported broken on iOS 18.0 and fixed in 18.1 ([forum](https://developer.apple.com/forums/thread/762586)).
+
+### Toggle controls
+
+A row with `"kind": "toggle"` becomes a `ControlWidgetToggle`. Tapping it runs a generated `SetValueIntent` in the widget extension, without opening the app, which stores the new value in the App Group under `<name>:isOn` (1 or 0). `onSystemImageName` sets the symbol shown while on; `url` is ignored.
+
+```json
+{ "name": "FocusControl", "kind": "toggle", "title": "Focus", "systemImageName": "moon", "onSystemImageName": "moon.fill" }
+```
+
+```ts
+const focus = createTarget('HelloWidget').control('FocusControl');
+const on = Boolean(focus.getData<{ isOn?: number }>().isOn); // read the user's choice
+focus.setData({ isOn: true }); // set it from the app (reloads the control)
+```
+
+The generated intent file is `FocusControlToggleIntent.swift`, with the same app-and-widget membership as the open intent. Configurable controls (`ControlConfigurationIntent`) stay in user deepen for now.
 
 Simulator cannot prove Control Center placement or the Action button — agent-device CLAIMS (see [limits.md](./limits.md)).
 
