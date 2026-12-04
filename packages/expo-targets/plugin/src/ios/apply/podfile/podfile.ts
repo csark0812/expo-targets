@@ -661,18 +661,22 @@ const FRAMEWORK_PATHS_RULE = `      # Aggregate target is Pods-<Name> (sibling) 
           # Add deployment target
           xcconfig_content += "\\nIPHONEOS_DEPLOYMENT_TARGET = {{DEPLOYMENT_TARGET}}\\n"
           # Copy framework search paths and other Swift-related settings from the main app's xcconfig.
-          # Matches are single-line on purpose: a multiline (/m) match would copy the rest of the file.
+          # The /m matches are load-bearing: (.+)$ with /m runs to the end of the host
+          # xcconfig, so each copy also carries the keys after it (LIBRARY_SEARCH_PATHS,
+          # OTHER_LDFLAGS, ...). inherit! :search_paths gives the appex no Pod linker
+          # flags, so without this it fails to link Expo / React. Later gsubs filter
+          # OTHER_SWIFT_FLAGS / SWIFT_INCLUDE_PATHS; post_integrate strips excluded libs.
           main_xcconfig_path = main_config && main_config.base_configuration_reference.real_path
           if main_xcconfig_path && File.exist?(main_xcconfig_path)
             main_xcconfig_content = File.read(main_xcconfig_path)
             # Copy FRAMEWORK_SEARCH_PATHS (needed for Swift imports)
-            framework_paths_match = main_xcconfig_content.match(/^FRAMEWORK_SEARCH_PATHS = (.*)$/)
+            framework_paths_match = main_xcconfig_content.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)
             if framework_paths_match
               xcconfig_content.gsub!(/^FRAMEWORK_SEARCH_PATHS = .*$/, '')
               xcconfig_content += "\\nFRAMEWORK_SEARCH_PATHS = #{framework_paths_match[1]}\\n"
             end
             # Copy HEADER_SEARCH_PATHS (includes ExpoModulesCore headers)
-            header_paths_match = main_xcconfig_content.match(/^HEADER_SEARCH_PATHS = (.*)$/)
+            header_paths_match = main_xcconfig_content.match(/^HEADER_SEARCH_PATHS = (.+)$/m)
             if header_paths_match
               xcconfig_content.gsub!(/^HEADER_SEARCH_PATHS = .*$/, '')
               xcconfig_content += "\\nHEADER_SEARCH_PATHS = #{header_paths_match[1]}\\n"
@@ -680,7 +684,7 @@ const FRAMEWORK_PATHS_RULE = `      # Aggregate target is Pods-<Name> (sibling) 
             # Copy OTHER_SWIFT_FLAGS (module maps) but drop host-only Updates /
             # DevLauncher maps. Must strip the paired -Xcc too — otherwise
             # swiftc sees -Xcc -Xcc -fmodule-map-file=... and rejects the flag.
-            swift_flags_match = main_xcconfig_content.match(/^OTHER_SWIFT_FLAGS = (.*)$/)
+            swift_flags_match = main_xcconfig_content.match(/^OTHER_SWIFT_FLAGS = (.+)$/m)
             if swift_flags_match
               swift_flags = swift_flags_match[1]
                 .gsub(/\\s*-Xcc\\s+-fmodule-map-file="[^"]*EXUpdates[^"]*"/, '')
@@ -693,7 +697,7 @@ const FRAMEWORK_PATHS_RULE = `      # Aggregate target is Pods-<Name> (sibling) 
               xcconfig_content += "\\nOTHER_SWIFT_FLAGS = #{swift_flags}\\n"
             end
             # Copy SWIFT_INCLUDE_PATHS (drop host-only EXUpdates)
-            swift_include_match = main_xcconfig_content.match(/^SWIFT_INCLUDE_PATHS = (.*)$/)
+            swift_include_match = main_xcconfig_content.match(/^SWIFT_INCLUDE_PATHS = (.+)$/m)
             if swift_include_match
               swift_includes = swift_include_match[1]
                 .gsub(/\\s*"\\$\\{PODS_CONFIGURATION_BUILD_DIR\\}\\/EXUpdates"/, '')

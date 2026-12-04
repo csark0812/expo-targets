@@ -403,23 +403,25 @@ describe('applyPodfilePlan on the Expo SDK Podfile', () => {
 });
 
 describe('framework paths Ruby rule', () => {
-  test('copies one line per setting, not the rest of the host xcconfig', () => {
+  // Regression: the appex links Expo / React only because the multiline match
+  // carries the host's OTHER_LDFLAGS (and the keys after FRAMEWORK_SEARCH_PATHS).
+  test('copies the host xcconfig tail, including OTHER_LDFLAGS', () => {
     const block = ensureReactNativeExtensionFrameworkPaths(
       plainPodfile,
       [{ targetName: 'Share', deploymentTarget: '16.4' }],
       'App'
     );
-    const rule = block.match(
-      /match\(\/\^FRAMEWORK_SEARCH_PATHS = \(\.\*\)\$\/\)/
+    expect(block).toContain(
+      'main_xcconfig_content.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)'
     );
-    expect(rule).not.toBeNull();
-    expect(block).not.toMatch(/SEARCH_PATHS = \(\.\+\)\$\/m/);
-    const ruby = `host = "FRAMEWORK_SEARCH_PATHS = a b\\nOTHER_LDFLAGS = -lHostOnly\\n"
-m = host.match(/^FRAMEWORK_SEARCH_PATHS = (.*)$/)
+    const ruby = `host = "FRAMEWORK_SEARCH_PATHS = a b\\nOTHER_LDFLAGS = -framework \\"Expo\\"\\n"
+m = host.match(/^FRAMEWORK_SEARCH_PATHS = (.+)$/m)
 print m[1]`;
     const result = Bun.spawnSync(['ruby', '-e', ruby]);
     if (result.exitCode === 0) {
-      expect(result.stdout.toString()).toBe('a b');
+      expect(result.stdout.toString()).toContain(
+        'OTHER_LDFLAGS = -framework "Expo"'
+      );
     }
   });
 });
