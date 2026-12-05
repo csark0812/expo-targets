@@ -27,6 +27,7 @@ import {
   resolveControlConfigs,
   resolveLiveActivityConfigs,
 } from '../utils/resolveIosKinds';
+import { APP_SEARCH_TYPE, generateAppSearchSwift } from './appSearchCodegen';
 import {
   generateAppIntentShellSwift,
   generateAppShortcutsProviderSwift,
@@ -323,6 +324,25 @@ function pushFocusFilterPlan(
   });
 }
 
+/** In-app search: one per app, like the Focus filter. */
+function pushAppSearchPlan(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const owners = targets.filter((t) => t.type === 'app-intent' && t.appSearch);
+  if (owners.length === 0) return;
+  if (owners.length > 1) {
+    throw new Error(
+      `[expo-targets] Only one target may declare appSearch (found: ${owners.map((t) => t.name).join(', ')}).`
+    );
+  }
+  plans.push({
+    fileName: `${APP_SEARCH_TYPE}.swift`,
+    contents: generateAppSearchSwift(),
+    targetNames: ['MAIN'],
+  });
+}
+
 export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   validateIntentReferences(targets);
   const plans: GeneratedFilePlan[] = [];
@@ -334,6 +354,7 @@ export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   pushRunIntentPlans(plans, targets);
   pushEntityIndexerPlan(plans, targets);
   pushFocusFilterPlan(plans, targets);
+  pushAppSearchPlan(plans, targets);
   return plans;
 }
 

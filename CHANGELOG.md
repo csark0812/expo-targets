@@ -12,6 +12,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - iOS: a React Native `safari` target with an `entry` builds again on Xcode 27. The "Export Safari Web Bundle" phase now runs before Copy Bundle Resources, which copies the `popup.js` it writes; it used to run after it, and Xcode failed with "Cycle inside <Target>". Run `expo prebuild` again to move the phase in an existing project.
 - iOS: that phase (and `npx expo-targets export-safari`) no longer fails with "Could not locate a valid AppDelegate at root: …/ios". It looked for the Xcode project inside `ios/ios`.
 
+## [2.6.0] - 2026-12-05
+
+### Added
+
+- iOS: Swift in `targets/_shared/ios/` compiles into every code target, like apple-targets' `_shared` folder. Opt a target out with `ios.shared: false`.
+- iOS: `ios.swiftPackages` links Swift Package Manager products (remote by URL and version, or local by path) into a target.
+- iOS: target localization. `ios.locales` writes `<lang>.lproj/InfoPlist.strings` (inline strings or Expo-style JSON), and `*.xcstrings` String Catalogs at the root of `targets/<name>/ios/` join the target's resources.
+
+## [2.5.2] - 2026-12-05
+
+### Added
+
+- iOS: in-app search for Siri, Shortcuts and Apple Intelligence. `appSearch: true` on an `app-intent` target generates a `ShowInAppSearchResultsIntent` with the `.system.search` schema, and `useAppSearch` receives the term.
+
 ## [2.5.1] - 2026-12-05
 
 ### Added

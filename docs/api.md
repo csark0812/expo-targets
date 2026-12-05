@@ -542,6 +542,7 @@ await AppIntents.clearPending(missed.map((c) => c.id));
 | `AppIntents.getEntities(kind)` | The catalog last written for `kind`. |
 | `AppIntents.getPending()` | `{ id, name, params, at }[]`, up to the newest 100 calls. |
 | `AppIntents.clearPending(ids?)` | Drops the given calls, or all calls when `ids` is omitted. |
+| `useAppSearch(handler)` | Calls `handler(term)` when Siri, Shortcuts or Apple Intelligence search the app (config `appSearch: true`). |
 | `useFocusFilter(listener)` | Calls `listener` with the config `focusFilter` values on mount, then on each change. `null` before any Focus applied the filter. |
 | `AppIntents.getFocusFilter()` | The values the current Focus set, or `null`. |
 

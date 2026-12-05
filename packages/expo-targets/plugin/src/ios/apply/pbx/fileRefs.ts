@@ -14,6 +14,8 @@ const FILE_TYPES_BY_EXTENSION: Record<string, string> = {
   '.html': 'text.html',
   '.css': 'text.css',
   '.png': 'image.png',
+  '.strings': 'text.plist.strings',
+  '.xcstrings': 'text.json.xcstrings',
 };
 
 function fileTypeFor(fileName: string, fallback?: string): string {
