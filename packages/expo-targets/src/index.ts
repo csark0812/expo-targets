@@ -156,6 +156,10 @@ export {
   requestPinWidget,
 } from './modules/storage/index';
 export type {
+  WidgetPushInfo,
+  WidgetPushWidget,
+} from './modules/widgetPush/index';
+export type {
   HostProductRole,
   ResolvedHostProduct,
 } from './resolveHostProduct';

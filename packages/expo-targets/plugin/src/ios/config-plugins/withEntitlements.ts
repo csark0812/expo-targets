@@ -19,6 +19,7 @@ export const withTargetEntitlements: ConfigPlugin<{
   entitlements?: Record<string, any>;
   appGroup?: string;
   keychainSharing?: boolean;
+  widgetPush?: boolean;
   logger: Logger;
   buildSubdirectory?: string;
 }> = (config, props) =>
@@ -37,6 +38,7 @@ export const withTargetEntitlements: ConfigPlugin<{
         mainBundleIdentifier: config.ios?.bundleIdentifier,
         mainEntitlements: config.ios?.entitlements,
         keychainSharing: props.keychainSharing,
+        widgetPush: props.widgetPush,
         mainAppGroups: config.ios?.entitlements?.[APP_GROUP_ENTITLEMENT_KEY] as
           | string[]
           | undefined,

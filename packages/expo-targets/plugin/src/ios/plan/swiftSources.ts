@@ -286,6 +286,7 @@ function planExpoUiBundleFile(opts: {
           resolveLiveActivityConfigs({ ios: props }).length > 0,
         configurable: kinds.some((row) => Boolean(row.configuration)),
         controls: controlNames(props),
+        widgetPush: props.type === 'widget' && props.widgetPush === true,
       },
     },
   });
@@ -340,6 +341,7 @@ function planNativeWidgetBundleFile(opts: {
           resolveLiveActivityConfigs({ ios: props }).length > 0,
         configurable: kinds.some((row) => Boolean(row.configuration)),
         controls: controlNames(props),
+        widgetPush: props.type === 'widget' && props.widgetPush === true,
       },
     },
   });

@@ -9,5 +9,6 @@ struct HelloWidgetBundle: WidgetBundle {
     if #available(iOS 18.0, *) {
       HelloWidgetControl()
     }
+
   }
 }

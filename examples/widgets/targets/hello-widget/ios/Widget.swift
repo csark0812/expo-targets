@@ -63,6 +63,8 @@ struct HelloWidget: Widget {
         .configurationDisplayName("Hello Widget")
         .description("A simple message widget")
         .supportedFamilies([.systemSmall, .systemMedium])
+        // ios.widgetPush: generated; adds .pushHandler on iOS 26+.
+        .expoTargetsWidgetPush()
     }
 }
 

@@ -271,6 +271,7 @@ const withTargetEASCredentials: ConfigPlugin<{
     mainBundleIdentifier: mainBundleId,
     mainEntitlements: config.ios?.entitlements,
     keychainSharing: props.keychainSharing,
+    widgetPush: props.widgetPush,
     forEas: true,
   });
 
@@ -346,6 +347,7 @@ export const withIOSTarget: ConfigPlugin<IosTargetProps> = (config, props) => {
     entitlements: props.entitlements,
     appGroup: props.appGroup,
     keychainSharing: props.keychainSharing,
+    widgetPush: props.widgetPush,
     logger: props.logger,
     buildSubdirectory: props.buildSubdirectory,
   });
