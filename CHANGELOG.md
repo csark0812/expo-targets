@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Widget sizes and platforms: `systemExtraLargePortrait` in `supportedFamilies` (iOS 27, added behind `#available`), and `mountingStyles` for how expo-ui widgets sit on visionOS walls (iOS 26). Docs cover visionOS texture and level of detail, and watchOS 26 relevance widgets in `watch-widget` targets.
 
+## [2.6.10] - 2026-12-05
+
+### Changed
+
+- Keep expo-asset and platform-file imports linked in RN extensions ([#139](https://github.com/csark0812/expo-targets/pull/139))
+
 ## [2.6.9] - 2026-12-05
 
 ### Changed

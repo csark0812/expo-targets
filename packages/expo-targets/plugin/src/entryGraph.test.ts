@@ -97,3 +97,52 @@ describe('entry import scan', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 });
+
+describe('runtime and platform imports', () => {
+  test('keeps expo-asset and its native deps, which expo loads at runtime', () => {
+    const { root, entry } = makeEntry(
+      "import { View } from 'react-native';\nexport default function App() { return null; }\n"
+    );
+    const assetDir = path.join(root, 'node_modules', 'expo-asset');
+    fs.mkdirSync(assetDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(assetDir, 'package.json'),
+      JSON.stringify({
+        name: 'expo-asset',
+        dependencies: { 'expo-constants': '*' },
+      })
+    );
+    expect(
+      unusedAutolinkedPackages({
+        projectRoot: root,
+        entry,
+        autolinked: ['expo-asset', 'expo-constants', 'expo-image'],
+      })
+    ).toEqual(['expo-image']);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  test('follows platform-specific local files such as Foo.ios.tsx', () => {
+    const { root, entry } = makeEntry(
+      "import { Ext } from './src/ShareExpoUiExtension';\nexport default Ext;\n"
+    );
+    const src = path.join(root, 'targets', 'messages', 'src');
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(
+      path.join(src, 'ShareExpoUiExtension.ios.tsx'),
+      "import { Host } from '@expo/ui/swift-ui';\nexport const Ext = Host;\n"
+    );
+    fs.writeFileSync(
+      path.join(src, 'ShareExpoUiExtension.android.tsx'),
+      "import { Host } from '@expo/ui/jetpack-compose';\nexport const Ext = Host;\n"
+    );
+    expect(
+      unusedAutolinkedPackages({
+        projectRoot: root,
+        entry,
+        autolinked: ['@expo/ui', 'expo-image'],
+      })
+    ).toEqual(['expo-image']);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+});
