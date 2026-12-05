@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Android (experimental): AppFunctions for config App Intents. `android.appFunctions: true` on an `app-intent` target exposes its JS-handled intents to Gemini and other agents on Android 16+ through androidx.appfunctions. They run the same `useAppIntent` handlers.
+
 ## [2.6.2] - 2026-12-05
 
 ### Fixed

@@ -10,7 +10,8 @@
         {
           "name": "amount",
           "type": "int",
-          "default": 1
+          "default": 1,
+          "description": "How many glasses"
         }
       ],
       "dialog": "Logged ${amount} glass.",
@@ -20,7 +21,11 @@
           "shortTitle": "Log water",
           "symbol": "drop.fill"
         }
-      ]
+      ],
+      "description": "Log glasses of water the user drank."
     }
-  ]
+  ],
+  "android": {
+    "appFunctions": true
+  }
 }

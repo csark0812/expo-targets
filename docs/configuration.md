@@ -1769,6 +1769,12 @@ Prebuild generates an `AppEntity` and an `EntityStringQuery` per entity. The que
 
 Add `"android"` to the target's `platforms` and each intent with `shortcuts` becomes a launcher shortcut (long-press the app icon). The label is the first entry's `shortTitle`, or the intent `title`. Tapping it opens the app and runs the same `useAppIntent` handler with the parameters' defaults, and a returned `dialog` shows as a toast. Calls made before the handler registers are delivered when it does. Launchers show four shortcuts, so only the first four are generated. An intent is skipped, with a prebuild warning, when it uses a Swift `perform` or has a parameter with no `default` that is not `optional`. If the main activity already declares `android.app.shortcuts`, the plugin leaves it alone and warns.
 
+#### Android AppFunctions (experimental)
+
+`"android": { "appFunctions": true }` on the same target exposes each JS-handled intent as an Android AppFunction (androidx.appfunctions 1.0.0, Android 16+), so Gemini and other agents can call it. Prebuild generates an `@AppFunctionServiceEntryPoint` class in `android/app/src/main/java/<package>/expotargets/`, registers the service, and adds KSP and the library to the app's Gradle files. Each function passes its arguments to the same `useAppIntent` handler and returns the handler's `dialog`. When JS is not running, the call waits up to 2 seconds, then goes to `AppIntents.getPending()` and the agent is told to open the app.
+
+The intent `description` and each parameter's `description` become the KDoc the agent reads, so write them for a model. Enum parameters list their values; dates arrive as ISO strings. Intents with `perform: "open"` or a Swift hook are skipped. It needs compileSdk 37 and AGP 9.1 or later (Expo SDK 58 defaults). Gemini only calls third-party AppFunctions through Google's Connected Apps developer preview for now, so treat this as experimental. Check what was registered with `adb shell cmd app_function list-app-functions --package <your.package>`.
+
 #### In-app search for Siri and Apple Intelligence
 
 `"appSearch": true` on the same target lets people search your app from Siri, Shortcuts and Apple Intelligence ("search for soup in MyApp"). iOS opens the app and JS gets the term:
