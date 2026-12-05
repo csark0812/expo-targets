@@ -2,6 +2,7 @@ import { type ConfigPlugin, withDangerousMod } from '@expo/config-plugins';
 import type { TargetConfig } from '../config';
 import { generateImageResources } from './generateImageResources';
 import { withAndroidTargetSourceSets } from './targetSourceSets';
+import { withAndroidAppFunctions } from './withAndroidAppFunctions';
 import { withAndroidAppIntents } from './withAndroidAppIntents';
 import { withAndroidNotification } from './withAndroidNotification';
 import { withAndroidShareAction } from './withAndroidShareAction';
@@ -60,7 +61,10 @@ export const withAndroidTarget: ConfigPlugin<
       }
       return withAndroidWidget(next, targetConfig);
     case 'app-intent':
-      return withAndroidAppIntents(next, targetConfig);
+      return withAndroidAppFunctions(
+        withAndroidAppIntents(next, targetConfig),
+        targetConfig
+      );
     case 'share':
     case 'action':
       return withAndroidShareAction(next, targetConfig);

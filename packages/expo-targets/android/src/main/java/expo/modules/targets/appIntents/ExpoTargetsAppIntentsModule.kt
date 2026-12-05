@@ -20,7 +20,6 @@ import java.util.UUID
  * delivered as soon as their handler registers.
  */
 class ExpoTargetsAppIntentsModule : Module() {
-  private val handlers = mutableSetOf<String>()
   private val launchIds = mutableSetOf<String>()
 
   override fun definition() = ModuleDefinition {
@@ -29,7 +28,14 @@ class ExpoTargetsAppIntentsModule : Module() {
     Events("onIntent", "onFocusFilter")
 
     OnCreate {
+      ExpoTargetsAppIntentBridge.attach { callId, name, params ->
+        sendEvent("onIntent", mapOf("callId" to callId, "name" to name, "params" to params))
+      }
       appContext.currentActivity?.intent?.let { receive(it) }
+    }
+
+    OnDestroy {
+      ExpoTargetsAppIntentBridge.detach()
     }
 
     OnNewIntent { intent -> receive(intent) }
@@ -37,17 +43,20 @@ class ExpoTargetsAppIntentsModule : Module() {
     AsyncFunction("registerHandler") { name: String ->
       // The launch intent may not have been visible when the module was created.
       appContext.currentActivity?.intent?.let { receive(it) }
-      synchronized(this@ExpoTargetsAppIntentsModule) { handlers.add(name) }
+      ExpoTargetsAppIntentBridge.register(name)
       deliverLaunchCalls(name)
     }
 
     AsyncFunction("unregisterHandler") { name: String ->
-      synchronized(this@ExpoTargetsAppIntentsModule) { handlers.remove(name) }
+      ExpoTargetsAppIntentBridge.unregister(name)
     }
 
-    AsyncFunction("resolve") { _: String, dialog: String?, _: String?, error: String? ->
-      val text = error ?: dialog ?: return@AsyncFunction
-      val ctx = context() ?: return@AsyncFunction
+    AsyncFunction("resolve") { callId: String, dialog: String?, value: String?, error: String? ->
+      val reply = ExpoTargetsAppIntentReply(dialog, value, error)
+      // A waiting AppFunction call takes the reply; a shortcut launch shows it.
+      if (ExpoTargetsAppIntentBridge.resolve(callId, reply)) return@AsyncFunction Unit
+      val text = error ?: dialog ?: return@AsyncFunction Unit
+      val ctx = context() ?: return@AsyncFunction Unit
       Handler(Looper.getMainLooper()).post {
         Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
       }
@@ -80,8 +89,7 @@ class ExpoTargetsAppIntentsModule : Module() {
     // Consume it, so a configuration change does not run the call again.
     intent.action = null
     intent.removeExtra(EXTRA_NAME)
-    val ready = synchronized(this) { handlers.contains(name) }
-    if (ready) {
+    if (ExpoTargetsAppIntentBridge.isReady(name)) {
       emit(UUID.randomUUID().toString(), name, params)
       return
     }
@@ -110,7 +118,7 @@ class ExpoTargetsAppIntentsModule : Module() {
   }
 
   private fun emit(callId: String, name: String, params: String) {
-    sendEvent("onIntent", mapOf("callId" to callId, "name" to name, "params" to params))
+    ExpoTargetsAppIntentBridge.emit(callId, name, params)
   }
 
   companion object {
@@ -121,7 +129,7 @@ class ExpoTargetsAppIntentsModule : Module() {
 }
 
 /** SharedPreferences-backed pending queue and entity catalogs (same JSON as iOS). */
-internal object ExpoTargetsAppIntentStore {
+object ExpoTargetsAppIntentStore {
   private const val PREFS = "expo_targets_app_intents"
   private const val PENDING = "pending"
   private const val MAX_PENDING = 100

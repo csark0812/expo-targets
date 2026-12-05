@@ -626,6 +626,12 @@ export interface AndroidWidgetProviderConfig {
 export interface AndroidTargetConfig {
   resourceName?: string;
   /**
+   * Experimental (`app-intent` only): expose JS-handled `intents` as Android
+   * AppFunctions (androidx.appfunctions, Android 16+) so Gemini and other
+   * agents can call them. Adds KSP and the AppFunctions library to the app.
+   */
+  appFunctions?: boolean;
+  /**
    * Widget rendering approach (default: 'glance')
    * - 'glance': Modern Jetpack Compose-based widgets using Glance API
    * - 'remoteviews': Traditional XML layout-based widgets using RemoteViews
