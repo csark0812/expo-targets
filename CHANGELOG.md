@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.4] - 2026-12-05
+
+### Changed
+
+- Rebase agent-device fork onto upstream 0.21.46 ([#122](https://github.com/csark0812/expo-targets/pull/122))
+
 ## [2.6.3] - 2026-12-05
 
 ### Added
