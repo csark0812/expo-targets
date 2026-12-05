@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.5] - 2026-12-05
+
 ### Added
 
 - Android: Live Activities can post as Android 16 Live Updates (promoted status-bar chip, `ProgressStyle` bar, short chip text, countdown). Map `contentState` keys with `ios.liveActivity.android`, or pass `android` values to `start` / `update`. New `canPostLiveUpdates()` and `openLiveUpdateSettings()`.
