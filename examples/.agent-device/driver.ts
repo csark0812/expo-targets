@@ -15,6 +15,9 @@ import {
 
 export type Platform = "ios" | "android";
 
+/** `press`: backs the very next press at the same point. `observe`: evidence only. */
+export type PointEvidenceKind = "press" | "observe";
+
 type SettingsUpdateInput = Parameters<
   ReturnType<typeof createAgentDeviceClient>["settings"]["update"]
 >[0];
@@ -417,9 +420,15 @@ export class DeviceSession {
     return { width, height };
   }
 
+  /**
+   * Screenshot-backed evidence for a coordinate. `kind: "press"` means the
+   * very next act of this row is a press at the same point (the acceptance
+   * gate verifies that); `"observe"` is diagnostic/visibility evidence only.
+   */
   async capturePointEvidence(
     point: { x: number; y: number },
     descriptor: AccessibilityNode,
+    kind: PointEvidenceKind = "observe",
   ): Promise<string | undefined> {
     if (!this.artifactDir) return undefined;
     fs.mkdirSync(this.artifactDir, { recursive: true });
@@ -433,6 +442,7 @@ export class DeviceSession {
       path: out,
     });
     this.record("point-evidence", {
+      kind,
       point,
       descriptor,
       screenshot: screenshot.path,

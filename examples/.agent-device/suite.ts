@@ -198,9 +198,11 @@ export async function findNamedViaPointProbe(
 
 export async function tapProbeHit(
   device: DeviceSession,
-  hit: Pick<PointProbeHit, "probeX" | "probeY">,
+  hit: Pick<PointProbeHit, "probeX" | "probeY"> & { node?: AccessibilityNode },
 ): Promise<void> {
-  await device.tap({ x: hit.probeX, y: hit.probeY });
+  const point = { x: hit.probeX, y: hit.probeY };
+  if (hit.node) await device.capturePointEvidence(point, hit.node, "press");
+  await device.tap(point);
 }
 
 export const findSheetRow = findNamedNode;

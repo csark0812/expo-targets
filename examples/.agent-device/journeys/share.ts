@@ -99,7 +99,7 @@ async function findExtensionRow(
     // screenshot-backed coordinate tap; the extension-row probe remains the
     // required behavioral oracle.
     const viewMorePoint = { x: Math.round(width * 0.83), y: Math.round(height * 0.89) };
-    await device.capturePointEvidence(viewMorePoint, shareSurface[0]!);
+    await device.capturePointEvidence(viewMorePoint, shareSurface[0]!, "press");
     await device.tap(viewMorePoint);
     await sleep(500);
     await device.capturePointEvidence(viewMorePoint, shareSurface[0]!);
@@ -338,7 +338,7 @@ export async function runShareActionJourney(
         x: Math.round(width * 0.3),
         y: Math.round(height * 0.71),
       };
-      await device.capturePointEvidence(actionPoint, row.node);
+      await device.capturePointEvidence(actionPoint, row.node, "press");
       await device.tap(actionPoint);
     } else {
       await tapProbeHit(device, row);
