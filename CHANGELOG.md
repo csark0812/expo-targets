@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- iOS: in-app search for Siri, Shortcuts and Apple Intelligence. `appSearch: true` on an `app-intent` target generates a `ShowInAppSearchResultsIntent` with the `.system.search` schema, and `useAppSearch` receives the term.
+
 ## [2.5.1] - 2026-12-05
 
 ### Added

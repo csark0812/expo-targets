@@ -41,9 +41,8 @@ mock.module('react', () => ({
   useRef: (v: unknown) => ({ current: v }),
 }));
 
-const { AppIntents, useFocusFilter, __resetAppIntentsForTests } = await import(
-  './index'
-);
+const { AppIntents, useAppSearch, useFocusFilter, __resetAppIntentsForTests } =
+  await import('./index');
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -140,5 +139,21 @@ describe('Focus filter', () => {
     useFocusFilter((params) => seen.push(params));
     listener?.({ params: '{"project":"home"}' });
     expect(seen).toEqual([{ project: 'work' }, { project: 'home' }]);
+  });
+});
+
+describe('useAppSearch', () => {
+  test('passes the search term to the handler', async () => {
+    __resetAppIntentsForTests(fakeNative);
+    const terms: string[] = [];
+    useAppSearch((term) => terms.push(term));
+    expect(registerHandler).toHaveBeenCalledWith('ExpoTargetsAppSearch');
+    listener?.({
+      callId: 's1',
+      name: 'ExpoTargetsAppSearch',
+      params: '{"term":"soup"}',
+    });
+    await flush();
+    expect(terms).toEqual(['soup']);
   });
 });

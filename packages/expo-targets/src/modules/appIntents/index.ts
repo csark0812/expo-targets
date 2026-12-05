@@ -271,6 +271,19 @@ export function useFocusFilter<P extends AppIntentParams = AppIntentParams>(
   }, []);
 }
 
+/** Intent name the generated in-app search intent (config `appSearch`) calls. */
+const APP_SEARCH_HANDLER = 'ExpoTargetsAppSearch';
+
+/**
+ * Handle in-app search from Siri, Shortcuts and Apple Intelligence (config
+ * `appSearch: true`). iOS opens the app and calls `handler` with the term.
+ */
+export function useAppSearch(handler: (term: string) => void): void {
+  useAppIntent<{ term: string }>(APP_SEARCH_HANDLER, ({ term }) => {
+    handler(String(term ?? ''));
+  });
+}
+
 /** @internal test hook: reset state and optionally inject the native module. */
 export function __resetAppIntentsForTests(mod?: unknown) {
   cachedNative = mod === undefined ? undefined : (mod as NativeAppIntents);

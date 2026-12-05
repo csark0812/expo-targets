@@ -50,6 +50,7 @@ export type {
 export {
   AppIntents,
   useAppIntent,
+  useAppSearch,
   useFocusFilter,
 } from './modules/appIntents/index';
 export type { ContentBlockerReloadOpts } from './modules/contentBlocker/index';
