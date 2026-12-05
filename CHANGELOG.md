@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.12] - 2026-12-05
+
+### Changed
+
+- Give the Expo UI share extension its own example host ([#140](https://github.com/csark0812/expo-targets/pull/140))
+
 ## [2.6.11] - 2026-12-05
 
 ### Added
