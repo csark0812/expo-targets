@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Widget sizes and platforms: `systemExtraLargePortrait` in `supportedFamilies` (iOS 27, added behind `#available`), and `mountingStyles` for how expo-ui widgets sit on visionOS walls (iOS 26). Docs cover visionOS texture and level of detail, and watchOS 26 relevance widgets in `watch-widget` targets.
 
+## [2.6.9] - 2026-12-05
+
+### Changed
+
+- Stop RN extensions embedding each other's JS bundle ([#138](https://github.com/csark0812/expo-targets/pull/138))
+
 ## [2.6.8] - 2026-12-05
 
 ### Changed
