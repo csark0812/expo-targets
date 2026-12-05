@@ -197,6 +197,26 @@ export interface SynchronizedFolderPlan {
   membershipExceptions: string[];
 }
 
+/** One Swift package reference and the products the target links from it. */
+export type SwiftPackagePlan =
+  | {
+      kind: 'remote';
+      url: string;
+      requirement:
+        | { kind: 'upToNextMajorVersion'; minimumVersion: string }
+        | { kind: 'upToNextMinorVersion'; minimumVersion: string }
+        | { kind: 'exactVersion'; version: string }
+        | { kind: 'branch'; branch: string }
+        | { kind: 'revision'; revision: string };
+      products: string[];
+    }
+  | {
+      kind: 'local';
+      /** Package folder relative to `ios/`. */
+      relativePath: string;
+      products: string[];
+    };
+
 /** Extra files copied into the appex bundle (e.g. content-blocker JSON). */
 export interface BundleResourcePlan {
   file: string;
@@ -290,6 +310,8 @@ export interface XcodeTargetPlan {
    * files inside it then get no explicit file references.
    */
   synchronizedFolder?: SynchronizedFolderPlan;
+  /** `ios.swiftPackages`, linked through the Frameworks phase. */
+  swiftPackages: SwiftPackagePlan[];
 }
 
 /** Inputs every planner shares. */

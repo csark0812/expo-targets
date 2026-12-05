@@ -165,6 +165,22 @@ export const TYPE_MINIMUM_DEPLOYMENT_TARGETS: Record<ExtensionType, string> = {
   'watch-widget': '10.0',
 };
 
+/**
+ * A Swift package for `ios.swiftPackages`. Remote packages take exactly one
+ * requirement: `version` (up to next major), `upToNextMinor`, `exact`,
+ * `branch` or `revision`.
+ */
+export interface SwiftPackageConfig {
+  url?: string;
+  path?: string;
+  version?: string;
+  upToNextMinor?: string;
+  exact?: string;
+  branch?: string;
+  revision?: string;
+  products: string[];
+}
+
 // Base configuration shared by all iOS targets
 export type NativeLinkMode = 'entry' | 'host';
 
@@ -188,6 +204,17 @@ interface BaseIosTargetConfig {
    */
   targetIcon?: string;
   frameworks?: string[];
+  /**
+   * Swift packages to link into this target. Each entry is a remote package
+   * (`url` plus one requirement) or a local one (`path`, relative to the
+   * target folder), and the `products` to link.
+   * @example
+   * swiftPackages: [
+   *   { url: 'https://github.com/apple/swift-collections', version: '1.1.0', products: ['Collections'] },
+   *   { path: '../../packages/SharedKit', products: ['SharedKit'] }
+   * ]
+   */
+  swiftPackages?: SwiftPackageConfig[];
   /**
    * How the nested RN target links native host packages.
    * `entry` (default): invert unused autolinked packages off provider + linker.

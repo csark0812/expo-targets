@@ -8,6 +8,7 @@ import { resolveIdentity } from './identity';
 import { planInfoPlist } from './infoPlist';
 import { planSafariResources } from './safari';
 import { planSafariWebBundle } from './safariWebBundle';
+import { planSwiftPackages } from './swiftPackages';
 import { planSwiftSources } from './swiftSources';
 import { planSynchronizedFolder } from './synchronizedFolder';
 import type { TargetIdentity, TargetPlanInput, XcodeTargetPlan } from './types';
@@ -92,11 +93,9 @@ export function composeXcodeTargetPlan({
     embed: planEmbed(props.type),
     bundleReactNative: planBundleReactNative(props),
     safariWebBundle,
-    synchronizedFolder: planSynchronizedFolder({
+    swiftPackages: planSwiftPackages({
       props,
-      workspace,
-      ...planSources({ props, workspace, paths, identity, typeConfig }),
-      platformProjectRoot: paths.platformProjectRoot,
+      paths,
       requiresCode: typeConfig.requiresCode,
     }),
   };

@@ -25,6 +25,7 @@ import {
 import { addExternalFileReference } from './fileRefs';
 import { addTargetToVirtualGroup, ensureExpoTargetsGroup } from './groups';
 import { ensureSafariWebBundlePhase } from './safariWebBundle';
+import { applySwiftPackages } from './swiftPackages';
 import {
   applySynchronizedFolder,
   removeExplicitReferencesInside,
@@ -417,6 +418,9 @@ function referenceTargetArtifacts({
   }
   referenceBundleResources(project, plan, { target, groupUuid });
   linkFrameworks(project, plan, target);
+  if (plan.requiresCode) {
+    applySwiftPackages({ project, target, packages: plan.swiftPackages });
+  }
 }
 
 function applyMainAndWatchDependencies({

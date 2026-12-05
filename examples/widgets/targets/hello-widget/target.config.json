@@ -6,6 +6,9 @@
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.hello",
     "synchronizedFolder": true,
+    "swiftPackages": [
+      { "path": "../../packages/HelloKit", "products": ["HelloKit"] }
+    ],
     "controls": [
       {
         "name": "HelloWidgetControl",

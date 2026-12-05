@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import HelloKit
 
 struct HelloEntry: TimelineEntry {
     let date: Date
@@ -108,7 +109,7 @@ struct HelloWidgetView: View {
                 .font(.caption2)
                 .foregroundColor(accent)
             // From targets/_shared/ios: compiled into every code target.
-            Text(SharedCopy.poweredBy)
+            Text("\(HelloKit.greeting) · \(SharedCopy.poweredBy)")
                 .font(.caption2)
                 .foregroundColor(textPrimary.opacity(0.6))
             if #available(iOS 17.0, *) {
