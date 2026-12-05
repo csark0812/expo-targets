@@ -408,13 +408,37 @@ final class ImportExtension: CSImportExtension {
   },
   'bg-download': {
     fileName: 'BackgroundDownloadHandler.swift',
-    source: (_appGroup) => `import Foundation
-import UIKit
+    source: (appGroup) => `import BackgroundAssets
+import ExtensionFoundation
+import Foundation
 
-/// Minimal bg-download stub scaffolded by expo-targets.
-@objc(BackgroundDownloadHandler)
-class BackgroundDownloadHandler: NSObject {
-  // Extension principal — replace with full Apple API conformance as needed.
+/// Background Assets downloader extension (self-hosted, unmanaged).
+/// ExtensionKit entry point: \`@main\` struct, no NSExtensionPrincipalClass.
+/// Return downloads for the host app's BAManifestURL manifest here.
+@main
+struct BackgroundDownloadHandler: BADownloaderExtension {
+  private let appGroup = "${appGroup}"
+
+  func downloads(
+    for request: BAContentRequest,
+    manifestURL: URL,
+    extensionInfo: BAAppExtensionInfo
+  ) -> Set<BADownload> {
+    UserDefaults(suiteName: appGroup)?
+      .set(Date().timeIntervalSince1970, forKey: "bgDownload:lastRequestAt")
+    return []
+  }
+
+  func backgroundDownload(_ failedDownload: BADownload, failedWithError error: Error) {}
+
+  func backgroundDownload(_ finishedDownload: BADownload, finishedWithFileURL fileURL: URL) {}
+
+  func backgroundDownload(
+    _ download: BADownload,
+    didReceive challenge: URLAuthenticationChallenge
+  ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+    (.performDefaultHandling, nil)
+  }
 }
 `,
   },
@@ -472,15 +496,17 @@ class LocationPushService: NSObject, CLLocationPushServiceExtension {
   private let appGroup = "${appGroup}"
 
   func didReceiveLocationPushPayload(
-    _ payload: Data,
+    _ payload: [String: Any],
     completion: @escaping () -> Void
   ) {
     if let defaults = UserDefaults(suiteName: appGroup) {
-      defaults.set(payload.count, forKey: "lastPushPayloadBytes")
+      defaults.set(payload.count, forKey: "lastPushPayloadKeys")
       defaults.set(Date().timeIntervalSince1970, forKey: "lastPushAt")
     }
     completion()
   }
+
+  func serviceExtensionWillTerminate() {}
 }
 `,
   },
@@ -911,15 +937,30 @@ class FilterDataProvider: NEFilterDataProvider {
   },
   'shield-action': {
     fileName: 'ShieldActionExtension.swift',
-    source: (_appGroup) => `import ManagedSettingsUI
-import UIKit
+    source: (_appGroup) => `import ManagedSettings
 
 /// Shield action extension — responds to shield button taps.
 @objc(ShieldActionExtension)
 class ShieldActionExtension: ShieldActionDelegate {
-  func handle(
+  override func handle(
     action: ShieldAction,
     for application: ApplicationToken,
+    completionHandler: @escaping (ShieldActionResponse) -> Void
+  ) {
+    completionHandler(.close)
+  }
+
+  override func handle(
+    action: ShieldAction,
+    for webDomain: WebDomainToken,
+    completionHandler: @escaping (ShieldActionResponse) -> Void
+  ) {
+    completionHandler(.close)
+  }
+
+  override func handle(
+    action: ShieldAction,
+    for category: ActivityCategoryToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) {
     completionHandler(.close)
@@ -964,11 +1005,16 @@ import Foundation
 class AuthenticationServicesHandler: NSObject,
   ASAuthorizationProviderExtensionAuthorizationRequestHandler
 {
-  func prepareInterface(
-    for authorizationRequest: ASAuthorizationProviderExtensionAuthorizationRequest
+  func beginAuthorization(
+    with request: ASAuthorizationProviderExtensionAuthorizationRequest
   ) {
-    authorizationRequest.completeRequest()
+    // Let the request through until the identity provider flow is wired up.
+    request.doNotHandle()
   }
+
+  func cancelAuthorization(
+    with request: ASAuthorizationProviderExtensionAuthorizationRequest
+  ) {}
 }
 `,
   },

@@ -16,8 +16,14 @@ on:
       - "examples/share/**"
       - "examples/clip/**"
       - "examples/app-intent/**"
+      - "examples/authentication-services/**"
+      - "examples/location-push/**"
+      - "examples/shield-action/**"
+      - "examples/bg-download/**"
+      - "packages/expo-targets/cli/src/scaffold/templates/**"
       - "examples/safari/**"
       - "scripts/ci/native-build.sh"
+      - "scripts/ci/check-appex-plist.py"
       - ".github/workflows/native-build.yml"
       - "bun.lock"
   pull_request:
@@ -58,6 +64,35 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-${{ matrix.example }}
+          path: xcodebuild-*.log
+          if-no-files-found: ignore
+
+  # Native-only extensions: no pods, no host app. Each extension target builds
+  # for device in Release and its appex Info.plist is checked like installd
+  # would. These broke on Xcode 27 SDK signatures and the ExtensionKit plist.
+  ios-targets:
+    name: ios targets (${{ matrix.example }})
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [authentication-services, location-push, shield-action, bg-download]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.13.0"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: scripts/ci/native-build.sh ios examples/${{ matrix.example }} targets-only
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-targets-${{ matrix.example }}
           path: xcodebuild-*.log
           if-no-files-found: ignore
 
