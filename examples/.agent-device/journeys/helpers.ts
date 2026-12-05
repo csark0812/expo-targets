@@ -337,6 +337,53 @@ export async function dismissSpringBoardSpotlight(
   }
 }
 
+const SPRINGBOARD_BUNDLE = "com.apple.springboard";
+
+/**
+ * Point the session's accessibility queries at SpringBoard.
+ *
+ * iOS 27: after HOME the session keeps reading the backgrounded host app
+ * (snapshot and inspect-point still return the host's screen-root), so the
+ * icon probe never sees the home screen. Foregrounding SpringBoard as the
+ * session app (never relaunching it) makes the home-screen icons queryable.
+ */
+export async function focusSpringBoard(device: DeviceSession): Promise<void> {
+  if (device.platform !== "ios") return;
+  await device.launchApp(SPRINGBOARD_BUNDLE, { terminateRunning: false });
+  await sleep(500);
+  // HOME on SpringBoard returns to the first icon page (an earlier row's page
+  // swipe or App Library visit otherwise persists).
+  await device.pressButton({ button: "HOME" }).catch(() => undefined);
+  await sleep(600);
+}
+
+/**
+ * iOS 27 SpringBoard exposes home-screen icons as `Icon` nodes with on-screen
+ * frames in the snapshot, while inspect-point only returns unnamed icon
+ * views. Return the visible icon whose label matches `names`.
+ */
+async function findVisibleSpringBoardIcon(
+  device: DeviceSession,
+  names: string[],
+): Promise<AccessibilityNode | undefined> {
+  const wanted = names.map((name) => name.trim().toLowerCase());
+  const { width, height } = await device.screenSize();
+  return (await device.accessibilityTree()).find((node) => {
+    const frame = node.frame ?? node.rect;
+    return (
+      /icon/i.test(String(node.type ?? "")) &&
+      wanted.includes(String(node.label ?? "").trim().toLowerCase()) &&
+      frame !== undefined &&
+      frame.width >= 8 &&
+      frame.height >= 8 &&
+      frame.x >= 0 &&
+      frame.y >= 0 &&
+      frame.x + frame.width <= width + 1 &&
+      frame.y + frame.height <= height + 1
+    );
+  });
+}
+
 /**
  * SpringBoard app icons are often missing from the AX tree on iOS 26 (only the
  * Search pill is listed). Probe the grid + dock and synthesize a tap frame.
@@ -345,8 +392,13 @@ export async function findSpringBoardHostIcon(
   device: DeviceSession,
   names: string[],
 ): Promise<AccessibilityNode> {
+  await focusSpringBoard(device);
   await dismissSpringBoardSpotlight(device);
   for (let page = 0; page < 4; page++) {
+    if (device.platform === "ios") {
+      const icon = await findVisibleSpringBoardIcon(device, names);
+      if (icon) return icon;
+    }
     try {
       const hit = await findNamedViaPointProbe(device, names, {
         timeoutMs: 3_500,
