@@ -476,6 +476,32 @@ export interface LiveActivityConfig {
    * Simulator cannot prove remote push — agent-device stays CLAIMS for DI/push/StandBy.
    */
   pushType?: 'token' | null;
+  /**
+   * Android: post this Live Activity as an Android 16 Live Update (promoted
+   * ongoing notification with a status-bar chip). Each string names a
+   * `contentState` (or `static`) key read on every start and update.
+   */
+  android?: LiveActivityAndroidConfig;
+}
+
+/** Maps Live Activity state to an Android Live Update. Values are key names. */
+export interface LiveActivityAndroidConfig {
+  /** Key for the notification title. Default: `title`, then the attributesName. */
+  title?: string;
+  /** Key for the body text. Default: `status`. */
+  text?: string;
+  /** Key for a number from 0 to `progressMax`. Missing value = indeterminate bar. */
+  progress?: string;
+  /** Upper bound for `progress`. Default 100. */
+  progressMax?: number;
+  /** Milestone dots on the progress bar, in `progress` units. */
+  points?: number[];
+  /** Key for short chip text (fits fully under 7 characters), e.g. `"5 min"`. */
+  chipText?: string;
+  /** Key for an epoch-ms time; the chip counts down to it. */
+  countdownTo?: string;
+  /** Ask for promotion to a Live Update chip. Default true. */
+  promoted?: boolean;
 }
 
 /** Gallery WidgetKit picker product (`createTarget` name = Swift struct). */

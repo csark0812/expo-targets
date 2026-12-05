@@ -2,7 +2,7 @@
 
 **Source of truth for** lib floor vs Apple/account gates for extension types.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-05 -->
 
 ## Max Sim-greenable policy
 
@@ -73,7 +73,7 @@ Deepen already-green ids before you add shallow types: share/action(+native); sa
 | Watch / watch-widget                                                              | `watch` + `watch-widget`: watchOS SDK/family 4; widget nests under Watch `.app` PlugIns | Device-only Embed Watch Content; Smart Stack needs user-added complication |
 | Android                                                                           | API-ceiling dual through W3 + **W4-in-1.0 partials** + **Wear strong**: widgets; share/action; notifications + LA ongoing-notif; DocumentsProvider; Autofill; IME; CallScreening; Print; VpnService; App Actions / Wallet / AppSearch / ACTION_EDIT / bg-download / message-filter / unwanted-communication; Wear companion + tiles | Apple-only types stay `—`; FCM leftover until shade-green; Settings/Play leftovers: IME / Autofill / CallScreening / VPN / print (see `artifacts/leftovers/android-settings-system-services-2026-08-06.md`) |
 
-**Android ceilings (showcase honesty):** Home-screen widgets are first-class Glance / RemoteViews. `LiveActivity.*` maps to an ongoing-notification helper (no ActivityKit / Dynamic Island / StandBy). Share/action use dedicated Activities; RN `entry` host TTI is baseline-green (spike `android-rn-host-tti-2026-08-10.md`) while agent-device parity remains capability-gated — README `‡` waits on the FCM notification close. Notifications run in the host process (not a sealed NSE) with `ExpoTargetsFcmMessagingService` when Firebase Messaging is on the classpath; rich UI uses RemoteViews with Android 12 system chrome clamp. See [widgets.md](./widgets.md).
+**Android ceilings (showcase honesty):** Home-screen widgets are first-class Glance / RemoteViews. `LiveActivity.*` maps to an ongoing notification, promoted to an Android 16 Live Update chip with `ProgressStyle` when `ios.liveActivity.android` or the `android` option is set (no Dynamic Island / StandBy / push-to-start). Share/action use dedicated Activities; RN `entry` host TTI is baseline-green (spike `android-rn-host-tti-2026-08-10.md`) while agent-device parity remains capability-gated — README `‡` waits on the FCM notification close. Notifications run in the host process (not a sealed NSE) with `ExpoTargetsFcmMessagingService` when Firebase Messaging is on the classpath; rich UI uses RemoteViews with Android 12 system chrome clamp. See [widgets.md](./widgets.md).
 
 Frozen agent-device `os-limit` allowlist: [`examples/.agent-device/claims.ts`](../examples/.agent-device/claims.ts).
 

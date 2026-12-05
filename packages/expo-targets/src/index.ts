@@ -83,6 +83,7 @@ export type { FileProviderDomainOpts } from './modules/fileProvider/index';
 export { FileProviderDomain } from './modules/fileProvider/index';
 export type {
   LiveActivityAlert,
+  LiveActivityAndroidValues,
   LiveActivityContentOptions,
   LiveActivityContentState,
   LiveActivityDate,
@@ -100,11 +101,13 @@ export type {
 export {
   areLiveActivitiesEnabled,
   buildLiveActivityHandle,
+  canPostLiveUpdates,
   createLiveActivity,
   endAllLiveActivities,
   endLiveActivity,
   getLiveActivityPushToken,
   LiveActivity,
+  openLiveUpdateSettings,
   startLiveActivity,
   updateLiveActivity,
 } from './modules/liveActivity/index';

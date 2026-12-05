@@ -12,6 +12,7 @@ export type {
   AppIntentHostConfig,
   AppShortcutConfig,
   IosKindConfig,
+  LiveActivityAndroidConfig,
   LiveActivityConfig,
   TargetConfig,
   TargetConfigFunction,
