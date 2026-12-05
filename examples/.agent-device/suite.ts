@@ -196,11 +196,99 @@ export async function findNamedViaPointProbe(
   );
 }
 
+type Rect = { x: number; y: number; width: number; height: number };
+
+const REMOTE_SHEET_CONTAINER = /remotecontainerview/i;
+
+function contains(rect: Rect, point: { x: number; y: number }): boolean {
+  return (
+    point.x >= rect.x &&
+    point.x <= rect.x + rect.width &&
+    point.y >= rect.y &&
+    point.y <= rect.y + rect.height
+  );
+}
+
+function fitsInside(frame: Rect, size: { width: number; height: number }): boolean {
+  const slack = 1;
+  return (
+    frame.x >= -slack &&
+    frame.y >= -slack &&
+    frame.x + frame.width <= size.width + slack &&
+    frame.y + frame.height <= size.height + slack
+  );
+}
+
+/**
+ * Host-side containers that embed a remote (out-of-process) system sheet,
+ * such as `ShareSheet.RemoteContainerView`, whose remote subtree reports
+ * frames in the container's own coordinate space.
+ *
+ * iOS 27 places the remote subtree's root at (0,0) with exactly the
+ * container's size while the container itself sits elsewhere on screen
+ * (for example y≈500 for the compact share sheet, y≈62 when expanded). iOS 26
+ * reports remote frames in screen space, so no container qualifies there.
+ */
+export async function localSpaceRemoteContainers(
+  device: DeviceSession,
+): Promise<Rect[]> {
+  const tree = await device.accessibilityTree();
+  const frames = tree
+    .map((node) => node.frame ?? node.rect)
+    .filter((frame): frame is Rect => Boolean(frame));
+  const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+  return tree
+    .filter((node) =>
+      REMOTE_SHEET_CONTAINER.test(`${node.identifier ?? ""} ${node.label ?? ""}`),
+    )
+    .map((node) => node.frame ?? node.rect)
+    .filter((frame): frame is Rect => Boolean(frame && frame.width > 0 && frame.height > 0))
+    .filter((container) => !(near(container.x, 0) && near(container.y, 0)))
+    .filter((container) =>
+      frames.some(
+        (frame) =>
+          near(frame.x, 0) &&
+          near(frame.y, 0) &&
+          near(frame.width, container.width) &&
+          near(frame.height, container.height),
+      ),
+    );
+}
+
+/**
+ * Map a point-probe hit to the screen point that touches it.
+ *
+ * On iOS 27 the share sheet's snapshot and inspect-point both answer in the
+ * remote container's local space: "ET Share" probes at y≈111 while it renders
+ * at y≈613+, and the expanded action list reports "Native Action" at y≈604
+ * while it renders at y≈667. A hit whose node fits such a container's local
+ * bounds is offset by the container's screen origin. Anything else (iOS 26,
+ * host-app hits) is returned unchanged.
+ */
+export async function screenPointForProbeHit(
+  device: DeviceSession,
+  hit: Pick<PointProbeHit, "probeX" | "probeY"> & { node?: AccessibilityNode },
+): Promise<{ x: number; y: number }> {
+  const point = { x: hit.probeX, y: hit.probeY };
+  const frame = hit.node?.frame ?? hit.node?.rect;
+  if (device.platform !== "ios" || !frame) return point;
+  const owner = (await localSpaceRemoteContainers(device)).find(
+    (container) =>
+      fitsInside(frame, container) &&
+      contains({ x: 0, y: 0, width: container.width, height: container.height }, point),
+  );
+  if (!owner) return point;
+  return { x: Math.round(owner.x + point.x), y: Math.round(owner.y + point.y) };
+}
+
 export async function tapProbeHit(
   device: DeviceSession,
   hit: Pick<PointProbeHit, "probeX" | "probeY"> & { node?: AccessibilityNode },
+  options: { remoteSheet?: boolean } = {},
 ): Promise<void> {
-  const point = { x: hit.probeX, y: hit.probeY };
+  const point = options.remoteSheet
+    ? await screenPointForProbeHit(device, hit)
+    : { x: hit.probeX, y: hit.probeY };
   if (hit.node) await device.capturePointEvidence(point, hit.node, "press");
   await device.tap(point);
 }

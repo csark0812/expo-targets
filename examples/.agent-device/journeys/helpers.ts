@@ -106,8 +106,9 @@ export async function findNamedViaPointProbe(
 export async function tapProbeHit(
   device: DeviceSession,
   hit: PointProbeHit | Pick<PointProbeHit, "probeX" | "probeY">,
+  options: { remoteSheet?: boolean } = {},
 ): Promise<void> {
-  return tapProbeHitSuite(device, hit);
+  return tapProbeHitSuite(device, hit, options);
 }
 
 export async function waitForNamed(
