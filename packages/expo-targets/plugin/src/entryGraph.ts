@@ -13,6 +13,23 @@ export const CORE_KEEP_PACKAGES = [
 const CORE_SET: ReadonlySet<string> = new Set(CORE_KEEP_PACKAGES);
 
 /**
+ * Native packages `expo` loads at runtime from its side-effect entry
+ * (`expo/src/Expo.fx.tsx` runs `import 'expo-asset'`). `expo` is core and not
+ * followed, so these are seeded as imports: they and their dependencies
+ * (`expo-constants`) stay linked. Stripping them crashes every RN extension
+ * with "Cannot find native module 'ExpoAsset'".
+ */
+export const EXPO_RUNTIME_PACKAGES = ['expo-asset'] as const;
+
+/**
+ * Metro resolves platform files first, so `./Foo` may exist only as
+ * `Foo.ios.tsx`. Scanning every platform variant can only over-keep.
+ */
+const SOURCE_SUFFIXES = ['', '.ios', '.android', '.native'].flatMap((platform) =>
+  ['.ts', '.tsx', '.js', '.jsx'].map((ext) => `${platform}${ext}`)
+);
+
+/**
  * Static `from '…'`, side-effect `import '…'`, dynamic `import('…')` and
  * `require('…')` specifiers. Comments are not stripped, so this can only
  * over-keep (never strip a package the entry really imports).
@@ -28,25 +45,15 @@ function packageRoot(specifier: string): string {
   return specifier.split('/')[0] ?? specifier;
 }
 
-function resolveLocal(fromDir: string, spec: string): string | null {
+/** Every existing file `./spec` can resolve to, across platform variants. */
+function resolveLocal(fromDir: string, spec: string): string[] {
   const base = path.resolve(fromDir, spec);
   const candidates = [
     base,
-    `${base}.ts`,
-    `${base}.tsx`,
-    `${base}.js`,
-    `${base}.jsx`,
-    path.join(base, 'index.ts'),
-    path.join(base, 'index.tsx'),
-    path.join(base, 'index.js'),
-    path.join(base, 'index.jsx'),
+    ...SOURCE_SUFFIXES.map((suffix) => `${base}${suffix}`),
+    ...SOURCE_SUFFIXES.map((suffix) => path.join(base, `index${suffix}`)),
   ];
-  for (const c of candidates) {
-    if (fs.existsSync(c) && fs.statSync(c).isFile()) {
-      return c;
-    }
-  }
-  return null;
+  return candidates.filter((c) => fs.existsSync(c) && fs.statSync(c).isFile());
 }
 
 function collectSpecifiersFromSource(opts: {
@@ -59,10 +66,7 @@ function collectSpecifiersFromSource(opts: {
     const spec = match[1];
     if (!spec) continue;
     if (spec.startsWith('.') || spec.startsWith('/')) {
-      const resolved = resolveLocal(path.dirname(opts.file), spec);
-      if (resolved) {
-        opts.queue.push(resolved);
-      }
+      opts.queue.push(...resolveLocal(path.dirname(opts.file), spec));
       continue;
     }
     roots.push(packageRoot(spec));
@@ -167,7 +171,8 @@ export function withTransitiveDependencies(
 
 /**
  * Invert: autolinked − (core ∪ usedByEntry⁺ ∪ linkedPackages), where
- * usedByEntry⁺ also holds the dependencies and peers of imported packages.
+ * usedByEntry⁺ also holds the dependencies and peers of imported packages
+ * and of `EXPO_RUNTIME_PACKAGES`.
  * Empty `autolinked` means "could not resolve" — strip nothing from invert.
  */
 export function unusedAutolinkedPackages(opts: {
@@ -179,10 +184,10 @@ export function unusedAutolinkedPackages(opts: {
   if (opts.autolinked.length === 0) {
     return [];
   }
-  const imported = withTransitiveDependencies(
-    opts.projectRoot,
-    collectImportsFromEntry(opts.projectRoot, opts.entry)
-  );
+  const imported = withTransitiveDependencies(opts.projectRoot, [
+    ...collectImportsFromEntry(opts.projectRoot, opts.entry),
+    ...EXPO_RUNTIME_PACKAGES,
+  ]);
   const keep = new Set<string>([
     ...CORE_KEEP_PACKAGES,
     ...imported,
