@@ -21,6 +21,7 @@ on:
       - "examples/shield-action/**"
       - "examples/bg-download/**"
       - "packages/expo-targets/cli/src/scaffold/templates/**"
+      - "examples/safari/**"
       - "scripts/ci/native-build.sh"
       - "scripts/ci/check-appex-plist.py"
       - ".github/workflows/native-build.yml"
@@ -41,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [widgets, share, clip, app-intent]
+        example: [widgets, share, clip, app-intent, safari]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
