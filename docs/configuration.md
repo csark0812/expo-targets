@@ -1769,6 +1769,16 @@ Prebuild generates an `AppEntity` and an `EntityStringQuery` per entity. The que
 
 Add `"android"` to the target's `platforms` and each intent with `shortcuts` becomes a launcher shortcut (long-press the app icon). The label is the first entry's `shortTitle`, or the intent `title`. Tapping it opens the app and runs the same `useAppIntent` handler with the parameters' defaults, and a returned `dialog` shows as a toast. Calls made before the handler registers are delivered when it does. Launchers show four shortcuts, so only the first four are generated. An intent is skipped, with a prebuild warning, when it uses a Swift `perform` or has a parameter with no `default` that is not `optional`. If the main activity already declares `android.app.shortcuts`, the plugin leaves it alone and warns.
 
+#### In-app search for Siri and Apple Intelligence
+
+`"appSearch": true` on the same target lets people search your app from Siri, Shortcuts and Apple Intelligence ("search for soup in MyApp"). iOS opens the app and JS gets the term:
+
+```ts
+useAppSearch((term) => router.push({ pathname: '/search', params: { q: term } }));
+```
+
+Prebuild generates a `ShowInAppSearchResultsIntent` (iOS 17.2+). Built with Xcode 26 or later it also carries the `.system.search` schema (iOS 18+), which is what Apple Intelligence routes to. Only one target per app may set `appSearch`.
+
 #### Focus filters
 
 `focusFilter` on the same target adds your app to Settings > Focus > Focus Filters. The user picks values for each Focus, and JS reads them:

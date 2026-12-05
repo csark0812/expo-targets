@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - iOS: `ios.swiftPackages` links Swift Package Manager products (remote by URL and version, or local by path) into a target.
 - iOS: target localization. `ios.locales` writes `<lang>.lproj/InfoPlist.strings` (inline strings or Expo-style JSON), and `*.xcstrings` String Catalogs at the root of `targets/<name>/ios/` join the target's resources.
 
+## [2.5.2] - 2026-12-05
+
+### Added
+
+- iOS: in-app search for Siri, Shortcuts and Apple Intelligence. `appSearch: true` on an `app-intent` target generates a `ShowInAppSearchResultsIntent` with the `.system.search` schema, and `useAppSearch` receives the term.
+
 ## [2.5.1] - 2026-12-05
 
 ### Added
