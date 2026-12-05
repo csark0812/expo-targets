@@ -367,7 +367,7 @@ For RN-native targets with `entry`, the plugin inverts the host autolink set:
 
 `strip = autolinked − (core ∪ entry imports ∪ linkedPackages)`
 
-Core keep is React Native, Hermes, Yoga, ExpoModulesCore, and `expo-targets`.
+Core keep is React Native, Hermes, Yoga, ExpoModulesCore, and `expo-targets`. `expo-asset` (and its dependency `expo-constants`) is also kept, because `expo` imports it at runtime. Local imports are followed across platform files (`Foo.ios.tsx`, `Foo.native.tsx`), so a package used only from a platform file stays linked.
 The same strip set is applied to `ExpoModulesProvider` and to `Pods-<Target>`
 linker flags (`-l`, `-framework`, module maps). Linker tokens include XCFramework
 names from each unused package podspec (`s.dependency "Intercom"` → `-framework Intercom`),
