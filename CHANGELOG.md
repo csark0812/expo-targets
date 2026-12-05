@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Android (experimental): AppFunctions for config App Intents. `android.appFunctions: true` on an `app-intent` target exposes its JS-handled intents to Gemini and other agents on Android 16+ through androidx.appfunctions. They run the same `useAppIntent` handlers.
 
+## [2.6.0] - 2026-12-05
+
+### Added
+
+- iOS: Swift in `targets/_shared/ios/` compiles into every code target, like apple-targets' `_shared` folder. Opt a target out with `ios.shared: false`.
+- iOS: `ios.swiftPackages` links Swift Package Manager products (remote by URL and version, or local by path) into a target.
+- iOS: target localization. `ios.locales` writes `<lang>.lproj/InfoPlist.strings` (inline strings or Expo-style JSON), and `*.xcstrings` String Catalogs at the root of `targets/<name>/ios/` join the target's resources.
+
 ## [2.5.2] - 2026-12-05
 
 ### Added
