@@ -99,7 +99,7 @@ describe("agent-device artifact contract", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(artifactDir, "run-manifest.json"), "utf8"),
     ) as { runnerVersion?: string; runnerProvenance?: { version?: string } };
-    expect(manifest.runnerVersion).toBe("0.21.15-et.3");
+    expect(manifest.runnerVersion).toBe("0.21.46-et.1");
     expect(manifest.runnerVersion).toBe(manifest.runnerProvenance?.version);
   });
 

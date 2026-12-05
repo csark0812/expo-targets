@@ -15,6 +15,11 @@ import {
 
 export type Platform = "ios" | "android";
 
+type SettingsUpdateInput = Parameters<
+  ReturnType<typeof createAgentDeviceClient>["settings"]["update"]
+>[0];
+type PrivacyPermission = Extract<SettingsUpdateInput, { setting: "permission" }>["permission"];
+
 export type AccessibilityNode = {
   index?: number;
   ref?: string;
@@ -369,9 +374,10 @@ export class DeviceSession {
     } else if (button === "BACK") {
       await this.client.command.back({ ...this.selection(), session: this.session });
     } else if (button === "LOCK") {
-      await this.client.command.screenLock({
+      await this.client.command.lockScreen({
         ...this.selection(),
         session: this.session,
+        action: "lock",
       });
     } else {
       throw new AgentDeviceCapabilityError("hardware-button", button);
@@ -555,10 +561,11 @@ export class DeviceSession {
     await this.client.settings.update({
       ...this.selection(),
       session: this.session,
-      area: "permission",
-      action: input.action,
-      permission,
-    } as never);
+      setting: "permission",
+      state: input.action,
+      permission: permission as PrivacyPermission,
+      ...(input.bundleId ? { app: input.bundleId } : {}),
+    });
     this.record("permission", input);
   }
 
@@ -968,9 +975,10 @@ const pairWearPhone = async (options: {
   });
   const result = await client.devices.pairWearable({
     phone: { platform: "android", deviceId: options.phoneSerial },
-    wearable:
-      options.wearDeviceId || options.wearName
-        ? { deviceId: options.wearDeviceId, name: options.wearName }
+    wearable: options.wearDeviceId
+      ? { deviceId: options.wearDeviceId, ...(options.wearName ? { name: options.wearName } : {}) }
+      : options.wearName
+        ? { name: options.wearName }
         : undefined,
     boot: options.boot === true,
   });

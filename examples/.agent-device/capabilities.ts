@@ -53,7 +53,7 @@ export const CAPABILITY_LEDGER: readonly CapabilityMapping[] = [
   },
   {
     primitive: "lock",
-    replacement: "client.command.screenLock",
+    replacement: "client.command.lockScreen",
     disposition: "agent-device-client",
     loadBearing: true,
     affectedRows: ["notification-service", "notification-content", "live-activity"],

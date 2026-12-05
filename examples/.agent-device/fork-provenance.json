@@ -2,52 +2,53 @@
   "schemaVersion": 1,
   "upstream": {
     "repository": "https://github.com/callstack/agent-device",
-    "baseVersion": "0.21.15",
-    "baseCommit": "16e07572ab28227563fd76ab062cb375c4b7e1db"
+    "baseVersion": "0.21.46",
+    "baseCommit": "7e6ac6eb7a4562936ff76d7340431e475da9002b"
   },
   "fork": {
     "repository": "https://github.com/csark0812/agent-device",
     "package": "@csark0812/agent-device",
-    "releaseCommit": "702f01385d75f63a021b79352e89716d37369c0b",
-    "preparedVersion": "0.21.15-et.3",
-    "publishedVersion": "0.21.15-et.3",
-    "releaseTag": "v0.21.15-et.3",
-    "releaseUrl": "https://github.com/csark0812/agent-device/releases/tag/v0.21.15-et.3",
-    "tarballUrl": "https://github.com/csark0812/agent-device/releases/download/v0.21.15-et.3/csark0812-agent-device-0.21.15-et.3.tgz",
-    "tarballSha1": "1fc76e007fe9e96faadc0c283ff70a9c313438a5",
-    "integrity": "sha512-pUh6rkSo5FQ7v1FWnaHufz0qnThRwdEvd6aXN2lx3w1k4lYVL9UyxxR+PPOLO8o2qmJXPH1mDmEAqXO61yHBvg==",
+    "releaseCommit": "67cfa30281a131442187e92e0c748f3cb5b14368",
+    "preparedVersion": "0.21.46-et.1",
+    "publishedVersion": "0.21.46-et.1",
+    "releaseTag": "v0.21.46-et.1",
+    "releaseUrl": "https://github.com/csark0812/agent-device/releases/tag/v0.21.46-et.1",
+    "tarballUrl": "https://github.com/csark0812/agent-device/releases/download/v0.21.46-et.1/csark0812-agent-device-0.21.46-et.1.tgz",
+    "tarballSha1": "b755e31232f512e755d0e10a8e61a1f5d5debb93",
+    "integrity": "sha512-gSxQdoln9kKjMwvGEB58HdKASg66e3AEM9PneTokHTSNixr7Xs7flMOrlrjXJ37Gwzu6IpTiaarUkgoG3il+rg==",
     "publishStatus": "public-github-release"
   },
   "contributions": [
     {
       "capability": "point-inspection",
-      "commit": "a55892e14a892bad70b2268926e2cbdd2078c8e2",
+      "commit": "c6ec0579724fc545961987d46c8882bca9c4dc61",
       "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/2999",
       "state": "open"
     },
     {
       "capability": "launch-environment",
-      "commit": "d11abc396d068e267bb423a31c1d706e1680c467",
+      "commit": "4ff5ec7f6a34af26b346126713eb21a92266a67c",
       "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/3000",
       "state": "open"
     },
     {
-      "capability": "screen-lock",
-      "commit": "768c19306f94c3ded2a5563bfedc225ebe7f1315",
-      "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/3001",
-      "state": "open"
-    },
-    {
       "capability": "wearable-pairing",
-      "commit": "426941e5057f2f7242b86d0c11072ca06cb28de1",
+      "commit": "87046b521ebd72bedef2291d3b06f78397f0ce0e",
       "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/3002",
       "state": "open"
+    }
+  ],
+  "supersededByUpstream": [
+    {
+      "capability": "screen-lock",
+      "upstreamCommit": "e853b3b17",
+      "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/5057",
+      "clientApi": "client.command.lockScreen"
     },
     {
       "capability": "watchos-runtime",
-      "commit": "39951102d0acceb626a712ac8faf6c89efa21d3f",
-      "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/3003",
-      "state": "open"
+      "upstreamCommit": "0ba31d87a",
+      "upstreamPullRequest": "https://github.com/callstack/agent-device/pull/4752"
     }
   ]
 }
