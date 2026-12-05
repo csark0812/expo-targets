@@ -10,7 +10,20 @@ public class ExpoTargetsLiveActivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExpoTargetsLiveActivity")
 
-    Events("onPushToken", "onPushToStartToken", "onStateChange")
+    Events("onPushToken", "onPushToStartToken", "onStateChange", "onAction")
+
+    /// Start delivering Live Activity button taps (`ExpoTargetsLiveActivityAction`).
+    AsyncFunction("observeActions") { () -> Bool in
+      ExpoTargetsLiveActivityActions.bind { [weak self] eventName, payload in
+        self?.sendEvent(eventName, payload)
+      }
+      return true
+    }
+
+    /// Taps that arrived while JS was not listening (cleared on read).
+    AsyncFunction("getPendingActions") { () -> [[String: Any]] in
+      ExpoTargetsLiveActivityActions.drainPending()
+    }
 
     AsyncFunction("start") {
       (attributesName: String, attributesJson: String, contentStateJson: String) -> String in

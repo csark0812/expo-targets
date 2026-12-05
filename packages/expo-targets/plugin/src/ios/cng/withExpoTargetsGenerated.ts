@@ -61,6 +61,13 @@ import {
   validateIntents,
 } from './intentsCodegen';
 import {
+  generateLiveActivityActionHandlerStubSwift,
+  generateLiveActivityActionHandlerSwift,
+  generateLiveActivityActionSwift,
+  LA_ACTION_HANDLER,
+  LA_ACTION_TYPE,
+} from './liveActivityActionCodegen';
+import {
   generateLiveActivityAttributesSwift,
   generateLiveActivityBridgeSwift,
 } from './liveActivityCodegen';
@@ -302,6 +309,40 @@ function pushRunIntentPlans(
   }
 }
 
+/**
+ * Live Activity buttons: the intent goes into MAIN and every widget extension
+ * with a native (CNG) Live Activity; the real handler only into MAIN.
+ */
+function pushLiveActivityActionPlans(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const widgets = targets
+    .filter(
+      (t) =>
+        t.type === 'widget' &&
+        !t.entry &&
+        resolveLiveActivityConfigs(t).some((la) => la.attributesName)
+    )
+    .map(widgetProductName);
+  if (widgets.length === 0) return;
+  plans.push({
+    fileName: `${LA_ACTION_TYPE}.swift`,
+    contents: generateLiveActivityActionSwift(),
+    targetNames: ['MAIN', ...widgets],
+  });
+  plans.push({
+    fileName: `${LA_ACTION_HANDLER}.swift`,
+    contents: generateLiveActivityActionHandlerSwift(),
+    targetNames: ['MAIN'],
+  });
+  plans.push({
+    fileName: `${LA_ACTION_HANDLER}Extension.swift`,
+    contents: generateLiveActivityActionHandlerStubSwift(),
+    targetNames: widgets,
+  });
+}
+
 /** Refreshes App Shortcut parameters and Spotlight after `setEntities`. */
 function pushEntityIndexerPlan(
   plans: GeneratedFilePlan[],
@@ -381,6 +422,7 @@ export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
     pushAppIntentPlans(plans, target);
   }
   pushRunIntentPlans(plans, targets);
+  pushLiveActivityActionPlans(plans, targets);
   pushEntityIndexerPlan(plans, targets);
   pushFocusFilterPlan(plans, targets);
   pushAppSearchPlan(plans, targets);

@@ -12,6 +12,16 @@ struct HelloWidgetLiveActivity: Widget {
           .font(.headline)
         Text(context.state.status)
           .font(.subheadline)
+        if #available(iOS 17.0, *) {
+          // Fires handle.addActionListener in JS without opening the app.
+          Button(
+            intent: ExpoTargetsLiveActivityAction(
+              "done", activityId: context.activityID, attributes: HelloWidgetAttributes.self
+            )
+          ) {
+            Label("Done", systemImage: "checkmark")
+          }
+        }
       }
       .padding()
     } dynamicIsland: { context in

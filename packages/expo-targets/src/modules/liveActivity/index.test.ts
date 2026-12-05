@@ -21,6 +21,7 @@ const nativeUpdateWithOptions = mock(async () => true);
 const nativeEnd = mock(async () => {});
 const nativeEndWithOptions = mock(async () => {});
 const nativeObserve = mock(async () => true);
+const nativeObserveActions = mock(async () => true);
 const listeners: Record<string, (event: unknown) => void> = {};
 const nativeAddListener = mock(
   (name: string, listener: (event: unknown) => void) => {
@@ -45,6 +46,8 @@ mock.module('expo', () => ({
     endWithOptions: nativeEndWithOptions,
     getPushToken: mock(async () => 'abcd'),
     observe: nativeObserve,
+    observeActions: nativeObserveActions,
+    getPendingActions: mock(async () => []),
     addListener: nativeAddListener,
     endAll: nativeEndAll,
     endAllForAttributes: nativeEndAllForAttributes,
@@ -277,5 +280,43 @@ describe('liveActivity Android Live Updates', () => {
 
   test('canPostLiveUpdates is false off Android', async () => {
     expect(await LiveActivity.canPostLiveUpdates()).toBe(false);
+  });
+});
+
+describe('liveActivity scheduled start and actions', () => {
+  test('startAt, style and alert route to startWithOptions', async () => {
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    await handle.start({
+      attributes: {},
+      contentState: { status: 'soon' },
+      replaceExisting: false,
+      startAt: new Date(60_000),
+      style: 'transient',
+      alert: { title: 'Kickoff', body: 'Game starts' },
+    });
+    const call = nativeStartWithOptions.mock.calls.at(
+      -1
+    ) as unknown as string[];
+    expect(JSON.parse(call[3]!)).toEqual({
+      startAt: 60_000,
+      style: 'transient',
+      alert: { title: 'Kickoff', body: 'Game starts' },
+    });
+  });
+
+  test('action listener filters by attributesName and binds delivery', () => {
+    const handle = buildLiveActivityHandle('TrickActivityAttributes');
+    const seen: string[] = [];
+    handle.addActionListener((event) => seen.push(event.action));
+    expect(nativeObserveActions).toHaveBeenCalled();
+    const base = { activityId: 'a1', params: {}, timestamp: 1 };
+    listeners.onAction?.({
+      ...base,
+      action: 'pause',
+      attributesName: 'TrickActivityAttributes',
+    });
+    listeners.onAction?.({ ...base, action: 'other', attributesName: 'X' });
+    listeners.onAction?.({ ...base, action: 'any', attributesName: '' });
+    expect(seen).toEqual(['pause', 'any']);
   });
 });

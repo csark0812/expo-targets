@@ -82,6 +82,7 @@ export type { FileProviderDomainOpts } from './modules/fileProvider/index';
 // File Provider domain
 export { FileProviderDomain } from './modules/fileProvider/index';
 export type {
+  LiveActivityActionEvent,
   LiveActivityAlert,
   LiveActivityAndroidValues,
   LiveActivityContentOptions,
@@ -99,6 +100,7 @@ export type {
 } from './modules/liveActivity/index';
 // Live Activity — target handles preferred; global helpers for OS / id-based ops
 export {
+  addLiveActivityActionListener,
   areLiveActivitiesEnabled,
   buildLiveActivityHandle,
   canPostLiveUpdates,
@@ -106,6 +108,7 @@ export {
   endAllLiveActivities,
   endLiveActivity,
   getLiveActivityPushToken,
+  getPendingLiveActivityActions,
   LiveActivity,
   openLiveUpdateSettings,
   startLiveActivity,

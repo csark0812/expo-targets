@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- iOS 26: scheduled Live Activities. `start({ startAt, alert })` starts an activity later, even with the app in the background; `style: 'transient'` (iOS 18+) keeps it in the Dynamic Island.
+- iOS 17: Live Activity buttons that fire JS events. Prebuild generates `ExpoTargetsLiveActivityAction` for native Live Activities; listen with `handle.addActionListener()` and read missed taps with `LiveActivity.getPendingActions()`.
 - iOS 26: widget push reloads. `ios.widgetPush: true` on a widget target adds `aps-environment` and a generated WidgetKit push handler; the widget handle's `getPushToken()`, `getPushInfo()` and `addPushTokenListener()` read the APNs token for your server.
 
 ## [2.6.5] - 2026-12-05

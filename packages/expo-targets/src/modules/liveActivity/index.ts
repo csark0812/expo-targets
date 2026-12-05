@@ -47,6 +47,8 @@ type NativeLiveActivity = {
   // Android only.
   canPostLiveUpdates?: () => Promise<boolean>;
   openLiveUpdateSettings?: () => Promise<void>;
+  observeActions?: () => Promise<boolean>;
+  getPendingActions?: () => Promise<LiveActivityActionEvent[]>;
   addListener?: (
     eventName: LiveActivityEventName,
     listener: (event: never) => void
@@ -56,7 +58,19 @@ type NativeLiveActivity = {
 type LiveActivityEventName =
   | 'onPushToken'
   | 'onPushToStartToken'
-  | 'onStateChange';
+  | 'onStateChange'
+  | 'onAction';
+
+/** A tap on an `ExpoTargetsLiveActivityAction` button in a Live Activity. */
+export type LiveActivityActionEvent = {
+  action: string;
+  activityId: string;
+  /** Empty when the Swift button did not pass `attributes:`. */
+  attributesName: string;
+  params: Record<string, unknown>;
+  /** Milliseconds since epoch. */
+  timestamp: number;
+};
 
 /** Date, or milliseconds since epoch. */
 export type LiveActivityDate = Date | number;
@@ -162,6 +176,18 @@ export type LiveActivityStartExtras = LiveActivityContentOptions & {
   channelId?: string;
   /** Android Live Update values (Android 16 chip and progress bar). */
   android?: LiveActivityAndroidValues;
+  /**
+   * iOS 26+: start at this time, even if the app is in the background. The
+   * activity is `pending` until then. Pass `alert` to set the start alert.
+   */
+  startAt?: LiveActivityDate;
+  /** Alert the system shows when a scheduled activity starts (`startAt`). */
+  alert?: LiveActivityAlert;
+  /**
+   * iOS 18+: `'transient'` shows only in the Dynamic Island and ends when the
+   * person leaves it. Default `'standard'`.
+   */
+  style?: 'standard' | 'transient';
 };
 
 export type LiveActivityHandle<
@@ -197,6 +223,14 @@ export type LiveActivityHandle<
   /** Fires when an activity of this type becomes active, stale, ended or dismissed. */
   addStateListener: (
     listener: (event: LiveActivityStateEvent) => void
+  ) => EventSubscription;
+  /**
+   * Fires when someone taps an `ExpoTargetsLiveActivityAction` button in an
+   * activity of this type (iOS 17+). Taps from buttons without `attributes:`
+   * reach every handle's listener.
+   */
+  addActionListener: (
+    listener: (event: LiveActivityActionEvent) => void
   ) => EventSubscription;
 };
 
@@ -276,6 +310,49 @@ async function endActivitiesForAttributes(
   await native.endAll();
 }
 
+function assertScheduledStartSupported(
+  attributesName: string,
+  target: TargetConfig,
+  startAt: LiveActivityDate | undefined
+): void {
+  if (startAt === undefined) {
+    return;
+  }
+  if (Platform.OS !== 'ios') {
+    throw new Error(
+      '[expo-targets] LiveActivity startAt (scheduled start) is iOS 26+ only.'
+    );
+  }
+  if (target.entry) {
+    throw new Error(
+      `[expo-targets] startAt needs a native (CNG) Live Activity; "${attributesName}" is an expo-ui one.`
+    );
+  }
+}
+
+function startExpoUiLiveActivity(
+  attributesName: string,
+  target: TargetConfig,
+  options: { attributes?: unknown; contentState?: unknown }
+): string {
+  ensureExpoUiAttributesLink(attributesName);
+  const factory = getExpoUiLiveActivityByAttributes(attributesName);
+  if (!factory) {
+    throw new Error(
+      `[expo-targets] liveActivity("${attributesName}") for expo-ui widget ` +
+        `"${target.name}" requires createLiveActivityLayout('${target.name}', Layout) ` +
+        `in the widget entry (same file as createTarget).`
+    );
+  }
+  const instance = factory.start(
+    mergeExpoUiProps({
+      attributes: (options.attributes ?? {}) as Record<string, unknown>,
+      contentState: (options.contentState ?? {}) as Record<string, unknown>,
+    })
+  );
+  return instance.id;
+}
+
 /** Start a Live Activity by configured attributesName (used by target handles). */
 export async function startLiveActivity<N extends LiveActivityAttributesName>(
   attributesName: N,
@@ -288,24 +365,10 @@ export async function startLiveActivity<N extends LiveActivityAttributesName>(
   if (options.replaceExisting !== false) {
     await endActivitiesForAttributes(attributesName);
   }
-  const { target } = resolveMatch(attributesName);
+  const { target, config } = resolveMatch(attributesName);
+  assertScheduledStartSupported(attributesName, target, options.startAt);
   if (target.entry) {
-    ensureExpoUiAttributesLink(attributesName);
-    const factory = getExpoUiLiveActivityByAttributes(attributesName);
-    if (!factory) {
-      throw new Error(
-        `[expo-targets] liveActivity("${attributesName}") for expo-ui widget ` +
-          `"${target.name}" requires createLiveActivityLayout('${target.name}', Layout) ` +
-          `in the widget entry (same file as createTarget).`
-      );
-    }
-    const instance = factory.start(
-      mergeExpoUiProps({
-        attributes: (options.attributes ?? {}) as Record<string, unknown>,
-        contentState: (options.contentState ?? {}) as Record<string, unknown>,
-      })
-    );
-    return instance.id;
+    return startExpoUiLiveActivity(attributesName, target, options);
   }
   const native = getNative();
   const attributesJson = JSON.stringify(options.attributes ?? {});
@@ -314,10 +377,10 @@ export async function startLiveActivity<N extends LiveActivityAttributesName>(
     staleDate: options.staleDate,
     relevanceScore: options.relevanceScore,
     channelId: options.channelId,
-    android: androidPayload(
-      resolveMatch(attributesName).config.android,
-      options.android
-    ),
+    android: androidPayload(config.android, options.android),
+    startAt: options.startAt,
+    style: options.style,
+    alert: options.alert,
   });
   if (extras && typeof native.startWithOptions === 'function') {
     return native.startWithOptions(
@@ -369,6 +432,8 @@ export function androidPayload(
 /** JSON for the native *WithOptions calls, or null when nothing is set. */
 export function encodeOptions(options: {
   android?: AndroidPayload;
+  startAt?: LiveActivityDate;
+  style?: 'standard' | 'transient';
   staleDate?: LiveActivityDate;
   relevanceScore?: number;
   channelId?: string;
@@ -376,22 +441,21 @@ export function encodeOptions(options: {
   contentState?: unknown;
   dismissalPolicy?: 'immediate' | 'default' | LiveActivityDate;
 }): string | null {
-  const out: Record<string, unknown> = {};
-  if (options.staleDate !== undefined) out.staleDate = toMs(options.staleDate);
-  if (options.relevanceScore !== undefined) {
-    out.relevanceScore = options.relevanceScore;
-  }
-  if (options.channelId !== undefined) out.channelId = options.channelId;
-  if (options.alert !== undefined) out.alert = options.alert;
-  if (options.android !== undefined) out.android = options.android;
-  if (options.contentState !== undefined) {
-    out.contentStateJson = JSON.stringify(options.contentState);
-  }
-  if (options.dismissalPolicy !== undefined) {
-    out.dismissalPolicy =
-      typeof options.dismissalPolicy === 'string'
-        ? options.dismissalPolicy
-        : toMs(options.dismissalPolicy);
+  const { contentState, dismissalPolicy, staleDate, startAt, ...plain } =
+    options;
+  const out: Record<string, unknown> = {
+    staleDate: toMs(staleDate),
+    ...plain,
+    startAt: toMs(startAt),
+    contentStateJson:
+      contentState === undefined ? undefined : JSON.stringify(contentState),
+    dismissalPolicy:
+      typeof dismissalPolicy === 'string'
+        ? dismissalPolicy
+        : toMs(dismissalPolicy),
+  };
+  for (const key of Object.keys(out)) {
+    if (out[key] === undefined) delete out[key];
   }
   return Object.keys(out).length > 0 ? JSON.stringify(out) : null;
 }
@@ -482,6 +546,44 @@ function addLiveActivityListener<E extends { attributesName: string }>(
   return subscription;
 }
 
+/**
+ * All Live Activity button taps (any attributes type). The first listener
+ * starts delivery; taps that came while JS was not listening stay in
+ * `getPendingLiveActivityActions()`.
+ */
+export function addLiveActivityActionListener(
+  listener: (event: LiveActivityActionEvent) => void
+): EventSubscription {
+  if (Platform.OS !== 'ios') {
+    return noopSubscription;
+  }
+  const native = getNative();
+  if (
+    typeof native.addListener !== 'function' ||
+    typeof native.observeActions !== 'function'
+  ) {
+    return noopSubscription;
+  }
+  const subscription = native.addListener('onAction', ((
+    event: LiveActivityActionEvent
+  ) => listener(event)) as (event: never) => void);
+  void native.observeActions();
+  return subscription;
+}
+
+/** Taps that arrived while no listener was bound. Reading clears them. */
+export async function getPendingLiveActivityActions(): Promise<
+  LiveActivityActionEvent[]
+> {
+  if (Platform.OS !== 'ios') {
+    return [];
+  }
+  const native = getNative();
+  return typeof native.getPendingActions === 'function'
+    ? native.getPendingActions()
+    : [];
+}
+
 export async function endAllLiveActivities(): Promise<void> {
   return getNative().endAll();
 }
@@ -532,6 +634,12 @@ export function buildLiveActivityHandle<N extends LiveActivityAttributesName>(
       addLiveActivityListener(attributesName, 'onPushToStartToken', listener),
     addStateListener: (listener) =>
       addLiveActivityListener(attributesName, 'onStateChange', listener),
+    addActionListener: (listener) =>
+      addLiveActivityActionListener((event) => {
+        if (!event.attributesName || event.attributesName === attributesName) {
+          listener(event);
+        }
+      }),
   };
 }
 
@@ -559,4 +667,6 @@ export const LiveActivity = {
   areActivitiesEnabled: areLiveActivitiesEnabled,
   canPostLiveUpdates,
   openLiveUpdateSettings,
+  addActionListener: addLiveActivityActionListener,
+  getPendingActions: getPendingLiveActivityActions,
 };

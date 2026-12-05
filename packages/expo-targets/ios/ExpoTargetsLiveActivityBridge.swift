@@ -101,7 +101,76 @@ public enum ExpoTargetsLiveActivityOptions {
     options["channelId"] as? String
   }
 
+  /// `startAt` is milliseconds since epoch (scheduled start, iOS 26+).
+  public static func startDate(_ options: [String: Any]) -> Date? {
+    guard let ms = options["startAt"] as? Double else { return nil }
+    return Date(timeIntervalSince1970: ms / 1000)
+  }
+
   public static func hex(_ data: Data) -> String {
     data.map { String(format: "%02x", $0) }.joined()
+  }
+}
+
+/// Delivers `ExpoTargetsLiveActivityAction` taps (Live Activity buttons) to JS.
+/// The generated intent runs in the app process. Until JS listens, taps queue
+/// in `UserDefaults.standard` for `getPendingActions`.
+public enum ExpoTargetsLiveActivityActions {
+  private static let lock = NSLock()
+  private static var emit: ExpoTargetsLiveActivityBridge.Emit?
+  private static let pendingKey = "expo-targets.liveActivityActions.pending"
+  private static let maxPending = 50
+
+  public static func deliver(
+    action: String,
+    activityId: String,
+    attributesName: String,
+    paramsJson: String
+  ) {
+    let payload: [String: Any] = [
+      "action": action,
+      "activityId": activityId,
+      "attributesName": attributesName,
+      "params": ExpoTargetsLiveActivityOptions.dict(paramsJson),
+      "timestamp": Date().timeIntervalSince1970 * 1000,
+    ]
+    lock.lock()
+    let emit = self.emit
+    lock.unlock()
+    if let emit = emit {
+      emit("onAction", payload)
+    } else {
+      appendPending(payload)
+    }
+  }
+
+  /// Called when JS adds an action listener; re-binds after a reload.
+  public static func bind(_ emit: @escaping ExpoTargetsLiveActivityBridge.Emit) {
+    lock.lock()
+    self.emit = emit
+    lock.unlock()
+  }
+
+  /// Taps that arrived while JS was not listening, oldest first. Clears them.
+  public static func drainPending() -> [[String: Any]] {
+    lock.lock()
+    defer { lock.unlock() }
+    let defaults = UserDefaults.standard
+    let rows = (defaults.array(forKey: pendingKey) as? [String]) ?? []
+    defaults.removeObject(forKey: pendingKey)
+    return rows.map(ExpoTargetsLiveActivityOptions.dict)
+  }
+
+  private static func appendPending(_ payload: [String: Any]) {
+    guard JSONSerialization.isValidJSONObject(payload),
+      let data = try? JSONSerialization.data(withJSONObject: payload),
+      let json = String(data: data, encoding: .utf8)
+    else { return }
+    lock.lock()
+    defer { lock.unlock() }
+    let defaults = UserDefaults.standard
+    var rows = (defaults.array(forKey: pendingKey) as? [String]) ?? []
+    rows.append(json)
+    defaults.set(Array(rows.suffix(maxPending)), forKey: pendingKey)
   }
 }
