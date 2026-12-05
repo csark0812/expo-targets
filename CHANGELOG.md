@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- iOS: `bg-download` is now an ExtensionKit extension (`@main` `BADownloaderExtension`, `EXAppExtensionAttributes`, embedded in `Extensions/`). installd rejected the old appex because it set `NSExtensionPrincipalClass`. ExtensionKit targets never get an `NSExtension` dict; a custom `NSExtensionPrincipalClass` moves to `EXPrincipalClass`.
+- iOS: scaffolded handlers build on Xcode 27. `authentication-services` implements `beginAuthorization(with:)`, `location-push` takes a `[String: Any]` payload, and `shield-action` imports ManagedSettings and overrides `ShieldActionDelegate`.
+
 ## [2.6.0] - 2026-12-05
 
 ### Added

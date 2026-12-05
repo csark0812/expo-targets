@@ -10,10 +10,41 @@ import { IOS_HANDLER_TEMPLATES } from './templates/iosHandlers';
 
 test('each handler template defines the type’s default principal class', () => {
   for (const [type, tpl] of Object.entries(IOS_HANDLER_TEMPLATES)) {
+    if (isExtensionKit(type)) continue;
     const principal = defaultPrincipalClassForType(type as never);
     expect(tpl.fileName).toBe(`${principal}.swift`);
     expect(tpl.source('group.test')).toContain(`class ${principal}`);
   }
+});
+
+function isExtensionKit(type: string): boolean {
+  return (
+    TYPE_CHARACTERISTICS[type as never]?.productType ===
+    'com.apple.product-type.extensionkit-extension'
+  );
+}
+
+test('ExtensionKit handler templates use an @main entry point, not a principal class', () => {
+  const types = Object.keys(IOS_HANDLER_TEMPLATES).filter(isExtensionKit);
+  expect(types).toContain('bg-download');
+  for (const type of types) {
+    expect(defaultPrincipalClassForType(type as never)).toBeUndefined();
+    const source = IOS_HANDLER_TEMPLATES[type]!.source('group.test');
+    expect(source).toContain('@main');
+    expect(source).not.toContain('@objc(');
+  }
+});
+
+// Xcode 27 / iOS 27 SDK signatures (host Release build failures, Dec 2026).
+test('handler templates match current Apple protocol signatures', () => {
+  const src = (type: string) =>
+    IOS_HANDLER_TEMPLATES[type]!.source('group.test');
+  expect(src('authentication-services')).toContain('func beginAuthorization(');
+  expect(src('authentication-services')).not.toContain('completeRequest');
+  expect(src('location-push')).toContain('_ payload: [String: Any]');
+  expect(src('shield-action')).toContain('import ManagedSettings\n');
+  expect(src('shield-action')).toContain('override func handle(');
+  expect(src('bg-download')).toContain(': BADownloaderExtension');
 });
 
 test('every code type with a default principal class has a template', () => {
