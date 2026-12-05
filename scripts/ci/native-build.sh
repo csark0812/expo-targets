@@ -49,7 +49,15 @@ if [ "$platform" = "ios" ]; then
     CODE_SIGNING_ALLOWED=NO \
     COMPILER_INDEX_STORE_ENABLE=NO \
     build | tee "$root/xcodebuild-$(basename "$example").log" | grep -E 'error:|warning: .*ExpoTargets|\*\* BUILD' || true
-  grep -q '\*\* BUILD SUCCEEDED \*\*' "$root/xcodebuild-$(basename "$example").log"
+  log="$root/xcodebuild-$(basename "$example").log"
+  if ! grep -q '\*\* BUILD SUCCEEDED \*\*' "$log"; then
+    # The filtered stream above can hide the cause (e.g. multi-line cycle
+    # reports). Show the log's tail without xcodebuild's stack-frame noise.
+    echo "::group::xcodebuild log tail"
+    grep -vE '^ +[0-9]+ +[-+]\[' "$log" | tail -n 150 || true
+    echo "::endgroup::"
+    exit 1
+  fi
 else
   (cd android && ./gradlew :app:assembleDebug --no-daemon --stacktrace)
 fi
