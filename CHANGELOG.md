@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.8] - 2026-12-05
+
+### Changed
+
+- Fix cutover gate point-evidence rule and iOS 27 agent journeys ([#133](https://github.com/csark0812/expo-targets/pull/133))
+
 ## [2.6.7] - 2026-12-05
 
 ### Added
