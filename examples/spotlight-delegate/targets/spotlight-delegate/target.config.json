@@ -1,6 +1,7 @@
 {
   "type": "spotlight-delegate",
   "name": "SpotlightDelegate",
+  "appGroup": "group.com.expotargets.example.spotlight-delegate",
   "displayName": "ET SpotDel Target",
   "platforms": ["ios"],
   "ios": {

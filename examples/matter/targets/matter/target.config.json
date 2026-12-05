@@ -1,6 +1,7 @@
 {
   "type": "matter",
   "name": "Matter",
+  "appGroup": "group.com.expotargets.example.matter",
   "displayName": "ET Matter Target",
   "platforms": ["ios"],
   "ios": {

@@ -1,6 +1,7 @@
 {
   "type": "call-directory",
   "name": "CallDirectory",
+  "appGroup": "group.com.expotargets.example.call-directory",
   "displayName": "ET CallDir Target",
   "platforms": ["ios", "android"],
   "ios": {

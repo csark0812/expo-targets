@@ -1,6 +1,7 @@
 {
   "type": "clip",
   "name": "KsClip",
+  "appGroup": "group.com.expotargets.example.kitchensink",
   "displayName": "KS Clip",
   "platforms": ["ios"],
   "entry": "./targets/ks-clip/index.tsx",

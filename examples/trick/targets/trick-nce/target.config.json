@@ -1,6 +1,7 @@
 {
   "type": "notification-content",
   "name": "TrickNCE",
+  "appGroup": "group.com.expotargets.example.trick",
   "displayName": "ET Trick NCE",
   "platforms": ["ios"],
   "ios": {

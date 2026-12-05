@@ -1,6 +1,7 @@
 {
   "type": "content-blocker",
   "name": "TrickBlocker",
+  "appGroup": "group.com.expotargets.example.trick",
   "displayName": "ET Trick Blocker",
   "platforms": ["ios"],
   "ios": {

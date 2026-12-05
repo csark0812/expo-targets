@@ -1,6 +1,7 @@
 {
   "type": "smart-card",
   "name": "SmartCard",
+  "appGroup": "group.com.expotargets.example.smart-card",
   "displayName": "ET SmartCard Target",
   "platforms": ["ios"],
   "ios": {

@@ -1,6 +1,7 @@
 {
   "type": "notification-content",
   "name": "NativeNotificationContent",
+  "appGroup": "group.com.expotargets.example.native.notification-content",
   "displayName": "ET NCE Target",
   "platforms": ["ios", "android"],
   "ios": {

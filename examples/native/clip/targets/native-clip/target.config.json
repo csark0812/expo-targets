@@ -1,6 +1,7 @@
 {
   "type": "clip",
   "name": "NativeClip",
+  "appGroup": "group.com.expotargets.example.native.clip",
   "displayName": "Native Clip",
   "platforms": ["ios"],
   "ios": {

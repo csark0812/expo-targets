@@ -1,6 +1,7 @@
 {
   "type": "broadcast-upload",
   "name": "BroadcastUpload",
+  "appGroup": "group.com.expotargets.example.broadcast-upload",
   "displayName": "ET Broadcast Target",
   "platforms": ["ios"],
   "ios": {
