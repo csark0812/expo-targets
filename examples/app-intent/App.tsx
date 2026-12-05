@@ -3,6 +3,7 @@ import {
   AppGroupStorage,
   AppIntents,
   useAppIntent,
+  useAppSearch,
   useFocusFilter,
 } from 'expo-targets';
 import { useCallback, useEffect, useState } from 'react';
@@ -101,6 +102,13 @@ function AppIntentActions({
   );
 }
 
+/** "Search for … in ET AppIntent" from Siri or Shortcuts (config `appSearch`). */
+function SearchStatus() {
+  const [term, setTerm] = useState('none');
+  useAppSearch(setTerm);
+  return <Text testID="text-app-search">search: {term}</Text>;
+}
+
 /** Settings > Focus > Focus Filters (target.config.json `focusFilter`). */
 function FocusFilterStatus() {
   const [focus, setFocus] = useState('none');
@@ -168,6 +176,7 @@ export default function App() {
       <Text testID="status-target-ready">{ready ? 'ready' : 'loading'}</Text>
       <Text testID="text-extension-type">app-intent</Text>
       <FocusFilterStatus />
+      <SearchStatus />
       <Text testID="text-bundle-suffix">
         com.expotargets.example.app-intent
       </Text>

@@ -742,6 +742,12 @@ interface BaseTargetConfig {
   entities?: IntentEntityConfig[];
   /** A Focus filter the user configures per Focus (`type: "app-intent"` only). */
   focusFilter?: FocusFilterConfig;
+  /**
+   * In-app search for Siri, Shortcuts and Apple Intelligence ("search for …
+   * in MyApp", `type: "app-intent"` only). The app opens and `useAppSearch`
+   * receives the term.
+   */
+  appSearch?: boolean;
 }
 
 // Target config for React Native compatible types
