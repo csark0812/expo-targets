@@ -118,7 +118,10 @@ function resolveSwiftFileNames(
   workspace: TargetWorkspace,
   props: IOSTargetProps
 ): string[] {
-  const files = [...workspace.swiftFiles];
+  const mainOnly = props.mainAppOnlySwift ?? [];
+  const files = workspace.swiftFiles.filter(
+    (file) => !mainOnly.some((name) => isNamed(file, name))
+  );
 
   if (props.type === 'safari') {
     ensureNamed(files, SAFARI_HANDLER);

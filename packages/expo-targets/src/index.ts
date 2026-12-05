@@ -6,7 +6,9 @@ export type {
   AndroidWidgetProviderConfig,
   Color,
   ExtensionType,
+  FocusFilterConfig,
   IntentConfig,
+  IntentEntityConfig,
   IntentParameterConfig,
   IntentParameterType,
   IntentShortcutConfig,
@@ -38,13 +40,18 @@ export type {
 } from './liveActivityLayout';
 export { createLiveActivityLayout } from './liveActivityLayout';
 export type {
+  AppIntentEntity,
   AppIntentHandler,
   AppIntentParams,
   AppIntentResult,
   PendingAppIntent,
 } from './modules/appIntents/index';
 // App Intents (config-declared, handled in JS)
-export { AppIntents, useAppIntent } from './modules/appIntents/index';
+export {
+  AppIntents,
+  useAppIntent,
+  useFocusFilter,
+} from './modules/appIntents/index';
 export type { ContentBlockerReloadOpts } from './modules/contentBlocker/index';
 // Content Blocker
 export { ContentBlocker } from './modules/contentBlocker/index';

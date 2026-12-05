@@ -188,3 +188,47 @@ public final class ExpoTargetsAppIntentDispatcher {
     return text
   }
 }
+
+/// Entity catalogs JS writes with `AppIntents.setEntities` and generated
+/// `EntityQuery` types read. Kept in UserDefaults, so keep catalogs compact.
+public enum ExpoTargetsAppIntentCatalog {
+  static func key(_ kind: String) -> String { "expo-targets.appIntents.entities.\(kind)" }
+
+  public static func records(kind: String) -> [[String: Any]] {
+    UserDefaults.standard.array(forKey: key(kind)) as? [[String: Any]] ?? []
+  }
+
+  static func set(kind: String, json: String) throws {
+    guard let data = json.data(using: .utf8),
+      let records = try JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+    else {
+      throw ExpoTargetsAppIntentFailure(message: "setEntities expects an array of objects")
+    }
+    UserDefaults.standard.set(records, forKey: key(kind))
+  }
+
+  /// Generated `ExpoTargetsEntityIndexer` (main app) refreshes App Shortcut
+  /// parameters and the Spotlight index for `kind`.
+  static func reindex(kind: String) {
+    guard let indexer = NSClassFromString("ExpoTargetsEntityIndexer") else { return }
+    _ = (indexer as AnyObject).perform(NSSelectorFromString("reindex:"), with: kind as NSString)
+  }
+}
+
+/// The parameters of the config `focusFilter`, as the user set them for the
+/// current Focus. Saved on every change, so JS can read them at launch, and
+/// posted so a running app hears the change at once.
+public enum ExpoTargetsFocusFilterStore {
+  static let key = "expo-targets.appIntents.focusFilter"
+  public static let didChange = Notification.Name("ExpoTargetsFocusFilterDidChange")
+
+  public static func apply(_ params: [String: Any]) {
+    let json = ExpoTargetsAppIntentDispatcher.json(params)
+    UserDefaults.standard.set(json, forKey: key)
+    NotificationCenter.default.post(name: didChange, object: nil, userInfo: ["params": json])
+  }
+
+  public static func current() -> String? {
+    UserDefaults.standard.string(forKey: key)
+  }
+}

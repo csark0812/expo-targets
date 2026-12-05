@@ -460,6 +460,17 @@ describe('planSwiftSources user overrides', () => {
     expect(plans.map((plan) => plan.file)).toEqual(['WidgetView.swift']);
     expect(plans[0].generate).toBeUndefined();
   });
+
+  test('leaves host-only intent hooks and snippets out of the extension', () => {
+    const plans = swiftSourcesFor(
+      { type: 'app-intent', mainAppOnlySwift: ['MoodSnippet.swift'] },
+      { swiftFiles: ['AppIntentExtension.swift', 'views/MoodSnippet.swift'] }
+    );
+
+    expect(plans.map((plan) => plan.file)).toEqual([
+      'AppIntentExtension.swift',
+    ]);
+  });
 });
 
 describe('planSwiftSources _shared folder', () => {

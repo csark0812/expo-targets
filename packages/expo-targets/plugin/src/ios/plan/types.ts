@@ -31,6 +31,8 @@ export interface IOSTargetProps extends IOSTargetConfigWithReactNative {
     intentsRestrictedWhileLocked?: string[];
   };
   buildSubdirectory?: string;
+  /** User Swift files that compile into the host app only, never this target. */
+  mainAppOnlySwift?: string[];
 }
 
 /**

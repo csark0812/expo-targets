@@ -524,7 +524,8 @@ export type IntentParameterType =
   | 'bool'
   | 'date'
   | 'url'
-  | 'enum';
+  | 'enum'
+  | 'entity';
 
 export interface IntentParameterConfig {
   /** Swift property name and the key JS handlers receive. */
@@ -539,6 +540,33 @@ export interface IntentParameterConfig {
   default?: string | number | boolean;
   /** Choices for `type: "enum"`. `value` reaches JS; `title` is shown. */
   options?: { value: string; title: string }[];
+  /** `type: "entity"` only: an `entities[].name` on the same target. */
+  entity?: string;
+}
+
+/**
+ * App data Siri, Shortcuts and Spotlight can pick from (`entities` on an
+ * `app-intent` target). JS fills the catalog with `AppIntents.setEntities`.
+ */
+export interface IntentEntityConfig {
+  /** Swift type name and the catalog kind JS writes. */
+  name: string;
+  /** Shown as the type name ("Dish"). Defaults to `name`. */
+  title?: string;
+  /** Index entities in Spotlight (iOS 18+). Default `false`. */
+  spotlight?: boolean;
+}
+
+/**
+ * A Focus filter (Settings > Focus > Focus Filters). The user picks the values
+ * for each Focus; JS reads them with `useFocusFilter` / `AppIntents.getFocusFilter`.
+ */
+export interface FocusFilterConfig {
+  /** Shown in Focus settings ("Show work projects"). */
+  title: string;
+  description?: string;
+  /** Each needs a `default` or `optional: true`, so a fresh filter is valid. */
+  parameters?: IntentParameterConfig[];
 }
 
 export interface IntentShortcutConfig {
@@ -581,6 +609,13 @@ export interface IntentConfig {
   dialog?: string;
   /** How long to wait for the JS handler, in ms. Default 10000. */
   timeoutMs?: number;
+  /**
+   * SwiftUI view shown with the result in Siri, Shortcuts and Spotlight.
+   * A user-owned `targets/<name>/ios/<View>.swift` declaring
+   * `struct <View>: View { init(params: [String: Any], value: String) }`.
+   * Its buttons can run intents with `ExpoTargetsRunIntent`.
+   */
+  snippet?: string;
   shortcuts?: IntentShortcutConfig[];
 }
 
@@ -743,6 +778,10 @@ interface BaseTargetConfig {
    * See docs/app-intents.md.
    */
   intents?: IntentConfig[];
+  /** App data intents take as parameters (`type: "app-intent"` only). */
+  entities?: IntentEntityConfig[];
+  /** A Focus filter the user configures per Focus (`type: "app-intent"` only). */
+  focusFilter?: FocusFilterConfig;
 }
 
 // Target config for React Native compatible types

@@ -9,6 +9,7 @@ import {
 import type {
   AppIntentHostConfig,
   AppShortcutConfig,
+  FocusFilterConfig,
   TargetConfig,
 } from '../../config';
 import { DEFAULT_TARGETS_ROOT } from '../../targetsRoot';
@@ -37,14 +38,25 @@ import {
   generateControlWidgetSwift,
 } from './controlCodegen';
 import {
+  ENTITY_INDEXER_CLASS,
+  generateEntityIndexerSwift,
+  generateEntitySwift,
+  validateEntities,
+} from './entitiesCodegen';
+import {
+  FOCUS_FILTER_TYPE,
+  generateFocusFilterSwift,
   generateIntentSwift,
+  generateIntentSwiftHookStub,
   generateRunIntentHandlerStubSwift,
   generateRunIntentHandlerSwift,
   generateRunIntentSwift,
+  generateSnippetViewStub,
   RUN_INTENT_HANDLER,
   RUN_INTENT_TYPE,
   resolvePerform,
   shortcutEntriesForIntents,
+  validateFocusFilter,
   validateIntents,
 } from './intentsCodegen';
 import {
@@ -136,6 +148,33 @@ export function pushControlPlans(
   }
 }
 
+/** Validates intents and entities together, then plans entity files. */
+function pushEntityPlans(
+  plans: GeneratedFilePlan[],
+  target: TargetConfig,
+  legacyShortcutCount: number
+): void {
+  const declared = target.intents ?? [];
+  const entities = target.entities ?? [];
+  const context = `Target "${target.name}"`;
+  validateEntities(
+    entities,
+    context,
+    declared.map((i) => i.name)
+  );
+  validateIntents(declared, context, {
+    legacyShortcutCount,
+    entityNames: entities.map((e) => e.name),
+  });
+  for (const entity of entities) {
+    plans.push({
+      fileName: `${entity.name}.entity.swift`,
+      contents: generateEntitySwift(entity),
+      targetNames: ['MAIN'],
+    });
+  }
+}
+
 function pushAppIntentPlans(
   plans: GeneratedFilePlan[],
   target: TargetConfig
@@ -145,12 +184,11 @@ function pushAppIntentPlans(
   const declared = target.intents ?? [];
   const legacyShortcuts = (target.ios?.appShortcuts ??
     []) as AppShortcutConfig[];
-  validateIntents(declared, `Target "${target.name}"`, legacyShortcuts.length);
+  pushEntityPlans(plans, target, legacyShortcuts.length);
   const shortcuts: AppShortcutConfig[] = [
     ...legacyShortcuts,
     ...shortcutEntriesForIntents(declared),
   ];
-
   for (const intent of declared) {
     plans.push({
       fileName: `${intent.name}.generated.swift`,
@@ -235,6 +273,56 @@ function pushRunIntentPlans(
   }
 }
 
+/** Refreshes App Shortcut parameters and Spotlight after `setEntities`. */
+function pushEntityIndexerPlan(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const entities = targets
+    .filter((t) => t.type === 'app-intent')
+    .flatMap((t) => t.entities ?? []);
+  if (entities.length === 0) return;
+  const hasShortcuts = plans.some(
+    (p) => p.fileName === 'ExpoTargetsAppShortcuts.swift'
+  );
+  plans.push({
+    fileName: `${ENTITY_INDEXER_CLASS}.swift`,
+    contents: generateEntityIndexerSwift(
+      entities,
+      hasShortcuts ? 'ExpoTargetsAppShortcuts' : null
+    ),
+    targetNames: ['MAIN'],
+  });
+}
+
+/** One Focus filter per app: the struct name is fixed. */
+function pushFocusFilterPlan(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const owners = targets.filter(
+    (t) => t.type === 'app-intent' && t.focusFilter
+  );
+  if (owners.length === 0) return;
+  if (owners.length > 1) {
+    throw new Error(
+      `[expo-targets] Only one target may declare focusFilter (found: ${owners.map((t) => t.name).join(', ')}).`
+    );
+  }
+  const [owner] = owners;
+  const filter = owner.focusFilter as FocusFilterConfig;
+  validateFocusFilter(
+    filter,
+    `Target "${owner.name}"`,
+    (owner.entities ?? []).map((e) => e.name)
+  );
+  plans.push({
+    fileName: `${FOCUS_FILTER_TYPE}.swift`,
+    contents: generateFocusFilterSwift(filter),
+    targetNames: ['MAIN'],
+  });
+}
+
 export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   validateIntentReferences(targets);
   const plans: GeneratedFilePlan[] = [];
@@ -244,6 +332,8 @@ export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
     pushAppIntentPlans(plans, target);
   }
   pushRunIntentPlans(plans, targets);
+  pushEntityIndexerPlan(plans, targets);
+  pushFocusFilterPlan(plans, targets);
   return plans;
 }
 
@@ -388,6 +478,19 @@ function wireGeneratedFilesToXcode(options: {
   }
 }
 
+/** User-owned Swift the config's `intents` name: hooks and snippet views. */
+function requiredUserSwiftFiles(target: TargetConfig): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const intent of target.intents ?? []) {
+    const hook = resolvePerform(intent).hook;
+    if (hook) out.set(hook, generateIntentSwiftHookStub(hook, intent));
+    if (intent.snippet) {
+      out.set(intent.snippet, generateSnippetViewStub(intent.snippet));
+    }
+  }
+  return out;
+}
+
 function findPerformHookPaths(targetsRoot: string, hookFile: string): string[] {
   const hits: string[] = [];
   for (const dir of fs.readdirSync(targetsRoot)) {
@@ -457,15 +560,15 @@ function wirePerformHooksToMainApp(options: {
   const appIntentTargets = targets.filter((t) => t.type === 'app-intent');
   for (const target of appIntentTargets) {
     const intents = (target.ios?.appIntents ?? []) as AppIntentHostConfig[];
-    const hooks = [
-      ...intents.map((i) => i.performHook),
-      ...(target.intents ?? [])
-        .map((i) => resolvePerform(i).hook)
-        .filter((h): h is string => Boolean(h)),
-    ];
+    const required = requiredUserSwiftFiles(target);
+    const hooks = [...intents.map((i) => i.performHook), ...required.keys()];
     for (const hook of hooks) {
       const hookFile = `${hook}.swift`;
-      for (const absolute of findPerformHookPaths(targetsRoot, hookFile)) {
+      const paths = locateUserSwift(target, targetsRoot, {
+        name: hook,
+        required,
+      });
+      for (const absolute of paths) {
         addHookFileToMainApp({
           project,
           platformRoot,
@@ -477,6 +580,24 @@ function wirePerformHooksToMainApp(options: {
       }
     }
   }
+}
+
+/** Paths of a user Swift file; throws with a stub when a required one is missing. */
+function locateUserSwift(
+  target: TargetConfig,
+  targetsRoot: string,
+  hook: { name: string; required: Map<string, string> }
+): string[] {
+  const { required } = hook;
+  const hookFile = `${hook.name}.swift`;
+  const found = findPerformHookPaths(targetsRoot, hookFile);
+  const stub = required.get(hook.name);
+  if (found.length === 0 && stub) {
+    throw new Error(
+      `[expo-targets] Target "${target.name}" needs targets/<dir>/ios/${hookFile}. Create it, for example:\n\n${stub}`
+    );
+  }
+  return found;
 }
 
 function ensureWrittenPaths(
