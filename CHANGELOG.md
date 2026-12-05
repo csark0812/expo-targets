@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-05
+
 ### Added
 
 - iOS: `ios.keychainSharing` shares the host app's keychain with a target. It copies the host's `keychain-access-groups`, or joins the host's app id group when it declares none.
