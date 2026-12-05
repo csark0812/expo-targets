@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "ET Share Expo UI",
+    "slug": "example-share-expo-ui",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.expotargets.example.shareexpoui",
+      "deploymentTarget": "16.4",
+      "infoPlist": {
+        "CFBundleDisplayName": "ET Share Expo UI"
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#ffffff",
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-targets",
+        {
+          "debug": true
+        }
+      ]
+    ],
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.expotargets.example.shareexpoui"
+    }
+  }
+}

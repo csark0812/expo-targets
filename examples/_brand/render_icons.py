@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # (package relative to examples/, accent hex)
 PACKAGES: list[tuple[str, str]] = [
     ("share", "#2DD4BF"),
+    ("share-expo-ui", "#5EEAD4"),
     ("action", "#F59E0B"),
     ("clip", "#38BDF8"),
     ("messages", "#4ADE80"),

@@ -690,6 +690,24 @@
       "name": "@expo-targets/example-share",
       "version": "1.0.0",
       "dependencies": {
+        "expo": "~58.1.1",
+        "expo-asset": "~58.0.21",
+        "expo-splash-screen": "~58.0.15",
+        "expo-status-bar": "~58.0.5",
+        "expo-targets": "workspace:*",
+        "react": "19.3.0",
+        "react-native": "0.88.1",
+      },
+      "devDependencies": {
+        "@babel/core": "^7.29.0",
+        "@types/react": "~19.3.0",
+        "typescript": "~6.0.3",
+      },
+    },
+    "examples/share-expo-ui": {
+      "name": "@expo-targets/example-share-expo-ui",
+      "version": "1.0.0",
+      "dependencies": {
         "@expo/ui": "~58.1.0",
         "expo": "~58.1.1",
         "expo-asset": "~58.0.21",
@@ -932,7 +950,7 @@
     },
     "packages/expo-targets": {
       "name": "expo-targets",
-      "version": "2.6.4",
+      "version": "2.6.9",
       "bin": {
         "expo-targets": "./bin/expo-targets.js",
       },
@@ -1229,6 +1247,8 @@
     "@expo-targets/example-safari": ["@expo-targets/example-safari@workspace:examples/safari"],
 
     "@expo-targets/example-share": ["@expo-targets/example-share@workspace:examples/share"],
+
+    "@expo-targets/example-share-expo-ui": ["@expo-targets/example-share-expo-ui@workspace:examples/share-expo-ui"],
 
     "@expo-targets/example-shield-action": ["@expo-targets/example-shield-action@workspace:examples/shield-action"],
 
@@ -2605,6 +2625,8 @@
     "@expo-targets/example-safari/typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
 
     "@expo-targets/example-share/typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
+
+    "@expo-targets/example-share-expo-ui/typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
 
     "@expo-targets/example-shield-action/typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
 

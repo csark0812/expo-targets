@@ -14,6 +14,7 @@ on:
       - "packages/expo-targets/package.json"
       - "examples/widgets/**"
       - "examples/share/**"
+      - "examples/share-expo-ui/**"
       - "examples/clip/**"
       - "examples/app-intent/**"
       - "examples/authentication-services/**"
@@ -42,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [widgets, share, clip, app-intent, safari]
+        example: [widgets, share, share-expo-ui, clip, app-intent, safari]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
