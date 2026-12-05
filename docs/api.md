@@ -545,6 +545,8 @@ await AppIntents.clearPending(missed.map((c) => c.id));
 
 If no handler is registered when Siri runs the intent, the intent waits up to 2 seconds for JS to start. On iOS 26 and later it then continues in the foreground. On older iOS it queues the call.
 
+On Android the same handlers answer launcher shortcuts (see [configuration.md](./configuration.md#android-launcher-shortcuts)). `setEntities`, `getEntities`, `getPending` and `clearPending` work the same way. `getFocusFilter` returns `null`.
+
 ## Control
 
 iOS 18 Control Center buttons declared on a widget target's `ios.controls` ([widgets.md](./widgets.md#control-center-controls)).

@@ -1703,6 +1703,10 @@ useAppIntent('Reorder', ({ dish }) => reorder(dish.id)); // dish = { id, title, 
 
 Prebuild generates an `AppEntity` and an `EntityStringQuery` per entity. The query matches on title and synonyms. `setEntities` refreshes App Shortcut phrases. With `spotlight: true` it also re-indexes that kind in Spotlight (`IndexedEntity`, iOS 18+). Catalogs live in UserDefaults, so keep each to a few hundred items. An entity parameter cannot have a `default`.
 
+#### Android launcher shortcuts
+
+Add `"android"` to the target's `platforms` and each intent with `shortcuts` becomes a launcher shortcut (long-press the app icon). The label is the first entry's `shortTitle`, or the intent `title`. Tapping it opens the app and runs the same `useAppIntent` handler with the parameters' defaults, and a returned `dialog` shows as a toast. Calls made before the handler registers are delivered when it does. Launchers show four shortcuts, so only the first four are generated. An intent is skipped, with a prebuild warning, when it uses a Swift `perform` or has a parameter with no `default` that is not `optional`. If the main activity already declares `android.app.shortcuts`, the plugin leaves it alone and warns.
+
 #### Focus filters
 
 `focusFilter` on the same target adds your app to Settings > Focus > Focus Filters. The user picks values for each Focus, and JS reads them:
