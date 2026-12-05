@@ -2,7 +2,7 @@
 
 **Source of truth for** `target.config` options and extension types.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-05 -->
 
 > **Orphan-stub freeze:** do not add new `ExtensionType` values without registry, scaffold, example, and agent-device row. See [deprecations.md](./deprecations.md). Widgets policy: [widgets.md](./widgets.md).
 
@@ -168,6 +168,7 @@ Add iOS-specific options under the `ios` key:
 | `frameworks`        | _by type_ | Additional frameworks to link                                                                                                                                                                               |
 | `nativeLink`        | `entry`   | RN `entry` targets only. `entry` strips unused autolinked packages from the provider and the `Pods-<Target>` linker. `host` keeps the old fat host copy. |
 | `synchronizedFolder` | `false` | Code targets only. Reference `targets/<name>/ios` as an Xcode 16 synchronized folder. See [Synchronized folder](#synchronized-folder-xcode-16). |
+| `keychainSharing` | `false` | Share the host app's keychain. Copies the host's `keychain-access-groups`, or joins the host's app id group (`$(AppIdentifierPrefix)<host bundle id>`) when it declares none. A `keychain-access-groups` entry in `entitlements` wins. Also sent to EAS credentials. |
 | `entitlements`      | `{}`      | Custom entitlements                                                                                                                                                                                         |
 | `infoPlist`         | `{}`      | Custom Info.plist entries (deep merged with defaults)                                                                                                                                                       |
 | `icon`              | —         | Path to extension icon file                                                                                                                                                                                 |
