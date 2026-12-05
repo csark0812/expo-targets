@@ -94,3 +94,47 @@ test('appClipDomains rewrites only applinks', () => {
   expect(appClipDomains(host[DOMAINS])).toEqual(['appclips:example.com']);
   expect(appClipDomains(undefined)).toEqual([]);
 });
+
+describe('resolveTargetEntitlements keychain sharing', () => {
+  const KEYCHAIN = 'keychain-access-groups';
+
+  test('is off by default', () => {
+    expect(
+      resolveTargetEntitlements({
+        type: 'share',
+        mainBundleIdentifier: 'com.example.app',
+        mainEntitlements: { [KEYCHAIN]: ['$(AppIdentifierPrefix)shared'] },
+      })
+    ).not.toHaveProperty(KEYCHAIN);
+  });
+
+  test('copies host groups, else joins the host app id group', () => {
+    expect(
+      resolveTargetEntitlements({
+        type: 'share',
+        keychainSharing: true,
+        mainBundleIdentifier: 'com.example.app',
+        mainEntitlements: { [KEYCHAIN]: ['$(AppIdentifierPrefix)shared'] },
+      })[KEYCHAIN]
+    ).toEqual(['$(AppIdentifierPrefix)shared']);
+    expect(
+      resolveTargetEntitlements({
+        type: 'widget',
+        keychainSharing: true,
+        mainBundleIdentifier: 'com.example.app',
+        forEas: true,
+      })[KEYCHAIN]
+    ).toEqual(['$(AppIdentifierPrefix)com.example.app']);
+  });
+
+  test('an explicit keychain-access-groups entry wins', () => {
+    expect(
+      resolveTargetEntitlements({
+        type: 'share',
+        keychainSharing: true,
+        configured: { [KEYCHAIN]: ['$(AppIdentifierPrefix)mine'] },
+        mainBundleIdentifier: 'com.example.app',
+      })[KEYCHAIN]
+    ).toEqual(['$(AppIdentifierPrefix)mine']);
+  });
+});

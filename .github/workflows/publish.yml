@@ -37,13 +37,15 @@ jobs:
         with:
           bun-version-file: .bun-version
 
+      # Same Node as test.yml: the TS target-config regression requires 22.13.0 under CI.
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "22.13.0"
           registry-url: https://registry.npmjs.org
 
       - name: Install npm (OIDC provenance)
-        run: npm install -g npm@latest
+        # npm 12 needs Node >=22.22; npm 11.5.1+ supports OIDC trusted publishing on 22.13.
+        run: npm install -g npm@11
 
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
@@ -61,6 +63,8 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUMP_TYPE: ${{ inputs.bump_type }}
           PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: scripts/release-version.sh
 
       # Build once, after the version bump, so the package reports its new version.

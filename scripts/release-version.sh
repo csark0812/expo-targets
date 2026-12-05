@@ -6,6 +6,8 @@
 #   VERSION      explicit version (workflow_dispatch), may be empty
 #   BUMP_TYPE    patch|minor|major (workflow_dispatch fallback)
 #   PR_LABELS    JSON array of PR label names (pull_request merge)
+#   PR_TITLE     merged PR title (CHANGELOG fallback entry), may be empty
+#   PR_NUMBER    merged PR number, may be empty
 # Output: NEW_VERSION=<x.y.z> appended to $GITHUB_OUTPUT (or stdout).
 set -euo pipefail
 
@@ -38,7 +40,10 @@ fi
 NEW_VERSION="$(node -p "require('./$PKG_DIR/package.json').version")"
 echo "NEW_VERSION=$NEW_VERSION" >> "${GITHUB_OUTPUT:-/dev/stdout}"
 
-git add "$PKG_DIR/package.json"
+# Cut the CHANGELOG release section (PR_TITLE / PR_NUMBER feed the fallback entry).
+bun scripts/release-changelog.ts "$NEW_VERSION"
+
+git add "$PKG_DIR/package.json" CHANGELOG.md
 if git diff --cached --quiet; then
   echo "Version already at $NEW_VERSION; skipping release commit"
 else

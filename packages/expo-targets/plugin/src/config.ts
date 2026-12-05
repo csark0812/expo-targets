@@ -200,6 +200,12 @@ interface BaseIosTargetConfig {
    * project's objectVersion to 77 (Xcode 16+). Code targets only.
    */
   synchronizedFolder?: boolean;
+  /**
+   * Share the host app's keychain: copies its `keychain-access-groups`, or
+   * joins the host's app id group when it declares none. A
+   * `keychain-access-groups` entry in `entitlements` wins.
+   */
+  keychainSharing?: boolean;
   entitlements?: Record<string, any>;
   infoPlist?: Record<string, any>;
 

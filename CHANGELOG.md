@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-05
+
 ### Added
 
+- iOS: `ios.keychainSharing` shares the host app's keychain with a target. It copies the host's `keychain-access-groups`, or joins the host's app id group when it declares none.
+- Releases now write CHANGELOG.md: the publish workflow moves `## [Unreleased]` notes under the new version, or files the merged PR's title when there are none.
 - iOS: App Intents declared in config and handled in JS. `intents` on an `app-intent` target generates typed `AppIntent` structs (string, int, double, bool, date, url and enum parameters), Siri phrases and dialogs. `useAppIntent` / `AppIntents.setHandler` answer them, and `AppIntents.getPending()` returns calls made while JS was not running. On iOS 26+ an intent continues in the foreground when JS is not running.
 - iOS: controls, widgets and Live Activities can run a config intent. Set `intent` (and `params`) on a button control, or use `Button(intent: ExpoTargetsRunIntent("Name", params: …))` in native SwiftUI. The intent runs in the app process as a `LiveActivityIntent`, and widgets and controls reload afterwards.
 - iOS: entities for App Intents. `entities` on an `app-intent` target plus `entity` parameters let Siri, Shortcuts and Spotlight (iOS 18+, `spotlight: true`) offer app data that JS supplies with `AppIntents.setEntities`.
@@ -18,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Publishing works again. The publish workflow now runs on Node 22.13.0 with npm 11, so the Node 22.13 regression test passes there. No release went out after PR 111.
 - iOS: an app-intent target with two or more App Shortcuts generated an `AppShortcutsProvider` that did not compile (entries were separated by commas).
 
 - A native widget target with two or more `ios.liveActivities` entries prebuilds again. The plugin passed the first entry as `liveActivity` next to the authored `ios.liveActivities` list, so the sealed WidgetBundle planner saw both forms and failed with "Use ios.liveActivities OR ios.liveActivity on a widget target, not both."
