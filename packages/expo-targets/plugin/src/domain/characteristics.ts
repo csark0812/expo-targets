@@ -425,9 +425,12 @@ const BASE_TYPE_CHARACTERISTICS: Record<
   'bg-download': {
     requiresCode: true,
     targetType: 'app_extension',
-    embedType: 'foundation-extension',
-    frameworks: [],
-    productType: 'com.apple.product-type.app-extension',
+    // Background Assets downloader is an ExtensionKit extension: `@main`
+    // struct, EXAppExtensionAttributes, embedded in Extensions/. installd
+    // rejects it with NSExtensionPrincipalClass / NSExtensionMainStoryboard.
+    embedType: 'extensionkit-extension',
+    frameworks: ['BackgroundAssets'],
+    productType: 'com.apple.product-type.extensionkit-extension',
     extensionPointIdentifier: 'com.apple.background-asset-downloader-extension',
     defaultUsesAppGroups: true,
     requiresEntitlements: true,
@@ -891,7 +894,6 @@ const BASE_TYPE_CHARACTERISTICS: Record<
  */
 const DEFAULT_PRINCIPAL_CLASSES: Partial<Record<ExtensionType, string>> = {
   spotlight: 'ImportExtension',
-  'bg-download': 'BackgroundDownloadHandler',
   'quicklook-thumbnail': 'ThumbnailProvider',
   'location-push': 'LocationPushService',
   'credentials-provider': 'CredentialProviderViewController',

@@ -437,7 +437,43 @@ export function getTargetInfoPlistForType(
     basePlist.ExpoTargetsConfig = options.targetsConfig;
   }
 
-  return plist.build(applyCustomProperties(context));
+  return plist.build(
+    stripExtensionKitNSExtension(
+      applyCustomProperties(context),
+      characteristics
+    )
+  );
+}
+
+/**
+ * ExtensionKit bundles (app-intent, bg-download) are described by
+ * EXAppExtensionAttributes only. installd rejects one that also carries
+ * NSExtension keys (NSExtensionPrincipalClass, NSExtensionMainStoryboard), so
+ * drop the dict. A custom NSExtensionPrincipalClass moves to EXPrincipalClass.
+ */
+function stripExtensionKitNSExtension(
+  plistObject: Record<string, any>,
+  characteristics: TypeCharacteristics
+): Record<string, any> {
+  if (
+    characteristics.productType !==
+      'com.apple.product-type.extensionkit-extension' ||
+    !plistObject.NSExtension
+  ) {
+    return plistObject;
+  }
+  const { NSExtension: nsExtension, ...rest } = plistObject;
+  const principal = nsExtension?.NSExtensionPrincipalClass;
+  if (
+    typeof principal === 'string' &&
+    !rest.EXAppExtensionAttributes?.EXPrincipalClass
+  ) {
+    rest.EXAppExtensionAttributes = {
+      ...(rest.EXAppExtensionAttributes || {}),
+      EXPrincipalClass: principal,
+    };
+  }
+  return rest;
 }
 
 /**

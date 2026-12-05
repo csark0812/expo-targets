@@ -264,7 +264,7 @@ Swift files in `targets/_shared/ios/` (next to your target folders, subfolders i
 | `action` | — |
 | `app-intent` | AppIntents |
 | `authentication-services` | AuthenticationServices |
-| `bg-download` | — |
+| `bg-download` | BackgroundAssets |
 | `broadcast-setup-ui` | ReplayKit |
 | `broadcast-upload` | ReplayKit |
 | `call-directory` | CallKit |

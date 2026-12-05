@@ -11,10 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Android (experimental): AppFunctions for config App Intents. `android.appFunctions: true` on an `app-intent` target exposes its JS-handled intents to Gemini and other agents on Android 16+ through androidx.appfunctions. They run the same `useAppIntent` handlers.
 
+## [2.6.2] - 2026-12-05
+
+### Fixed
+
+- Xcode 27 builds for auth-services, location-push, shield-action, bg-download ([#132](https://github.com/csark0812/expo-targets/pull/132))
+
 ## [2.6.1] - 2026-12-05
 
 ### Fixed
 
+- iOS: `bg-download` is now an ExtensionKit extension (`@main` `BADownloaderExtension`, `EXAppExtensionAttributes`, embedded in `Extensions/`). installd rejected the old appex because it set `NSExtensionPrincipalClass`. ExtensionKit targets never get an `NSExtension` dict; a custom `NSExtensionPrincipalClass` moves to `EXPrincipalClass`.
+- iOS: scaffolded handlers build on Xcode 27. `authentication-services` implements `beginAuthorization(with:)`, `location-push` takes a `[String: Any]` payload, and `shield-action` imports ManagedSettings and overrides `ShieldActionDelegate`.
 - iOS: a React Native `safari` target with an `entry` builds again on Xcode 27. The "Export Safari Web Bundle" phase now runs before Copy Bundle Resources, which copies the `popup.js` it writes; it used to run after it, and Xcode failed with "Cycle inside <Target>". Run `expo prebuild` again to move the phase in an existing project.
 - iOS: that phase (and `npx expo-targets export-safari`) no longer fails with "Could not locate a valid AppDelegate at root: …/ios". It looked for the Xcode project inside `ios/ios`.
 
