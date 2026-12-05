@@ -26,6 +26,9 @@ describe('widget push codegen', () => {
     expect(swift).toContain('UserDefaults(suiteName: "group.test.hello")');
     expect(swift).toContain('"HelloWidget:__widgetPushToken"');
     expect(swift).toContain('.supportedFamilies([])');
+    expect(swift).toContain(
+      'func expoTargetsWidgetPush() -> some WidgetConfiguration'
+    );
     expect(swift).toContain('.pushHandler(ExpoTargetsWidgetPushHandler.self)');
   });
 

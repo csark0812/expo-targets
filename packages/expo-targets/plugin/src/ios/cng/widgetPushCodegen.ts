@@ -13,9 +13,11 @@ export function widgetPushEnabled(target: Pick<TargetConfig, 'type' | 'ios'>) {
 
 /**
  * WidgetKit push (iOS 26). The handler stores the APNs token (hex) and the
- * installed widgets in the App Group, where the app reads them. The helper
- * widget has no families, so it never shows in the gallery; it only carries
- * `.pushHandler` so the extension gets a token on any deployment target.
+ * installed widgets in the App Group, where the app reads them.
+ * `.expoTargetsWidgetPush()` attaches it to a real widget on iOS 26+ (an
+ * opaque result may differ per `#available` branch, SE-0360). The helper
+ * widget has no families, so it never shows in the gallery; sealed bundles
+ * add it so the extension gets a token with no Swift changes.
  */
 export function generateWidgetPushSwift(options: {
   targetName: string;
@@ -26,6 +28,18 @@ export function generateWidgetPushSwift(options: {
   return `import Foundation
 import SwiftUI
 import WidgetKit
+
+extension WidgetConfiguration {
+  /// Attaches the WidgetKit push handler on iOS 26+; no-op before.
+  @MainActor
+  func expoTargetsWidgetPush() -> some WidgetConfiguration {
+    if #available(iOS 26.0, *) {
+      return self.pushHandler(${WIDGET_PUSH_HANDLER}.self)
+    } else {
+      return self
+    }
+  }
+}
 
 @available(iOS 26.0, *)
 struct ${WIDGET_PUSH_HANDLER}: WidgetPushHandler {

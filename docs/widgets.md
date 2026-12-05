@@ -280,15 +280,23 @@ Use the same `appGroup` as `target.config.json`.
 
 ## Push reloads (iOS 26)
 
-Set `"widgetPush": true` under `ios` on a widget target to let your server reload its widgets over APNs. Prebuild adds `aps-environment` to the widget extension and generates `ExpoTargetsWidgetPushHandler` plus a hidden helper widget (`ExpoTargetsWidgetPushWidget`, no families, so it never shows in the gallery) that carries `.pushHandler`. Sealed bundles include the helper. With your own `*Bundle.swift`, add it yourself:
+Set `"widgetPush": true` under `ios` on a widget target to let your server reload its widgets over APNs. Prebuild adds `aps-environment` to the widget extension and generates `ExpoTargetsWidgetPushHandler`. Attach it to your widget with the generated modifier, which is a no-op before iOS 26:
+
+```swift
+StaticConfiguration(kind: "HelloWidget", provider: Provider()) { entry in
+  HelloWidgetView(entry: entry)
+}
+.supportedFamilies([.systemSmall, .systemMedium])
+.expoTargetsWidgetPush()
+```
+
+Without Swift changes, sealed bundles (expo-ui widgets, or `ios.kinds` without your own `*Bundle.swift`) include `ExpoTargetsWidgetPushWidget`, a helper with no families that never shows in the gallery and only carries the handler. With your own bundle you can add it instead of the modifier:
 
 ```swift
 if #available(iOS 26.0, *) {
   ExpoTargetsWidgetPushWidget()
 }
 ```
-
-With an iOS 26 deployment target you can instead put `.pushHandler(ExpoTargetsWidgetPushHandler.self)` on your own widget configuration.
 
 WidgetKit gives the token to the widget extension, which stores it in the App Group. Read it from the widget handle:
 
