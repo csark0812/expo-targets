@@ -21,6 +21,7 @@ export function planEntitlements({
   mainBundleIdentifier,
   mainAppGroups,
   mainEntitlements,
+  keychainSharing,
   paths,
 }: {
   type: ExtensionType;
@@ -29,6 +30,7 @@ export function planEntitlements({
   mainBundleIdentifier?: string;
   mainAppGroups?: string[];
   mainEntitlements?: Record<string, any>;
+  keychainSharing?: boolean;
   paths: {
     platformProjectRoot: string;
     projectName: string;
@@ -57,6 +59,7 @@ export function planEntitlements({
     appGroup,
     mainBundleIdentifier,
     mainEntitlements: host,
+    keychainSharing,
   });
 
   const hostGroups = host[APP_GROUP_ENTITLEMENT_KEY];

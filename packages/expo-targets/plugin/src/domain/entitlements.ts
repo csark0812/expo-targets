@@ -9,6 +9,7 @@ import type { ExtensionType } from './types';
 
 const ASSOCIATED_DOMAINS_KEY = 'com.apple.developer.associated-domains';
 const PAYMENT_PASS_KEY = 'com.apple.developer.payment-pass-provisioning';
+export const KEYCHAIN_GROUPS_KEY = 'keychain-access-groups';
 
 /**
  * The one entitlements rule for an extension target. The Xcode
@@ -21,6 +22,8 @@ const PAYMENT_PASS_KEY = 'com.apple.developer.payment-pass-provisioning';
  * - App Clips: parent app id, on-demand install, and the host's `applinks:`
  *   domains rewritten to `appclips:` unless the clip lists its own domains.
  * - Wallet: payment pass provisioning (restricted, so never sent to EAS).
+ * - Keychain sharing (`ios.keychainSharing`): the host's keychain access
+ *   groups, else the host's own app id group, unless the target lists its own.
  */
 export function resolveTargetEntitlements({
   type,
@@ -28,6 +31,7 @@ export function resolveTargetEntitlements({
   appGroup,
   mainBundleIdentifier,
   mainEntitlements,
+  keychainSharing = false,
   forEas = false,
 }: {
   type: ExtensionType;
@@ -35,6 +39,7 @@ export function resolveTargetEntitlements({
   appGroup?: string;
   mainBundleIdentifier?: string;
   mainEntitlements?: Record<string, any>;
+  keychainSharing?: boolean;
   forEas?: boolean;
 }): Record<string, any> {
   const entitlements: Record<string, any> = { ...(configured || {}) };
@@ -50,7 +55,32 @@ export function resolveTargetEntitlements({
   if (type === 'wallet' || type === 'wallet-ui') {
     applyPaymentPass(entitlements, forEas);
   }
+  if (keychainSharing) {
+    applyKeychainSharing(entitlements, mainBundleIdentifier, mainEntitlements);
+  }
   return omitEmptyApplicationGroups(entitlements);
+}
+
+/**
+ * Share the host's keychain. Without its own `keychain-access-groups`, an app
+ * stores items under its app id, so that id is the group to join.
+ */
+function applyKeychainSharing(
+  entitlements: Record<string, any>,
+  mainBundleIdentifier: string | undefined,
+  mainEntitlements: Record<string, any> | undefined
+): void {
+  if (entitlements[KEYCHAIN_GROUPS_KEY]) {
+    return;
+  }
+  const hostGroups = mainEntitlements?.[KEYCHAIN_GROUPS_KEY];
+  if (Array.isArray(hostGroups) && hostGroups.length > 0) {
+    entitlements[KEYCHAIN_GROUPS_KEY] = [...hostGroups];
+  } else if (mainBundleIdentifier) {
+    entitlements[KEYCHAIN_GROUPS_KEY] = [
+      `$(AppIdentifierPrefix)${mainBundleIdentifier}`,
+    ];
+  }
 }
 
 function applyAppGroups(
