@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.10] - 2026-12-05
+
+### Changed
+
+- Keep expo-asset and platform-file imports linked in RN extensions ([#139](https://github.com/csark0812/expo-targets/pull/139))
+
 ## [2.6.9] - 2026-12-05
 
 ### Changed
