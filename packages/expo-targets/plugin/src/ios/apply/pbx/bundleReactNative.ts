@@ -50,26 +50,32 @@ if [[ -f "$PODS_ROOT/../.xcode.env.local" ]]; then
   source "$PODS_ROOT/../.xcode.env.local"
 fi
 
-\`"$NODE_BINARY" --print "require('path').dirname(require.resolve('react-native/package.json')) + '/scripts/react-native-xcode.sh'"\`
+# Bundle into a per-target staging dir. react-native-xcode.sh writes its
+# intermediate bundle to $CONFIGURATION_BUILD_DIR/main.jsbundle, a path every
+# RN target and the host share; parallel target builds race on it and an appex
+# can embed another target's JS. Stage per target, then copy into the product.
+ET_RN_OUT="$CONFIGURATION_BUILD_DIR"
+ET_RN_STAGE="$TARGET_TEMP_DIR/expo-targets-rn"
+rm -rf "$ET_RN_STAGE"
+mkdir -p "$ET_RN_STAGE/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+ET_RN_XCODE_SH=\`"$NODE_BINARY" --print "require('path').dirname(require.resolve('react-native/package.json')) + '/scripts/react-native-xcode.sh'"\`
+CONFIGURATION_BUILD_DIR="$ET_RN_STAGE" "$ET_RN_XCODE_SH" || exit $?
 
-# App Clip / appex: export:embed often leaves main.jsbundle in
-# CONFIGURATION_BUILD_DIR; Xcode's later "Create .app" can also drop an
-# in-wrapper copy. Persist a stable sidecar for the host embed phase.
-for candidate in \\
-  "$CONFIGURATION_BUILD_DIR/main.jsbundle" \\
-  "$TARGET_BUILD_DIR/main.jsbundle" \\
-  "$TARGET_BUILD_DIR/$WRAPPER_NAME/main.jsbundle"
-do
-  if [[ -f "$candidate" ]]; then
-    WRAPPER="\${TARGET_BUILD_DIR}/\${WRAPPER_NAME}"
-    mkdir -p "$WRAPPER"
-    cp "$candidate" "$WRAPPER/main.jsbundle" || true
-    # Sidecar next to the .app so host post-embed can re-copy after Create.
-    cp "$candidate" "\${CONFIGURATION_BUILD_DIR}/\${PRODUCT_NAME}-main.jsbundle"
-    echo "expo-targets: placed main.jsbundle ($candidate → wrapper + sidecar)"
-    break
-  fi
-done
+# Copy this target's own bundle and assets into its product (and into
+# TARGET_BUILD_DIR when it differs, e.g. archives), plus a stable sidecar for
+# the host post-embed phase (App Clip).
+ET_RN_RES="$ET_RN_STAGE/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+if [[ -f "$ET_RN_RES/main.jsbundle" ]]; then
+  for dest in \\
+    "$ET_RN_OUT/$UNLOCALIZED_RESOURCES_FOLDER_PATH" \\
+    "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+  do
+    mkdir -p "$dest"
+    ditto "$ET_RN_RES" "$dest"
+  done
+  cp "$ET_RN_RES/main.jsbundle" "\${ET_RN_OUT}/\${PRODUCT_NAME}-main.jsbundle"
+  echo "expo-targets: placed $PRODUCT_NAME main.jsbundle (staged → wrapper + sidecar)"
+fi
 `;
 }
 
