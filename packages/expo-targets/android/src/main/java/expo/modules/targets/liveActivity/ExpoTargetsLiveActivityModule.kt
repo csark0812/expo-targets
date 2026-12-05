@@ -90,19 +90,16 @@ class ExpoTargetsLiveActivityModule : Module() {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
           .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      if (Build.VERSION.SDK_INT < 36) {
-        ctx.startActivity(fallback)
-        return@AsyncFunction
-      }
+      val promoted =
+        Intent(ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
+          .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       try {
-        ctx.startActivity(
-          Intent(ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        ctx.startActivity(if (Build.VERSION.SDK_INT >= 36) promoted else fallback)
       } catch (_: ActivityNotFoundException) {
         ctx.startActivity(fallback)
       }
+      Unit
     }
 
     AsyncFunction("end") { activityId: String -> endActivity(activityId) }
