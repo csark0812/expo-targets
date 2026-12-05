@@ -212,6 +212,11 @@ export class DeviceSession {
     if (app) await this.launchApp(app, { terminateRunning: false });
   }
 
+  /** True once an app (or URL) has been opened in this agent-device session. */
+  get hasOpenSession(): boolean {
+    return this.opened;
+  }
+
   async accessibilityTree(): Promise<AccessibilityNode[]> {
     if (!this.opened) {
       throw new AgentDeviceCapabilityError(
