@@ -14,9 +14,9 @@
     "releaseTag": "v0.21.46-et.1",
     "releaseUrl": "https://github.com/csark0812/agent-device/releases/tag/v0.21.46-et.1",
     "tarballUrl": "https://github.com/csark0812/agent-device/releases/download/v0.21.46-et.1/csark0812-agent-device-0.21.46-et.1.tgz",
-    "tarballSha1": "pending-release",
-    "integrity": "pending-release",
-    "publishStatus": "pending-release"
+    "tarballSha1": "b755e31232f512e755d0e10a8e61a1f5d5debb93",
+    "integrity": "sha512-gSxQdoln9kKjMwvGEB58HdKASg66e3AEM9PneTokHTSNixr7Xs7flMOrlrjXJ37Gwzu6IpTiaarUkgoG3il+rg==",
+    "publishStatus": "public-github-release"
   },
   "contributions": [
     {
