@@ -155,6 +155,41 @@ private func ${name}Alert(_ options: [String: Any]) -> AlertConfiguration? {
   )
 }
 
+/// \`startAt\` schedules the start (iOS 26+); \`style\` is standard or transient (iOS 18+).
+@available(iOS 16.2, *)
+private func ${name}Request(
+  _ attributes: ${name},
+  _ content: ActivityContent<${name}.ContentState>,
+  _ options: [String: Any]
+) throws -> Activity<${name}> {
+  let pushType = ${name}PushType(options)
+  if let start = ExpoTargetsLiveActivityOptions.startDate(options) {
+    guard #available(iOS 26.0, *) else { throw ${name}ScheduleUnavailable() }
+    let alert = ${name}Alert(options) ?? AlertConfiguration(
+      title: "", body: "", sound: .default
+    )
+    return try Activity.request(
+      attributes: attributes, content: content, pushType: pushType,
+      style: ${name}Style(options), alertConfiguration: alert, start: start
+    )
+  }
+  if #available(iOS 18.0, *), options["style"] is String {
+    return try Activity.request(
+      attributes: attributes, content: content, pushType: pushType, style: ${name}Style(options)
+    )
+  }
+  return try Activity.request(attributes: attributes, content: content, pushType: pushType)
+}
+
+@available(iOS 18.0, *)
+private func ${name}Style(_ options: [String: Any]) -> ActivityStyle {
+  options["style"] as? String == "transient" ? .transient : .standard
+}
+
+private struct ${name}ScheduleUnavailable: LocalizedError {
+  var errorDescription: String? { "Scheduled Live Activities (startAt) require iOS 26+" }
+}
+
 @available(iOS 16.2, *)
 private func ${name}DismissalPolicy(_ options: [String: Any]) -> ActivityUIDismissalPolicy {
   if let ms = options["dismissalPolicy"] as? Double {
@@ -277,11 +312,7 @@ private final class ${name}BridgeRegistration {
           let options = ExpoTargetsLiveActivityOptions.dict(optionsJson)
           let attributes = ${name}JSON.attributes(from: attributesJson)
           let state = ${name}JSON.contentState(from: contentStateJson)
-          let activity = try Activity.request(
-            attributes: attributes,
-            content: ${name}Content(state, options),
-            pushType: ${name}PushType(options)
-          )
+          let activity = try ${name}Request(attributes, ${name}Content(state, options), options)
           ${name}Observer.shared.watch(activity)
           return activity.id
         },

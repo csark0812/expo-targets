@@ -188,6 +188,42 @@ if (!(await canPostLiveUpdates())) await openLiveUpdateSettings();
 
 The library manifest declares `POST_PROMOTED_NOTIFICATIONS` (install-time). The channel is `IMPORTANCE_LOW`, which still promotes. Before Android 16 the same calls post a regular ongoing notification with a plain progress bar and the countdown, and `canPostLiveUpdates()` returns false. The user can turn Live Updates off per app, and OEMs may add their own rules. Use them for ongoing, user-started, time-sensitive work (rides, deliveries, timers), as Google's [guidelines](https://developer.android.com/develop/ui/views/notifications/live-update) say.
 
+### Scheduled start and buttons
+
+On iOS 26, `startAt` schedules an activity. The system starts it at that time even when the app is in the background, and shows `alert` when it does. Until then its state is `pending`. `style: 'transient'` (iOS 18+) keeps an activity in the Dynamic Island only:
+
+```ts
+const id = await orderLive.start({
+  attributes: { orderId: '12' },
+  contentState: { status: 'Kickoff soon', progress: 0 },
+  startAt: kickoff, // Date or ms since epoch
+  alert: { title: 'Game on', body: 'Kickoff is starting' },
+  replaceExisting: false,
+});
+```
+
+`startAt` throws on Android, and the native module rejects it before iOS 26. Scheduled activities count toward the system's limit on running activities.
+
+Buttons in a native Live Activity can fire JS events without opening the app. Prebuild generates `ExpoTargetsLiveActivityAction` (a `LiveActivityIntent`, iOS 17+) whenever a widget target has a native Live Activity:
+
+```swift
+Button(intent: ExpoTargetsLiveActivityAction(
+  "pause", activityId: context.activityID, attributes: OrderAttributes.self, params: ["step": 2]
+)) {
+  Label("Pause", systemImage: "pause.fill")
+}
+```
+
+```ts
+const sub = orderLive.addActionListener(({ action, activityId, params }) => {
+  if (action === 'pause') orderLive.update(activityId, { status: 'Paused', progress: 0.5 });
+});
+// Taps that arrived before a listener existed (cold start):
+const missed = await LiveActivity.getPendingActions();
+```
+
+iOS runs the intent in the app process. Taps reach the listener while JS runs; otherwise they wait in `getPendingActions()` (up to 50). Leave out `attributes:` and every handle's listener sees the tap. To run a config-declared App Intent instead, use `ExpoTargetsRunIntent` (below).
+
 ## Scaffolding
 
 ```bash

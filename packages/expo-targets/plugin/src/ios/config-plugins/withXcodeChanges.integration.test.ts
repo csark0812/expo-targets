@@ -417,6 +417,9 @@ describe('withExpoTargets integration multiple Live Activities', () => {
     expect(generatedHostSwift(projectRoot)).toEqual([
       'DeliveryAttributes.swift',
       'DeliveryAttributesBridge.swift',
+      'ExpoTargetsLiveActivityAction.swift',
+      'ExpoTargetsLiveActivityActionHandler.swift',
+      'ExpoTargetsLiveActivityActionHandlerExtension.swift',
       'WorkoutAttributes.swift',
       'WorkoutAttributesBridge.swift',
     ]);

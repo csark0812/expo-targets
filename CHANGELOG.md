@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- iOS 26: scheduled Live Activities. `start({ startAt, alert })` starts an activity later, even with the app in the background; `style: 'transient'` (iOS 18+) keeps it in the Dynamic Island.
+- iOS 17: Live Activity buttons that fire JS events. Prebuild generates `ExpoTargetsLiveActivityAction` for native Live Activities; listen with `handle.addActionListener()` and read missed taps with `LiveActivity.getPendingActions()`.
+
 ## [2.6.6] - 2026-12-05
 
 ### Added

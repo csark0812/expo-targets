@@ -487,7 +487,9 @@ Live Activities belong to a **widget target folder**. Export handles from the ta
 
 - **Preferred:** `createTarget('PoplWidgets').liveActivity('DynamicIslandAttributes')` (omit the name when the folder declares exactly one Live Activity).
 - **Global helpers:** `areLiveActivitiesEnabled()`, `endAllLiveActivities()`, and id-based `LiveActivity.update(id, …)` / `LiveActivity.end(id)` / `LiveActivity.getPushToken(id)` when you only store the activity id in app code.
-- **Push and lifecycle (iOS):** handles also expose `getPushToken(id)`, `addPushTokenListener`, `addPushToStartTokenListener` and `addStateListener`. `start` accepts `staleDate`, `relevanceScore` and `channelId`; `update(id, state, { staleDate, relevanceScore, alert })`; `end(id, { contentState, dismissalPolicy })`. See [widgets.md](widgets.md#push-updates-alerts-and-dismissal).
+- **Push and lifecycle (iOS):** handles also expose `getPushToken(id)`, `addPushTokenListener`, `addPushToStartTokenListener` and `addStateListener`. `start` accepts `staleDate`, `relevanceScore`, `channelId`, `startAt` + `alert` (scheduled start, iOS 26) and `style` (iOS 18); `update(id, state, { staleDate, relevanceScore, alert })`; `end(id, { contentState, dismissalPolicy })`. See [widgets.md](widgets.md#push-updates-alerts-and-dismissal).
+- **Buttons (iOS 17):** `handle.addActionListener` gets taps on `ExpoTargetsLiveActivityAction` buttons; `LiveActivity.getPendingActions()` returns taps from before JS listened. See [widgets.md](widgets.md#scheduled-start-and-buttons).
+- **Widget push (iOS 26):** widget handles with `ios.widgetPush` expose `getPushToken()`, `getPushInfo()` and `addPushTokenListener`. See [widgets.md](widgets.md#push-reloads-ios-26).
 - **Deprecated:** `LiveActivity.create`, `createLiveActivity`, and `LiveActivity.start(attributesName, …)` — doctor warns; use folder handles instead.
 
 - **iOS:** ActivityKit (16.2+). Attributes and the host bridge are CNG into `ios/*/ExpoTargetsGenerated/` (gitignored). Activity UI stays under `targets/<widget>/ios/`.
