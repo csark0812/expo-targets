@@ -63,7 +63,7 @@ targets/my-widget/
 | Field              | Default     | Description                                                                                                                                                      |
 | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `displayName`      | `name`      | Drawer label only (`CFBundleDisplayName` / `CFBundleName` on iOS; widget picker). Xcode product, Pod target, and pbx name use `name` (`Messages` → `MessagesTarget`). |
-| `appGroup`         | _inherited_ | App Group ID. When omitted, inherits from your main app's `app.json` entitlements (see [App Group Inheritance](#app-group-inheritance) below) |
+| `appGroup`         | _inherited for data-sharing types_ | App Group ID. When omitted, widget, share, action, messages, keyboard, spotlight, file-provider, bg-download and watch-widget targets inherit your main app's group; every other type gets no App Group unless you set this (see [App Group Inheritance](#app-group-inheritance) below) |
 | `entry`            | —           | React Native entry point for share, action, clip, and messages (see [Entry Field](#entry-field) below)                                                                  |
 | `excludedPackages` | auto for RN `entry` | Force-strip extra packages from the nested `ExpoModulesProvider` and the extension linker. For RN `entry` targets, unused autolinked host packages are stripped by default. Crash-class packages (`expo-updates`, `expo-dev-client`, `expo-dev-launcher`, `expo-dev-menu`) always merge. Do not use this field as a keep-list. |
 | `linkedPackages` | `[]` | Force-keep these autolinked packages on the extension when the JS entry does not import them. |
@@ -119,6 +119,8 @@ When you omit `appGroup` in your target config, it inherits automatically from y
 ```
 
 The first App Group in the array is used. When no App Group is configured anywhere, prebuild adds `group.<ios.bundleIdentifier>` to the app, and every target that needs one inherits it, so most apps need neither the entitlement nor `appGroup`. At runtime, `new AppGroupStorage()` and `clearSharedData()` default to the same group.
+
+Only these types inherit the host group: `widget`, `share`, `action`, `messages`, `keyboard`, `spotlight`, `file-provider`, `bg-download` and `watch-widget` (`defaultUsesAppGroups` in the plugin's type ledger). Any other target that reads or writes shared data (for example `safari`, `content-blocker`, `photo-editing`, `quicklook-preview`, `notification-service`) must set `appGroup`, usually to the same `group.<ios.bundleIdentifier>`. Without it the extension is signed with no App Group, and `AppGroupStorage` writes land in the extension's own container, where the host never sees them.
 
 **App Clips** do not inherit host App Groups. If the Clip does not share data, omit `appGroup` and do not set `com.apple.security.application-groups`. An empty list also omits the key, so AdHoc codesign can match a Clip profile that has no App Groups capability. Set `appGroup` or a non-empty group list only when the Clip shares data with the host.
 
