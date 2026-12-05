@@ -10,6 +10,13 @@
       {
         "name": "HelloExpoUi",
         "displayName": "Hello Expo UI",
+        "supportedFamilies": [
+          "systemSmall",
+          "systemMedium",
+          "systemLarge",
+          "systemExtraLargePortrait"
+        ],
+        "mountingStyles": ["elevated"],
         "configuration": {
           "title": "Hello Expo UI Configuration",
           "parameters": {
@@ -25,7 +32,8 @@
         "name": "HelloExpoUiCompact",
         "displayName": "Hello Expo UI Compact",
         "description": "Compact picker row (not a second size of Hello Expo UI)",
-        "supportedFamilies": ["systemSmall"]
+        "supportedFamilies": ["systemSmall"],
+        "mountingStyles": ["recessed"]
       }
     ],
     "liveActivity": {

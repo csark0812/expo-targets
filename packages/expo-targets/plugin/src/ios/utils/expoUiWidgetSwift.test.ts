@@ -99,3 +99,42 @@ describe('widget bundles with controls', () => {
     expect(src).not.toContain('iOS 18.0');
   });
 });
+
+describe('expo-ui widget platform options', () => {
+  test('extra-large portrait is added behind iOS 27', () => {
+    const swift = generateExpoUiWidgetSwift({
+      name: 'Big',
+      supportedFamilies: ['systemLarge', 'systemExtraLargePortrait'],
+    });
+    expect(swift).toContain(
+      '.supportedFamilies(expoTargetsSupportedFamilies())'
+    );
+    expect(swift).toContain('var families: [WidgetFamily] = [.systemLarge]');
+    expect(swift).toContain(
+      'if #available(iOS 27.0, *) {\n    families.append(.systemExtraLargePortrait)'
+    );
+  });
+
+  test('plain families stay a literal', () => {
+    const swift = generateExpoUiWidgetSwift({
+      name: 'Small',
+      supportedFamilies: ['systemSmall'],
+    });
+    expect(swift).toContain('.supportedFamilies([.systemSmall])');
+    expect(swift).not.toContain('expoTargetsSupportedFamilies');
+  });
+
+  test('mounting styles use the iOS 26 modifier behind #available', () => {
+    const swift = generateExpoUiWidgetSwift({
+      name: 'Wall',
+      mountingStyles: ['recessed'],
+      configuration: {
+        parameters: {
+          label: { type: 'string', title: 'Label', default: 'Hi' },
+        },
+      },
+    });
+    expect(swift).toContain('.expoTargetsMountingStyles()');
+    expect(swift).toContain('return self.supportedMountingStyles([.recessed])');
+  });
+});
