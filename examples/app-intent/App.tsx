@@ -1,5 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
-import { AppGroupStorage, AppIntents, useAppIntent } from 'expo-targets';
+import {
+  AppGroupStorage,
+  AppIntents,
+  useAppIntent,
+  useFocusFilter,
+} from 'expo-targets';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Linking,
@@ -96,6 +101,13 @@ function AppIntentActions({
   );
 }
 
+/** Settings > Focus > Focus Filters (target.config.json `focusFilter`). */
+function FocusFilterStatus() {
+  const [focus, setFocus] = useState('none');
+  useFocusFilter((params) => setFocus(String(params?.prompts ?? 'none')));
+  return <Text testID="text-focus-filter">focus prompts: {focus}</Text>;
+}
+
 export default function App() {
   const [ready, setReady] = useState(false);
   const [payload, setPayload] = useState('none');
@@ -121,6 +133,19 @@ export default function App() {
     refresh();
   });
 
+  useAppIntent('ETOpenTag', ({ tag }) => {
+    storage.set('ai:result', JSON.stringify({ tag }));
+    refresh();
+  });
+
+  useEffect(() => {
+    // Siri, Shortcuts and Spotlight offer these for the `tag` parameter.
+    AppIntents.setEntities('ETJournalTag', [
+      { id: 'work', title: 'Work', synonyms: ['job'] },
+      { id: 'family', title: 'Family', subtitle: 'Home life' },
+    ]);
+  }, []);
+
   useEffect(() => {
     AppIntents.getPending().then((calls) => {
       if (calls.length === 0) return;
@@ -142,6 +167,7 @@ export default function App() {
       <Text style={styles.title}>ET AppIntent</Text>
       <Text testID="status-target-ready">{ready ? 'ready' : 'loading'}</Text>
       <Text testID="text-extension-type">app-intent</Text>
+      <FocusFilterStatus />
       <Text testID="text-bundle-suffix">
         com.expotargets.example.app-intent
       </Text>

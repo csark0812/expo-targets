@@ -2,9 +2,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { IntentConfig } from '../../config';
 import {
+  generateFocusFilterSwift,
   generateIntentSwift,
+  mainAppSwiftFiles,
   shortcutEntriesForIntents,
   templatePhrase,
+  validateFocusFilter,
   validateIntents,
 } from './intentsCodegen';
 
@@ -147,12 +150,85 @@ describe('validateIntents', () => {
     );
     expect(message).toContain('enum needs options');
     expect(message).toContain('must include ${applicationName}');
-    expect(message).toContain('can only use enum parameters');
+    expect(message).toContain('can only use enum or entity parameters');
   });
 
   test('caps App Shortcuts at 10 including legacy ones', () => {
-    expect(() => validateIntents([reorder], 'T', 10)).toThrow(
-      'Apple allows at most 10'
+    expect(() =>
+      validateIntents([reorder], 'T', { legacyShortcutCount: 10 })
+    ).toThrow('Apple allows at most 10');
+  });
+});
+
+describe('snippets', () => {
+  test('a snippet view joins the result', () => {
+    const out = generateIntentSwift({
+      name: 'Show',
+      title: 'Show',
+      snippet: 'ShowSnippet',
+    });
+    expect(out).toContain('ProvidesDialog & ShowsSnippetView {');
+    expect(out).toContain(
+      'view: ShowSnippet(params: params, value: resultValue))'
     );
+  });
+
+  test('snippet must be a Swift identifier', () => {
+    expect(() =>
+      validateIntents([{ name: 'S', title: 'S', snippet: 'bad view' }], 'T')
+    ).toThrow('snippet must be a Swift view type name');
+  });
+});
+
+describe('mainAppSwiftFiles', () => {
+  test('lists perform hooks and snippet views once each', () => {
+    expect(
+      mainAppSwiftFiles([
+        { name: 'A', title: 'A', perform: { swift: 'AHook' }, snippet: 'View' },
+        { name: 'B', title: 'B', snippet: 'View' },
+        { name: 'C', title: 'C' },
+      ])
+    ).toEqual(['AHook.swift', 'View.swift']);
+    expect(mainAppSwiftFiles()).toEqual([]);
+  });
+});
+
+describe('focusFilter', () => {
+  const filter = {
+    title: 'Show projects',
+    parameters: [
+      {
+        name: 'project',
+        type: 'enum' as const,
+        default: 'work',
+        options: [
+          { value: 'work', title: 'Work' },
+          { value: 'home', title: 'Home' },
+        ],
+      },
+      { name: 'quiet', type: 'bool' as const, optional: true },
+    ],
+  };
+
+  test('generates a SetFocusFilterIntent that saves its values', () => {
+    const swift = generateFocusFilterSwift(filter);
+    expect(swift).toContain(
+      'struct ExpoTargetsFocusFilter: SetFocusFilterIntent'
+    );
+    expect(swift).toContain('enum ExpoTargetsFocusFilterProjectOption');
+    expect(swift).toContain('default: .option0');
+    expect(swift).toContain('var quiet: Bool?');
+    expect(swift).toContain('DisplayRepresentation(title: Self.title)');
+    expect(swift).toContain('ExpoTargetsFocusFilterStore.apply(params)');
+  });
+
+  test('every parameter needs a default or optional', () => {
+    expect(() =>
+      validateFocusFilter(
+        { title: '', parameters: [{ name: 'x', type: 'string' }] },
+        'Target "T"'
+      )
+    ).toThrow(/title is required[\s\S]*"x": needs a default/);
+    expect(() => validateFocusFilter(filter, 'Target "T"')).not.toThrow();
   });
 });

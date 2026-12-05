@@ -1,4 +1,5 @@
 import type {
+  FocusFilterConfig,
   IntentConfig,
   IntentParameterConfig,
   IntentShortcutConfig,
@@ -89,6 +90,21 @@ export function resolvePerform(intent: IntentConfig): {
   return { kind: p };
 }
 
+/**
+ * User Swift files (perform hooks and snippet views) that compile into the
+ * host app only. They can use host-only types such as `ExpoTargetsRunIntent`,
+ * so the App Intents extension must not compile them.
+ */
+export function mainAppSwiftFiles(intents: IntentConfig[] = []): string[] {
+  const names = new Set<string>();
+  for (const intent of intents) {
+    const hook = resolvePerform(intent).hook;
+    if (hook) names.add(`${hook}.swift`);
+    if (intent.snippet) names.add(`${intent.snippet}.swift`);
+  }
+  return [...names];
+}
+
 const PARAM_TYPES = new Set([
   'string',
   'int',
@@ -97,6 +113,7 @@ const PARAM_TYPES = new Set([
   'date',
   'url',
   'enum',
+  'entity',
 ]);
 // biome-ignore lint/suspicious/noTemplateCurlyInString: the phrase token users write
 const APP_NAME_TOKEN = '${applicationName}';
@@ -144,7 +161,24 @@ function defaultMatchesType(p: IntentParameterConfig): boolean {
   }
 }
 
-function validateParameter(p: IntentParameterConfig, where: string): string[] {
+function validateEntityParam(
+  p: IntentParameterConfig,
+  pw: string,
+  entities: Set<string>
+): string[] {
+  if (!(p.entity && entities.has(p.entity))) {
+    return [`${pw}: entity must name one of this target's entities.`];
+  }
+  return p.default === undefined
+    ? []
+    : [`${pw}: entities cannot have a default.`];
+}
+
+function validateParameter(
+  p: IntentParameterConfig,
+  where: string,
+  entities: Set<string>
+): string[] {
   const pw = `${where} parameter "${p.name}"`;
   const errors: string[] = [];
   if (!SWIFT_IDENT.test(p.name) || SWIFT_KEYWORDS.has(p.name)) {
@@ -154,6 +188,8 @@ function validateParameter(p: IntentParameterConfig, where: string): string[] {
     errors.push(`${pw}: unknown type "${p.type}".`);
   } else if (p.type === 'enum') {
     errors.push(...validateEnum(p, pw));
+  } else if (p.type === 'entity') {
+    errors.push(...validateEntityParam(p, pw, entities));
   } else if (p.default !== undefined && !defaultMatchesType(p)) {
     errors.push(`${pw}: default does not fit type ${p.type}.`);
   }
@@ -177,14 +213,18 @@ function validatePhrase(
   for (const n of used) {
     const p = (intent.parameters ?? []).find((x) => x.name === n);
     if (!p) errors.push(`${pw} names unknown parameter "${n}".`);
-    else if (p.type !== 'enum') {
-      errors.push(`${pw} can only use enum parameters.`);
+    else if (p.type !== 'enum' && p.type !== 'entity') {
+      errors.push(`${pw} can only use enum or entity parameters.`);
     }
   }
   return errors;
 }
 
-function validateParameters(intent: IntentConfig, where: string): string[] {
+function validateParameters(
+  intent: IntentConfig,
+  where: string,
+  entities: Set<string>
+): string[] {
   const errors: string[] = [];
   const seen = new Set<string>();
   for (const p of intent.parameters ?? []) {
@@ -192,7 +232,7 @@ function validateParameters(intent: IntentConfig, where: string): string[] {
       errors.push(`${where}: duplicate parameter "${p.name}".`);
     }
     seen.add(p.name);
-    errors.push(...validateParameter(p, where));
+    errors.push(...validateParameter(p, where, entities));
   }
   return errors;
 }
@@ -208,15 +248,22 @@ function validateShortcuts(intent: IntentConfig, where: string): string[] {
   return errors;
 }
 
-function validateIntent(intent: IntentConfig, context: string): string[] {
+function validateIntent(
+  intent: IntentConfig,
+  context: string,
+  entities: Set<string>
+): string[] {
   const where = `${context} intent "${intent.name}"`;
   const errors: string[] = [];
   if (!(intent.name && SWIFT_IDENT.test(intent.name))) {
     errors.push(`${where}: name must be a Swift identifier.`);
   }
   if (!intent.title) errors.push(`${where}: title is required.`);
+  if (intent.snippet !== undefined && !SWIFT_IDENT.test(intent.snippet)) {
+    errors.push(`${where}: snippet must be a Swift view type name.`);
+  }
   errors.push(...validatePerform(intent, where));
-  errors.push(...validateParameters(intent, where));
+  errors.push(...validateParameters(intent, where, entities));
   errors.push(...validateShortcuts(intent, where));
   return errors;
 }
@@ -225,8 +272,10 @@ function validateIntent(intent: IntentConfig, context: string): string[] {
 export function validateIntents(
   intents: IntentConfig[],
   context: string,
-  legacyShortcutCount = 0
+  options: { legacyShortcutCount?: number; entityNames?: string[] } = {}
 ): void {
+  const legacyShortcutCount = options.legacyShortcutCount ?? 0;
+  const entities = new Set(options.entityNames ?? []);
   const errors: string[] = [];
   const names = new Set<string>();
   for (const intent of intents) {
@@ -234,7 +283,7 @@ export function validateIntents(
       errors.push(`${context}: duplicate intent "${intent.name}".`);
     }
     names.add(intent.name);
-    errors.push(...validateIntent(intent, context));
+    errors.push(...validateIntent(intent, context, entities));
   }
   const shortcutCount =
     legacyShortcutCount +
@@ -267,6 +316,8 @@ function swiftValueType(intent: IntentConfig, p: IntentParameterConfig) {
       return 'URL';
     case 'enum':
       return enumTypeName(intent, p);
+    case 'entity':
+      return p.entity ?? 'String';
   }
 }
 
@@ -328,6 +379,8 @@ function paramToJsonSwift(p: IntentParameterConfig, value: string) {
       return `${value}.absoluteString`;
     case 'enum':
       return `${value}.rawValue`;
+    case 'entity':
+      return `${value}.jsonValue`;
     default:
       return value;
   }
@@ -361,9 +414,13 @@ function intentModes(intent: IntentConfig): IntentModes {
 
 function resultLines(intent: IntentConfig, dialogExpr: string, value: string) {
   const fallback = swiftString(intent.dialog ?? 'Done');
+  const view = intent.snippet
+    ? `, view: ${intent.snippet}(params: params, value: resultValue)`
+    : '';
   return `    let text = ${dialogExpr} ?? ExpoTargetsAppIntentDispatcher.render("${fallback}", params)
     let spoken: IntentDialog = "\\(text)"
-    return .result(value: ${value}, dialog: spoken)`;
+    let resultValue: String = ${value}
+    return .result(value: resultValue, dialog: spoken${view})`;
 }
 
 function swiftHookBody(intent: IntentConfig, hook: string): string {
@@ -435,7 +492,7 @@ ${modes.background ? SUPPORTED_MODES : ''}
 ${params ? `${params}\n\n` : ''}  init() {}
 
   @MainActor
-  func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+  func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog${intent.snippet ? ' & ShowsSnippetView' : ''} {
 ${body}
   }
 }
@@ -474,6 +531,25 @@ export function shortcutEntriesForIntents(
   return out;
 }
 
+/** Stub for a `snippet` view (user-owned; scaffolded once). */
+export function generateSnippetViewStub(viewName: string): string {
+  return `import SwiftUI
+
+/// User-owned snippet for an App Intent result. Prebuild never overwrites this
+/// file. Buttons can run other config intents:
+/// \`Button(intent: ExpoTargetsRunIntent("Name", params: [:])) { ... }\` (iOS 17+).
+struct ${viewName}: View {
+  let params: [String: Any]
+  let value: String
+
+  var body: some View {
+    Text(value)
+      .padding()
+  }
+}
+`;
+}
+
 /** Stub for a `perform: { swift }` hook (user-owned; scaffolded once). */
 export function generateIntentSwiftHookStub(
   hookName: string,
@@ -493,6 +569,79 @@ enum ${hookName} {
 }
 
 /** Shared intent name widgets, controls and Live Activities use to run a config intent. */
+export const FOCUS_FILTER_TYPE = 'ExpoTargetsFocusFilter';
+
+function focusFilterIntent(filter: FocusFilterConfig): IntentConfig {
+  return {
+    name: FOCUS_FILTER_TYPE,
+    title: filter.title,
+    description: filter.description,
+    parameters: filter.parameters,
+  };
+}
+
+/** Throws with every problem found in the `focusFilter` config. */
+export function validateFocusFilter(
+  filter: FocusFilterConfig,
+  context: string,
+  entityNames: string[] = []
+): void {
+  const where = `${context} focusFilter`;
+  const errors: string[] = [];
+  if (!filter.title) errors.push(`${where}: title is required.`);
+  const intent = focusFilterIntent(filter);
+  errors.push(...validateParameters(intent, where, new Set(entityNames)));
+  for (const p of filter.parameters ?? []) {
+    if (p.default === undefined && !p.optional) {
+      errors.push(
+        `${where} parameter "${p.name}": needs a default or optional: true.`
+      );
+    }
+  }
+  if (errors.length > 0) {
+    throw new Error(
+      `[expo-targets] Invalid focusFilter:\n  - ${errors.join('\n  - ')}`
+    );
+  }
+}
+
+/** `SetFocusFilterIntent` that saves its values for JS (`useFocusFilter`). */
+export function generateFocusFilterSwift(filter: FocusFilterConfig): string {
+  const intent = focusFilterIntent(filter);
+  const parameters = intent.parameters ?? [];
+  const enums = parameters
+    .filter((p) => p.type === 'enum')
+    .map((p) => generateEnumSwift(intent, p))
+    .join('\n');
+  const params = parameters
+    .map((p) => generateParameterSwift(intent, p))
+    .join('\n\n');
+  const description = swiftString(filter.description ?? filter.title);
+  return `import AppIntents
+import Foundation
+internal import ExpoTargetsStorage
+
+// @generated by expo-targets — DO NOT EDIT (ExpoTargetsGenerated)
+${enums ? `\n${enums}` : ''}
+struct ${FOCUS_FILTER_TYPE}: SetFocusFilterIntent {
+  static let title: LocalizedStringResource = "${swiftString(filter.title)}"
+  static let description = IntentDescription("${description}")
+
+${params ? `${params}\n\n` : ''}  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: Self.title)
+  }
+
+  init() {}
+
+  func perform() async throws -> some IntentResult {
+${generateParamsDictSwift(intent)}
+    ExpoTargetsFocusFilterStore.apply(params)
+    return .result()
+  }
+}
+`;
+}
+
 export const RUN_INTENT_TYPE = 'ExpoTargetsRunIntent';
 export const RUN_INTENT_HANDLER = 'ExpoTargetsRunIntentHandler';
 

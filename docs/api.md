@@ -538,10 +538,16 @@ await AppIntents.clearPending(missed.map((c) => c.id));
 | `useAppIntent(name, handler)` | Registers the handler while the component is mounted. It always calls the latest `handler`. |
 | `AppIntents.setHandler(name, handler)` | Same, outside React. Returns an unsubscribe function. |
 | handler return | `{ dialog?, value? }`. `dialog` is spoken or shown, and `value` feeds the next Shortcuts action. A thrown error fails the intent with its message. |
+| `AppIntents.setEntities(kind, items)` | Replaces the catalog for an `entities[].name`: `{ id, title, subtitle?, synonyms? }[]`. It rejects empty or repeated ids. It also refreshes App Shortcut phrases and, for `spotlight: true`, Spotlight. |
+| `AppIntents.getEntities(kind)` | The catalog last written for `kind`. |
 | `AppIntents.getPending()` | `{ id, name, params, at }[]`, up to the newest 100 calls. |
 | `AppIntents.clearPending(ids?)` | Drops the given calls, or all calls when `ids` is omitted. |
+| `useFocusFilter(listener)` | Calls `listener` with the config `focusFilter` values on mount, then on each change. `null` before any Focus applied the filter. |
+| `AppIntents.getFocusFilter()` | The values the current Focus set, or `null`. |
 
 If no handler is registered when Siri runs the intent, the intent waits up to 2 seconds for JS to start. On iOS 26 and later it then continues in the foreground. On older iOS it queues the call.
+
+On Android the same handlers answer launcher shortcuts (see [configuration.md](./configuration.md#android-launcher-shortcuts)). `setEntities`, `getEntities`, `getPending` and `clearPending` work the same way. `getFocusFilter` returns `null`.
 
 ## Control
 

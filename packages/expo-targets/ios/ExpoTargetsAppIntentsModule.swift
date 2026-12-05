@@ -3,10 +3,12 @@ import Foundation
 
 /// JS bridge for config-declared App Intents. See `ExpoTargetsAppIntentDispatcher`.
 public class ExpoTargetsAppIntentsModule: Module {
+  private var focusObserver: NSObjectProtocol?
+
   public func definition() -> ModuleDefinition {
     Name("ExpoTargetsAppIntents")
 
-    Events("onIntent")
+    Events("onIntent", "onFocusFilter")
 
     OnCreate {
       Task { @MainActor [weak self] in
@@ -18,12 +20,24 @@ public class ExpoTargetsAppIntentsModule: Module {
           ])
         }
       }
+      self.focusObserver = NotificationCenter.default.addObserver(
+        forName: ExpoTargetsFocusFilterStore.didChange, object: nil, queue: .main
+      ) { [weak self] note in
+        self?.sendEvent("onFocusFilter", ["params": note.userInfo?["params"] as? String ?? "{}"])
+      }
     }
 
     OnDestroy {
+      if let observer = self.focusObserver {
+        NotificationCenter.default.removeObserver(observer)
+      }
       Task { @MainActor in
         ExpoTargetsAppIntentDispatcher.shared.reset()
       }
+    }
+
+    Function("getFocusFilter") { () -> String? in
+      ExpoTargetsFocusFilterStore.current()
     }
 
     AsyncFunction("registerHandler") { (name: String) async in
@@ -44,6 +58,15 @@ public class ExpoTargetsAppIntentsModule: Module {
 
     AsyncFunction("getPending") { () async -> String in
       await ExpoTargetsAppIntentDispatcher.shared.pendingJson()
+    }
+
+    AsyncFunction("setEntities") { (kind: String, json: String) in
+      try ExpoTargetsAppIntentCatalog.set(kind: kind, json: json)
+      ExpoTargetsAppIntentCatalog.reindex(kind: kind)
+    }
+
+    AsyncFunction("getEntities") { (kind: String) -> String in
+      ExpoTargetsAppIntentDispatcher.json(ExpoTargetsAppIntentCatalog.records(kind: kind))
     }
 
     AsyncFunction("clearPending") { (ids: [String]?) async in

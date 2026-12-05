@@ -76,7 +76,8 @@
           "shortTitle": "Log Mood",
           "symbol": "face.smiling"
         }
-      ]
+      ],
+      "snippet": "ETMoodSnippet"
     },
     {
       "name": "ETOpenJournal",
@@ -90,6 +91,65 @@
           "optional": true
         }
       ]
+    },
+    {
+      "name": "ETOpenTag",
+      "title": "ET Open Tag",
+      "perform": "open",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "entity",
+          "entity": "ETJournalTag",
+          "title": "Tag"
+        }
+      ],
+      "shortcuts": [
+        {
+          "phrases": ["Open ${tag} in ${applicationName}"],
+          "shortTitle": "Open Tag",
+          "symbol": "tag"
+        }
+      ]
     }
-  ]
+  ],
+  "entities": [
+    {
+      "name": "ETJournalTag",
+      "title": "Journal Tag",
+      "spotlight": true
+    }
+  ],
+  "focusFilter": {
+    "title": "Journal prompts",
+    "description": "Pick which prompts the journal shows during this Focus.",
+    "parameters": [
+      {
+        "name": "prompts",
+        "type": "enum",
+        "title": "Prompts",
+        "default": "all",
+        "options": [
+          {
+            "value": "all",
+            "title": "All"
+          },
+          {
+            "value": "work",
+            "title": "Work"
+          },
+          {
+            "value": "calm",
+            "title": "Calm"
+          }
+        ]
+      },
+      {
+        "name": "hideStreak",
+        "type": "bool",
+        "title": "Hide streak",
+        "default": false
+      }
+    ]
+  }
 }

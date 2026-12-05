@@ -8,13 +8,22 @@ const getPending = mock(async () =>
   JSON.stringify([{ id: 'p1', name: 'Greet', params: '{"who":"Ada"}', at: 1 }])
 );
 const clearPending = mock(async (_ids: string[] | null) => {});
+const setEntities = mock(async (_kind: string, _json: string) => {});
+const getEntities = mock(
+  async (_kind: string) => '[{"id":"1","title":"Soup"}]'
+);
+
+let focusJson: string | null = null;
 
 const fakeNative = {
+  getFocusFilter: () => focusJson,
   registerHandler,
   unregisterHandler,
   resolve,
   getPending,
   clearPending,
+  setEntities,
+  getEntities,
   addListener: (_name: string, fn: (event: unknown) => void) => {
     listener = fn;
     return { remove: () => {} };
@@ -26,11 +35,15 @@ mock.module('expo', () => ({
 }));
 
 mock.module('react', () => ({
-  useEffect: () => {},
+  useEffect: (fn: () => void) => {
+    fn();
+  },
   useRef: (v: unknown) => ({ current: v }),
 }));
 
-const { AppIntents, __resetAppIntentsForTests } = await import('./index');
+const { AppIntents, useFocusFilter, __resetAppIntentsForTests } = await import(
+  './index'
+);
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -83,5 +96,49 @@ describe('AppIntents', () => {
     ]);
     await AppIntents.clearPending(['p1']);
     expect(clearPending).toHaveBeenCalledWith(['p1']);
+  });
+});
+
+describe('AppIntents entities', () => {
+  beforeEach(() => __resetAppIntentsForTests(fakeNative));
+
+  test('entities are validated and stored as JSON', async () => {
+    await AppIntents.setEntities('Dish', [{ id: '1', title: 'Soup' }]);
+    expect(setEntities).toHaveBeenCalledWith(
+      'Dish',
+      '[{"id":"1","title":"Soup"}]'
+    );
+    expect(await AppIntents.getEntities('Dish')).toEqual([
+      { id: '1', title: 'Soup' },
+    ]);
+    expect(
+      AppIntents.setEntities('Dish', [
+        { id: '1', title: 'A' },
+        { id: '1', title: 'B' },
+      ])
+    ).rejects.toThrow('duplicate entity id "1"');
+    expect(
+      AppIntents.setEntities('Dish', [{ id: '', title: 'A' }])
+    ).rejects.toThrow('needs an id and a title');
+  });
+});
+
+describe('Focus filter', () => {
+  beforeEach(() => {
+    __resetAppIntentsForTests(fakeNative);
+    listener = null;
+    focusJson = null;
+  });
+
+  test('reads null before any Focus applied the filter', () => {
+    expect(AppIntents.getFocusFilter()).toBeNull();
+  });
+
+  test('useFocusFilter gets current values, then changes', () => {
+    focusJson = '{"project":"work"}';
+    const seen: unknown[] = [];
+    useFocusFilter((params) => seen.push(params));
+    listener?.({ params: '{"project":"home"}' });
+    expect(seen).toEqual([{ project: 'work' }, { project: 'home' }]);
   });
 });
