@@ -1,5 +1,6 @@
 package expo.modules.targets.liveActivity
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -85,19 +86,23 @@ class ExpoTargetsLiveActivityModule : Module() {
       val ctx = appContext.reactContext ?: throw Exception("React context unavailable")
       // Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS is newer than the
       // compileSdk Expo ships, so use its value.
-      val promoted =
-        Intent(ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
+      val fallback =
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
           .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-      val intent =
-        if (Build.VERSION.SDK_INT >= 36 &&
-          promoted.resolveActivity(ctx.packageManager) != null
-        ) {
-          promoted
-        } else {
-          Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      if (Build.VERSION.SDK_INT < 36) {
+        ctx.startActivity(fallback)
+        return@AsyncFunction
+      }
+      try {
+        ctx.startActivity(
+          Intent(ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-        }
-      ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+      } catch (_: ActivityNotFoundException) {
+        ctx.startActivity(fallback)
+      }
     }
 
     AsyncFunction("end") { activityId: String -> endActivity(activityId) }
