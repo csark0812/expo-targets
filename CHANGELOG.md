@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-05
+
+### Fixed
+
+- Xcode 27 builds for auth-services, location-push, shield-action, bg-download ([#132](https://github.com/csark0812/expo-targets/pull/132))
+
 ## [2.6.1] - 2026-12-05
 
 ### Fixed
