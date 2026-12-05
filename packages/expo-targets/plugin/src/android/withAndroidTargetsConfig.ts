@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { ConfigPlugin } from '@expo/config-plugins';
 import { withDangerousMod } from '@expo/config-plugins';
+import { withAndroidHostAppGroup } from '../domain';
 import { writeFileIfChanged } from '../writeFileIfChanged';
 
 const ASSET_NAME = 'expo_targets_config.json';
@@ -31,10 +32,11 @@ export const withAndroidTargetsConfig: ConfigPlugin<{
       );
       fs.mkdirSync(assetsDir, { recursive: true });
       const outPath = path.join(assetsDir, ASSET_NAME);
-      writeFileIfChanged(
-        outPath,
-        `${JSON.stringify(runtimeConfigs, null, 2)}\n`
+      const entries = withAndroidHostAppGroup(
+        runtimeConfigs,
+        cfg.android?.package
       );
+      writeFileIfChanged(outPath, `${JSON.stringify(entries, null, 2)}\n`);
       return cfg;
     },
   ]);
