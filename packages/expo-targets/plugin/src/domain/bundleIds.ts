@@ -40,6 +40,59 @@ export interface BundleIdTargetInput {
   bundleIdentifier?: string;
   /** Where the target came from, for error messages. */
   source?: string;
+  /** Config key that sets this id, for error messages. Default `ios.bundleIdentifier`. */
+  idField?: string;
+}
+
+interface CompanionSourceConfig {
+  type?: string;
+  name?: string;
+  ios?: {
+    intents?: { ui?: unknown };
+    wallet?: { ui?: unknown };
+  };
+}
+
+/**
+ * The companion UI targets a target implies (`intent` + `ios.intents.ui`,
+ * `wallet` + `ios.wallet.ui`), as bundle-id inputs. Mirrors the naming in
+ * withTargetsDir so the duplicate check sees every target prebuild creates.
+ */
+export function companionBundleIdInputs(
+  config: CompanionSourceConfig,
+  targetName: string,
+  source?: string
+): BundleIdTargetInput[] {
+  const companion =
+    config.type === 'intent'
+      ? {
+          type: 'intent-ui' as const,
+          key: 'intents',
+          ui: config.ios?.intents?.ui,
+        }
+      : config.type === 'wallet'
+        ? {
+            type: 'wallet-ui' as const,
+            key: 'wallet',
+            ui: config.ios?.wallet?.ui,
+          }
+        : undefined;
+  if (!companion?.ui) {
+    return [];
+  }
+  const ui =
+    typeof companion.ui === 'object'
+      ? (companion.ui as { name?: string; bundleIdentifier?: string })
+      : {};
+  return [
+    {
+      type: companion.type,
+      name: ui.name || `${targetName}UI`,
+      bundleIdentifier: ui.bundleIdentifier,
+      source,
+      idField: `ios.${companion.key}.ui.bundleIdentifier`,
+    },
+  ];
 }
 
 /**
@@ -82,7 +135,7 @@ export function resolveTargetBundleIdentifiers(
     if (previous) {
       throw new Error(
         `Duplicate iOS bundle identifier "${id}" for targets ${describe(previous)} and ${describe(target)}. ` +
-          'Set a distinct ios.bundleIdentifier in one of the target configs.'
+          `Set a distinct ${target.idField ?? 'ios.bundleIdentifier'} in one of the target configs.`
       );
     }
     seen.set(id, target);
@@ -102,7 +155,7 @@ function sharedDefaultMessage(
 ): string {
   const suggestions = siblings.slice(1).map((target) => {
     const segment = bundleIdentifierSegmentForName(target.name) || `${type}2`;
-    return `  ${describe(target)}: "ios": { "bundleIdentifier": ".${segment}" }`;
+    return `  ${describe(target)}: set ${target.idField ?? 'ios.bundleIdentifier'} to ".${segment}"`;
   });
   return (
     `${siblings.length} ${type} targets would all get "${mainBundleIdentifier}.${type}": ` +

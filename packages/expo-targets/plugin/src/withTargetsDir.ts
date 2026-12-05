@@ -13,6 +13,7 @@ import {
 import { widgetKindNamesForCodegen } from './codegen/widgetKindNames';
 import type { LiveActivityConfig } from './config';
 import {
+  companionBundleIdInputs,
   isReactNativeNativeType,
   resolveTargetAppGroup,
   resolveTargetBundleIdentifiers,
@@ -152,15 +153,21 @@ function assignBundleIdentifiers(
   const iosTargets = targets.filter(
     ({ config }) => config.platforms?.includes('ios') && config.type
   );
-  const ids = resolveTargetBundleIdentifiers(
-    mainBundleIdentifier,
-    iosTargets.map(({ config, targetPath, targetDirName }) => ({
-      type: config.type,
-      name: config.name || targetDirName,
-      bundleIdentifier: config.ios?.bundleIdentifier,
-      source: path.relative(process.cwd(), targetPath) || targetPath,
-    }))
+  const inputs = iosTargets.map(({ config, targetPath, targetDirName }) => ({
+    type: config.type,
+    name: config.name || targetDirName,
+    bundleIdentifier: config.ios?.bundleIdentifier,
+    source: path.relative(process.cwd(), targetPath) || targetPath,
+  }));
+  // Companion UI targets join the duplicate check; their ids stay derived
+  // in withCompanionUiTarget.
+  const companions = iosTargets.flatMap(({ config }, index) =>
+    companionBundleIdInputs(config, inputs[index].name, inputs[index].source)
   );
+  const ids = resolveTargetBundleIdentifiers(mainBundleIdentifier, [
+    ...inputs,
+    ...companions,
+  ]);
   iosTargets.forEach(({ config }, index) => {
     config.ios = { ...(config.ios || {}), bundleIdentifier: ids[index] };
   });

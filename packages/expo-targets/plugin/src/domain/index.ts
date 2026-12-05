@@ -15,10 +15,12 @@ export {
   resolveApplicationGroups,
   resolveTargetAppGroup,
   shouldUseAppGroups,
+  withAndroidHostAppGroup,
 } from './appGroups';
 export type { BundleIdTargetInput } from './bundleIds';
 export {
   bundleIdentifierSegmentForName,
+  companionBundleIdInputs,
   resolveTargetBundleIdentifier,
   resolveTargetBundleIdentifiers,
 } from './bundleIds';

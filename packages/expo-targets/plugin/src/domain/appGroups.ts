@@ -119,3 +119,29 @@ export function hostAppGroup(
     (ios?.bundleIdentifier ? `group.${ios.bundleIdentifier}` : undefined)
   );
 }
+
+/**
+ * Android has no entitlements, so an Android-only app often records no host
+ * App Group. Fill one in (`group.<android.package>`) for the Android runtime
+ * config, so the RemoteViews provider and JS `new AppGroupStorage()` open the
+ * same SharedPreferences instead of one falling back and the other throwing.
+ */
+export function withAndroidHostAppGroup<T>(
+  runtimeConfigs: T[],
+  androidPackage: string | undefined
+): T[] {
+  if (!androidPackage) {
+    return runtimeConfigs;
+  }
+  const fallback = `group.${androidPackage}`;
+  return runtimeConfigs.map((entry) => {
+    const record = entry as Record<string, unknown> | null;
+    if (!record || typeof record !== 'object') {
+      return entry;
+    }
+    const host = record.hostAppGroup;
+    return typeof host === 'string' && host
+      ? entry
+      : ({ ...record, hostAppGroup: fallback } as T);
+  });
+}
