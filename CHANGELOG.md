@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.9] - 2026-12-05
+
+### Changed
+
+- Stop RN extensions embedding each other's JS bundle ([#138](https://github.com/csark0812/expo-targets/pull/138))
+
 ## [2.6.8] - 2026-12-05
 
 ### Changed
