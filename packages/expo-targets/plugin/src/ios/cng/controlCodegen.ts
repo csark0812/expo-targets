@@ -1,4 +1,5 @@
 import type { IosControlConfig } from '../../config';
+import { RUN_INTENT_TYPE, swiftParamsLiteral } from './intentsCodegen';
 
 /** Escape for a Swift string literal (quotes, backslashes, newlines). */
 function swiftString(value: string): string {
@@ -161,8 +162,20 @@ ${controlBody(control)}
 `;
 }
 
+/** True when a button control runs a config-declared intent. */
+export function controlRunsIntent(control: IosControlConfig): boolean {
+  return !isToggle(control) && Boolean(control.intent);
+}
+
+function controlAction(control: IosControlConfig): string {
+  if (controlRunsIntent(control)) {
+    return `${RUN_INTENT_TYPE}(${swiftString(control.intent ?? '')}, params: ${swiftParamsLiteral(control.params)})`;
+  }
+  return `${controlIntentName(control)}()`;
+}
+
 function controlBody(control: IosControlConfig): string {
-  const intent = `${controlIntentName(control)}()`;
+  const intent = controlAction(control);
   if (!isToggle(control)) {
     return `      ControlWidgetButton(action: ${intent}) {
         Label(value.title, systemImage: value.systemImageName)

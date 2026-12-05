@@ -19,6 +19,13 @@ struct HelloWidgetLiveActivity: Widget {
         DynamicIslandExpandedRegion(.center) {
           Text(context.state.status)
         }
+        DynamicIslandExpandedRegion(.bottom) {
+          if #available(iOS 17.0, *) {
+            Button(intent: ExpoTargetsRunIntent("LogWater", params: ["amount": 1])) {
+              Label("Log water", systemImage: "drop")
+            }
+          }
+        }
       } compactLeading: {
         Image(systemName: "circle.fill")
       } compactTrailing: {

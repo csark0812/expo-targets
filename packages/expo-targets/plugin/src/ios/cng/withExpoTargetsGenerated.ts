@@ -32,11 +32,17 @@ import {
 } from './appShortcutsCodegen';
 import {
   controlIntentName,
+  controlRunsIntent,
   generateControlIntentSwift,
   generateControlWidgetSwift,
 } from './controlCodegen';
 import {
   generateIntentSwift,
+  generateRunIntentHandlerStubSwift,
+  generateRunIntentHandlerSwift,
+  generateRunIntentSwift,
+  RUN_INTENT_HANDLER,
+  RUN_INTENT_TYPE,
   resolvePerform,
   shortcutEntriesForIntents,
   validateIntents,
@@ -109,6 +115,14 @@ export function pushControlPlans(
     return;
   }
   for (const control of resolveControlConfigs(target)) {
+    if (controlRunsIntent(control)) {
+      plans.push({
+        fileName: `${control.name}.swift`,
+        contents: generateControlWidgetSwift(control, target.appGroup),
+        targetNames: [widgetProductName(target)],
+      });
+      continue;
+    }
     plans.push({
       fileName: `${controlIntentName(control)}.swift`,
       contents: generateControlIntentSwift(control, target.appGroup),
@@ -165,13 +179,71 @@ function pushAppIntentPlans(
   }
 }
 
-function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
+/** Intent names a control references must be declared on an app-intent target. */
+function validateIntentReferences(targets: TargetConfig[]): void {
+  const declared = new Set(
+    targets.flatMap((t) => (t.intents ?? []).map((i) => i.name))
+  );
+  const errors: string[] = [];
+  for (const target of targets) {
+    if (target.type !== 'widget') continue;
+    for (const control of resolveControlConfigs(target)) {
+      if (control.intent && !declared.has(control.intent)) {
+        errors.push(
+          `Target "${target.name}" control "${control.name}" runs intent "${control.intent}", which no app-intent target declares under \`intents\`.`
+        );
+      }
+    }
+  }
+  if (errors.length > 0) {
+    throw new Error(`[expo-targets] ${errors.join('\n')}`);
+  }
+}
+
+/**
+ * `ExpoTargetsRunIntent` lets widgets, controls and Live Activities run any
+ * config intent. The struct goes into MAIN and every widget extension; the
+ * real handler only into MAIN, a no-op twin into the extensions.
+ */
+function pushRunIntentPlans(
+  plans: GeneratedFilePlan[],
+  targets: TargetConfig[]
+): void {
+  const intents = targets
+    .filter((t) => t.type === 'app-intent')
+    .flatMap((t) => t.intents ?? []);
+  if (intents.length === 0) return;
+  const widgets = targets
+    .filter((t) => t.type === 'widget')
+    .map(widgetProductName);
+  plans.push({
+    fileName: `${RUN_INTENT_TYPE}.swift`,
+    contents: generateRunIntentSwift(),
+    targetNames: ['MAIN', ...widgets],
+  });
+  plans.push({
+    fileName: `${RUN_INTENT_HANDLER}.swift`,
+    contents: generateRunIntentHandlerSwift(intents),
+    targetNames: ['MAIN'],
+  });
+  if (widgets.length > 0) {
+    plans.push({
+      fileName: `${RUN_INTENT_HANDLER}Extension.swift`,
+      contents: generateRunIntentHandlerStubSwift(),
+      targetNames: widgets,
+    });
+  }
+}
+
+export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
+  validateIntentReferences(targets);
   const plans: GeneratedFilePlan[] = [];
   for (const target of targets) {
     pushLiveActivityPlans(plans, target);
     pushControlPlans(plans, target);
     pushAppIntentPlans(plans, target);
   }
+  pushRunIntentPlans(plans, targets);
   return plans;
 }
 

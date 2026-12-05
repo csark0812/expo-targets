@@ -107,6 +107,13 @@ struct HelloWidgetView: View {
             Text(entry.familyMarker)
                 .font(.caption2)
                 .foregroundColor(accent)
+            if #available(iOS 17.0, *) {
+                // Runs the config-declared LogWater intent in the app's JS.
+                Button(intent: ExpoTargetsRunIntent("LogWater", params: ["amount": 1])) {
+                    Label("Log water", systemImage: "drop")
+                        .font(.caption)
+                }
+            }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)

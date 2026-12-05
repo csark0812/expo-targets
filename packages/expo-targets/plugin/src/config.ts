@@ -365,6 +365,15 @@ export interface IosControlConfig {
   url?: string;
   /** Toggle only: SF Symbol shown while on. Defaults to `systemImageName`. */
   onSystemImageName?: string;
+  /**
+   * Button only: run this config-declared intent (an `intents[].name` on an
+   * `app-intent` target) instead of opening the app. The JS handler runs in the
+   * app process without bringing it forward. Works from Control Center, the
+   * Lock Screen and the Action button.
+   */
+  intent?: string;
+  /** Constant parameters passed to `intent`. */
+  params?: Record<string, string | number | boolean>;
 }
 
 /** WidgetKit family names (expo-ui supportedFamilies). */
