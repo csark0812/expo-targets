@@ -1,6 +1,7 @@
 {
   "type": "safari",
   "name": "NativeSafari",
+  "appGroup": "group.com.expotargets.example.native.safari",
   "displayName": "ET Safari Target",
   "platforms": ["ios"],
   "ios": {

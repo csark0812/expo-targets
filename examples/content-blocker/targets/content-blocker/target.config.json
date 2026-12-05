@@ -1,6 +1,7 @@
 {
   "type": "content-blocker",
   "name": "ContentBlocker",
+  "appGroup": "group.com.expotargets.example.content-blocker",
   "displayName": "ET Blocker Target",
   "platforms": ["ios"],
   "ios": {

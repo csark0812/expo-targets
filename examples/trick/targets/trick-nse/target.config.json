@@ -1,6 +1,7 @@
 {
   "type": "notification-service",
   "name": "TrickNSE",
+  "appGroup": "group.com.expotargets.example.trick",
   "displayName": "ET Trick NSE",
   "platforms": ["ios"],
   "ios": {

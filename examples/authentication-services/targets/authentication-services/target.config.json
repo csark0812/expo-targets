@@ -1,6 +1,7 @@
 {
   "type": "authentication-services",
   "name": "AuthenticationServices",
+  "appGroup": "group.com.expotargets.example.authentication-services",
   "displayName": "ET AuthSvc Target",
   "platforms": ["ios"],
   "ios": {

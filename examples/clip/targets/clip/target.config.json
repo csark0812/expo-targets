@@ -1,6 +1,7 @@
 {
   "type": "clip",
   "name": "Clip",
+  "appGroup": "group.com.expotargets.example.clip",
   "displayName": "Example Clip",
   "platforms": ["ios"],
   "entry": "./targets/clip/index.tsx",

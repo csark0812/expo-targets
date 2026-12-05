@@ -455,21 +455,48 @@ function isAllowOff(value: unknown): boolean {
  * iOS 26 Settings exposes “Allow Extension” as AXCheckBox / type CheckBox
  * (role_description “switch”). agent-device nodes use `type` + `identifier`, not
  * `role`. Center taps miss the trailing control — idb-proven: tap ~85% width.
+ *
+ * iOS 27 splits the row: a value-less Cell carries the “Allow Extension”
+ * identifier, and the toggle is a separate narrow Switch node (with or without
+ * the label) that holds the 0/1 value. Prefer a toggle-typed node that reports
+ * a value, and of those the narrowest — that is the control itself.
  */
+function isToggleType(type: string | undefined): boolean {
+  const t = (type ?? "").toLowerCase();
+  return t.includes("checkbox") || t.includes("switch") || t.includes("toggle");
+}
+
 function findAllowExtensionControl(
   tree: Awaited<ReturnType<DeviceSession["accessibilityTree"]>>,
 ) {
+  const row = tree.find(
+    (n) =>
+      (n.identifier ?? "").trim() === "Allow Extension" ||
+      (n.label ?? "").toLowerCase().includes("allow extension"),
+  );
+  const rowFrame = row?.frame;
+  const sameRow = (n: (typeof tree)[number]) => {
+    if (!rowFrame || !n.frame) return false;
+    const mid = n.frame.y + n.frame.height / 2;
+    return mid >= rowFrame.y && mid <= rowFrame.y + rowFrame.height;
+  };
+  const toggles = tree
+    .filter(
+      (n) =>
+        isToggleType(n.type) &&
+        n.value !== undefined &&
+        n.value !== null &&
+        ((n.identifier ?? "").trim() === "Allow Extension" ||
+          (n.label ?? "").toLowerCase().includes("allow extension") ||
+          sameRow(n)),
+    )
+    .sort((a, b) => (a.frame?.width ?? 1e9) - (b.frame?.width ?? 1e9));
   return (
+    toggles[0] ??
     tree.find((n) => (n.identifier ?? "").trim() === "Allow Extension") ??
     tree.find((n) => {
-      const type = (n.type ?? "").toLowerCase();
       const label = (n.label ?? "").toLowerCase();
-      return (
-        label.includes("allow extension") &&
-        (type.includes("checkbox") ||
-          type.includes("switch") ||
-          type.includes("toggle"))
-      );
+      return label.includes("allow extension") && isToggleType(n.type);
     })
   );
 }
@@ -477,15 +504,27 @@ function findAllowExtensionControl(
 /** Trailing-switch fractions — center/getById taps are no-ops on this CheckBox. */
 const ALLOW_TAP_FRACTIONS = [0.85, 0.8, 0.9] as const;
 
+/** A frame this narrow is the toggle itself (iOS 27), not the whole row. */
+const TOGGLE_MAX_WIDTH = 120;
+
 async function tapAllowExtensionMidRight(
   device: DeviceSession,
-  frame: { x: number; y: number; width: number; height: number },
+  control: Awaited<ReturnType<DeviceSession["accessibilityTree"]>>[number],
   fraction: number,
 ): Promise<void> {
-  await device.tap({
-    x: Math.round(frame.x + frame.width * fraction),
-    y: Math.round(frame.y + frame.height / 2),
-  });
+  const frame = control.frame!;
+  const point =
+    frame.width <= TOGGLE_MAX_WIDTH
+      ? {
+          x: Math.round(frame.x + frame.width / 2),
+          y: Math.round(frame.y + frame.height / 2),
+        }
+      : {
+          x: Math.round(frame.x + frame.width * fraction),
+          y: Math.round(frame.y + frame.height / 2),
+        };
+  await device.capturePointEvidence(point, control, "press");
+  await device.tap(point);
 }
 
 /**
@@ -566,7 +605,7 @@ export async function openAppexAndAllowExtension(
   let how = "none";
   for (const fraction of ALLOW_TAP_FRACTIONS) {
     if (!allow?.frame) break;
-    await tapAllowExtensionMidRight(device, allow.frame, fraction);
+    await tapAllowExtensionMidRight(device, allow, fraction);
     how = `mid-right:${fraction}`;
     await sleep(450);
     tree = await device.accessibilityTree();
@@ -579,6 +618,50 @@ export async function openAppexAndAllowExtension(
     );
   }
   steps.push(`appex-allow-toggled-on:${how}`);
+}
+
+/**
+ * Tap Safari's Page Menu button. iOS 27 exposes both a wide “Page Menu”
+ * container and the narrow button inside it; the container's center sits on
+ * the address field (opening the Start Page), so prefer the button node, then
+ * the narrowest match.
+ */
+async function tapSafariPageMenu(device: DeviceSession): Promise<boolean> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (await tapSafariPageMenuOnce(device)) return true;
+    await sleep(700);
+  }
+  return false;
+}
+
+async function tapSafariPageMenuOnce(device: DeviceSession): Promise<boolean> {
+  const tree = await device.accessibilityTree();
+  const matches = tree
+    .filter((n) => {
+      const f = n.frame;
+      return (
+        (n.label ?? "").trim().toLowerCase() === "page menu" &&
+        !!f &&
+        f.width >= 8 &&
+        f.height >= 8
+      );
+    })
+    .sort((a, b) => {
+      const aBtn = (a.type ?? "").toLowerCase().includes("button") ? 0 : 1;
+      const bBtn = (b.type ?? "").toLowerCase().includes("button") ? 0 : 1;
+      return aBtn - bBtn || a.frame!.width - b.frame!.width;
+    });
+  const menu = matches[0];
+  if (!menu) return false;
+  const f = menu.frame!;
+  const point = {
+    x: Math.round(f.x + f.width / 2),
+    y: Math.round(f.y + f.height / 2),
+  };
+  await device.capturePointEvidence(point, menu, "press");
+  await device.tap(point);
+  await sleep(550);
+  return true;
 }
 
 /**
@@ -600,11 +683,19 @@ export async function openSafariExtensionPopup(
     openedMenu = true;
     steps.push("safari-page-menu:id");
   } catch {
-    openedMenu = await tapLabelInTree(device, ["Page Menu"]);
-    if (openedMenu) steps.push("safari-page-menu:label");
+    openedMenu = await tapSafariPageMenu(device);
+    if (openedMenu) steps.push("safari-page-menu:button");
   }
   if (!openedMenu) {
-    throw new Error("Safari Page Menu not found");
+    const tree = await device.accessibilityTree();
+    throw new Error(
+      `Safari Page Menu not found; nodes=${JSON.stringify(
+        tree
+          .filter((n) => /menu|page/i.test(`${n.label ?? ""} ${n.identifier ?? ""}`))
+          .slice(0, 12)
+          .map((n) => [n.type, n.label, n.identifier, n.frame]),
+      )}; labels=${flattenLabels(tree).slice(0, 40).join("|")}`,
+    );
   }
   await sleep(700);
 
@@ -631,10 +722,12 @@ export async function openSafariExtensionPopup(
   for (let r = 0; r < rows.length; r++) {
     const row = rows[r]!;
     const f = row.frame!;
-    await device.tap({
+    const rowPoint = {
       x: Math.round(f.x + f.width / 2),
       y: Math.round(f.y + f.height / 2),
-    });
+    };
+    await device.capturePointEvidence(rowPoint, row, "press");
+    await device.tap(rowPoint);
     steps.push(`safari-extension-row-tapped:${r}`);
     await sleep(1_000);
 
@@ -657,7 +750,7 @@ export async function openSafariExtensionPopup(
     try {
       await device.getById("PageFormatMenuButton", { timeoutMs: 2_000 }).tap();
     } catch {
-      await tapLabelInTree(device, ["Page Menu"]);
+      await tapSafariPageMenu(device);
     }
     await sleep(600);
     await tapLabelInTree(device, ["Not Now"], { exactOnly: true });

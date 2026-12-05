@@ -1,6 +1,7 @@
 {
   "type": "file-provider-ui",
   "name": "FileProviderUi",
+  "appGroup": "group.com.expotargets.example.file-provider-ui",
   "displayName": "ET FileProvUI Target",
   "platforms": ["ios", "android"],
   "ios": {

@@ -222,6 +222,10 @@ export async function dismissSystemAlerts(
     "Don't Allow",
     "Don’t Allow",
   ];
+  // A journey may start with this before it opens anything (e.g. a row run
+  // on its own). Without a session there is no accessibility tree to read;
+  // the journey's next launch re-runs this cleanup.
+  if (!device.hasOpenSession) return;
   for (let i = 0; i < attempts; i++) {
     const tree = await device.accessibilityTree();
     const flat = flattenLabels(tree);
@@ -396,8 +400,15 @@ export async function findSpringBoardHostIcon(
   await dismissSpringBoardSpotlight(device);
   for (let page = 0; page < 4; page++) {
     if (device.platform === "ios") {
-      const icon = await findVisibleSpringBoardIcon(device, names);
-      if (icon) return icon;
+      // iOS 27 page scrolls settle after the swipe returns; a snapshot taken
+      // mid-scroll puts every icon frame off-screen. Poll until it settles.
+      const settleBy = Date.now() + 2_500;
+      for (;;) {
+        const icon = await findVisibleSpringBoardIcon(device, names);
+        if (icon) return icon;
+        if (Date.now() >= settleBy) break;
+        await sleep(400);
+      }
     }
     try {
       const hit = await findNamedViaPointProbe(device, names, {

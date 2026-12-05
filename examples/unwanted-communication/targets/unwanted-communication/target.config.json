@@ -1,6 +1,7 @@
 {
   "type": "unwanted-communication",
   "name": "UnwantedCommunication",
+  "appGroup": "group.com.expotargets.example.unwanted-communication",
   "displayName": "ET Unwanted Target",
   "platforms": ["ios"],
   "ios": {

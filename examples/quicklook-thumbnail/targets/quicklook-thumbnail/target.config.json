@@ -1,6 +1,7 @@
 {
   "type": "quicklook-thumbnail",
   "name": "QuicklookThumbnail",
+  "appGroup": "group.com.expotargets.example.quicklook-thumbnail",
   "displayName": "ET QLThumb Target",
   "platforms": ["ios"],
   "ios": {

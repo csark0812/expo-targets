@@ -1,6 +1,7 @@
 {
   "type": "virtual-conference",
   "name": "VirtualConference",
+  "appGroup": "group.com.expotargets.example.virtual-conference",
   "displayName": "ET VirtConf Target",
   "platforms": ["ios"],
   "ios": {

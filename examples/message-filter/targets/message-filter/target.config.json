@@ -1,6 +1,7 @@
 {
   "type": "message-filter",
   "name": "MessageFilter",
+  "appGroup": "group.com.expotargets.example.message-filter",
   "displayName": "ET MsgFilter Target",
   "platforms": ["ios"],
   "ios": {

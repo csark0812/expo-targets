@@ -1,6 +1,7 @@
 {
   "type": "shield-action",
   "name": "ShieldAction",
+  "appGroup": "group.com.expotargets.example.shield-action",
   "displayName": "ET ShieldAct Target",
   "platforms": ["ios"],
   "ios": {

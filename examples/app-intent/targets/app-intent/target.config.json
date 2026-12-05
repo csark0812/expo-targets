@@ -1,6 +1,7 @@
 {
   "type": "app-intent",
   "name": "AppIntent",
+  "appGroup": "group.com.expotargets.example.app-intent",
   "displayName": "ET AppIntent Target",
   "platforms": ["ios"],
   "ios": {

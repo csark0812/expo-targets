@@ -1,6 +1,7 @@
 {
   "type": "device-activity-monitor",
   "name": "DeviceActivityMonitor",
+  "appGroup": "group.com.expotargets.example.device-activity-monitor",
   "displayName": "ET DevAct Target",
   "platforms": ["ios"],
   "ios": {

@@ -54,9 +54,44 @@ async function waitForNceMarker(
   return false;
 }
 
+/**
+ * iOS 27: `simctl privacy grant notifications` fails ("Failed to create TCC
+ * authorization record"), so the system permission alert appears on launch.
+ * The alert is SpringBoard-owned: point probes see only full-screen chrome,
+ * but the XCTest snapshot names it. Tap its exact "Allow" button, with
+ * press evidence, only when the snapshot shows this host's notification alert.
+ */
+async function tapNotificationAlertAllow(
+  device: DeviceSession,
+): Promise<boolean> {
+  const tree = await device.accessibilityTree();
+  const isNotificationAlert = flattenLabels(tree).some((l) =>
+    /Would Like to Send You Notifications/i.test(l),
+  );
+  if (!isNotificationAlert) return false;
+  const allow = tree.find(
+    (n) =>
+      (n.label ?? "").trim() === "Allow" &&
+      /button/i.test(String(n.type ?? "")) &&
+      n.frame &&
+      n.frame.width >= 8 &&
+      n.frame.height >= 8,
+  );
+  if (!allow?.frame) return false;
+  const point = {
+    x: Math.round(allow.frame.x + allow.frame.width / 2),
+    y: Math.round(allow.frame.y + allow.frame.height / 2),
+  };
+  await device.capturePointEvidence(point, allow, "press");
+  await device.tap(point);
+  await sleep(400);
+  return true;
+}
+
 async function acceptNotificationPermission(
   device: DeviceSession,
 ): Promise<boolean> {
+  if (await tapNotificationAlertAllow(device)) return true;
   try {
     const hit = await findNamedViaPointProbe(device, ["Allow"], {
       timeoutMs: 3_000,
