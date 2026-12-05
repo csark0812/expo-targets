@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Android (experimental): AppFunctions for config App Intents. `android.appFunctions: true` on an `app-intent` target exposes its JS-handled intents to Gemini and other agents on Android 16+ through androidx.appfunctions. They run the same `useAppIntent` handlers.
 
+## [2.6.1] - 2026-12-05
+
+### Fixed
+
+- iOS: a React Native `safari` target with an `entry` builds again on Xcode 27. The "Export Safari Web Bundle" phase now runs before Copy Bundle Resources, which copies the `popup.js` it writes; it used to run after it, and Xcode failed with "Cycle inside <Target>". Run `expo prebuild` again to move the phase in an existing project.
+- iOS: that phase (and `npx expo-targets export-safari`) no longer fails with "Could not locate a valid AppDelegate at root: …/ios". It looked for the Xcode project inside `ios/ios`.
+
 ## [2.6.0] - 2026-12-05
 
 ### Added

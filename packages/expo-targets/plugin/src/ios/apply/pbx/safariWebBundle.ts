@@ -40,7 +40,14 @@ cd "$PROJECT_ROOT"
 `;
 }
 
-/** Ensure the target has an idempotent Safari web export shell phase. */
+/**
+ * Ensure the target has an idempotent Safari web export shell phase.
+ *
+ * The phase writes `Resources/popup.js`, which Copy Bundle Resources then
+ * copies into the appex. It must run before that phase: appended after it,
+ * Xcode sees the copy waiting on a later phase and fails the build with
+ * "Cycle inside <Target>".
+ */
 export function ensureSafariWebBundlePhase({
   project,
   targetUuid,
@@ -61,6 +68,7 @@ export function ensureSafariWebBundlePhase({
       '"$(SRCROOT)/.xcode.env.local"',
     ],
     outputPaths: [`"$(SRCROOT)/${plan.popupJsReferencePath}"`],
+    beforePhaseIsa: 'PBXResourcesBuildPhase',
   });
   logger?.log(
     `${result === 'added' ? 'Added' : 'Updated'} ${PHASE_NAME} for entry ${plan.entryFile}`

@@ -27,7 +27,7 @@ export const withTargetEntitlements: ConfigPlugin<{
     async (config) => {
       const { projectRoot, platformProjectRoot } = config.modRequest;
       const projectName =
-        config.modRequest.projectName || getProjectName(platformProjectRoot);
+        config.modRequest.projectName || getProjectName(projectRoot);
       const productName = Paths.sanitizeTargetName(props.targetName);
 
       const plan = planEntitlements({

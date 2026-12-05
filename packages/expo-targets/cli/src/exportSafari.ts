@@ -87,7 +87,8 @@ export function runExportSafari(
   const paths = {
     projectRoot,
     platformProjectRoot,
-    projectName: getProjectName(platformProjectRoot),
+    // getProjectName takes the project root and looks inside ios/ itself.
+    projectName: getProjectName(projectRoot),
   };
   return targets.every((target) => exportOne(target, paths)) ? 0 : 1;
 }
