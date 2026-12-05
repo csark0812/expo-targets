@@ -45,6 +45,29 @@ function moveToEnd(
   phases.push(phase!);
 }
 
+function phaseIsa(objects: any, uuid: string): string | undefined {
+  for (const [isa, section] of Object.entries(objects)) {
+    if (isa.endsWith('BuildPhase') && (section as any)?.[uuid]) {
+      return isa;
+    }
+  }
+}
+
+/** Move a phase to just before the first phase matching `isAnchor`, if any. */
+function moveBefore(
+  phases: { value: string }[],
+  phaseUuid: string,
+  isAnchor: (uuid: string) => boolean
+): void {
+  const idx = phases.findIndex((p) => p.value === phaseUuid);
+  if (idx < 0) {
+    return;
+  }
+  const [phase] = phases.splice(idx, 1);
+  const anchor = phases.findIndex((p) => isAnchor(p.value));
+  phases.splice(anchor < 0 ? phases.length : anchor, 0, phase!);
+}
+
 export interface ShellScriptPhaseSpec {
   name: string;
   script: string;
@@ -53,6 +76,11 @@ export interface ShellScriptPhaseSpec {
   outputPaths?: string[];
   /** Keep the phase last (e.g. after CocoaPods' embed phase). */
   moveToEnd?: boolean;
+  /**
+   * Keep the phase ahead of the target's first phase of this isa, e.g.
+   * `PBXResourcesBuildPhase` when the script writes a file that phase copies.
+   */
+  beforePhaseIsa?: string;
 }
 
 /**
@@ -97,6 +125,14 @@ export function ensureShellScriptPhase(
 
   if (spec.moveToEnd && phaseUuid) {
     moveToEnd(project, targetUuid, phaseUuid);
+  } else if (spec.beforePhaseIsa && phaseUuid) {
+    const objects = (project as any).hash.project.objects;
+    const isa = spec.beforePhaseIsa;
+    moveBefore(
+      objects.PBXNativeTarget[targetUuid]?.buildPhases ?? [],
+      phaseUuid,
+      (uuid) => phaseIsa(objects, uuid) === isa
+    );
   }
   return existing ? 'updated' : 'added';
 }
