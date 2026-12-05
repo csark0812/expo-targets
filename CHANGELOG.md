@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-05
+
 ### Added
 
 - iOS: entities for App Intents. `entities` on an `app-intent` target plus `entity` parameters let Siri, Shortcuts and Spotlight (iOS 18+, `spotlight: true`) offer app data that JS supplies with `AppIntents.setEntities`.
