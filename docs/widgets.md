@@ -434,6 +434,23 @@ The generated intent file is `FocusControlToggleIntent.swift`, with the same app
 
 Simulator cannot prove Control Center placement or the Action button — agent-device CLAIMS (see [limits.md](./limits.md)).
 
+## Newer platforms and sizes
+
+These pass through to WidgetKit. expo-ui widgets get them from config; native widgets use the same APIs in their own Swift.
+
+| Option | Where | Effect |
+| --- | --- | --- |
+| `"systemExtraLargePortrait"` in `supportedFamilies` | kind row or `ios` | iOS 27 extra-large portrait size (Home Screen, Today View; visionOS 26). Older iOS leaves it out. Needs Xcode 27 |
+| `mountingStyles: ["elevated" \| "recessed"]` | kind row or `ios` | How an iPhone app's widget sits on a wall in visionOS 26 (`supportedMountingStyles`, iOS 26+). Default: both |
+
+```json
+{ "name": "Board", "supportedFamilies": ["systemLarge", "systemExtraLargePortrait"], "mountingStyles": ["recessed"] }
+```
+
+For native widgets, gate the size with `if #available(iOS 27.0, *)` when you build the families array. visionOS-only APIs such as `widgetTexture(.paper)` and `@Environment(\.levelOfDetail)` apply when the widget runs on visionOS; read `levelOfDetail` in your view and show less detail at `.simplified`, which visionOS uses when a person is far from the widget. expo-targets builds iOS targets, so a native visionOS app target is out of scope.
+
+**watchOS relevance widgets.** `watch-widget` targets compile your Swift, so watchOS 26 `RelevanceConfiguration` with a `RelevanceEntriesProvider` works as written; put it in your bundle behind `if #available(watchOS 26.0, *)`. The system then surfaces the widget in the Smart Stack when its relevance clues (dates, locations, workouts) match. See Apple's [Increasing the visibility of widgets in Smart Stacks](https://developer.apple.com/documentation/widgetkit/widget-suggestions-in-smart-stacks).
+
 ## Android widgets
 
 ### Android expo-ui widgets

@@ -93,6 +93,7 @@ export type SwiftTemplatePlan =
         description?: string;
         supportedFamilies?: string[];
         contentMarginsDisabled?: boolean;
+        mountingStyles?: string[];
         configuration?: import('../../config').WidgetConfiguration;
       };
     }

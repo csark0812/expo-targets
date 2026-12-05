@@ -87,12 +87,90 @@ function intentParameters(
     .join('\n');
 }
 
-function familiesLiteral(families?: string[]): string {
+/** Families newer than the deployment target, added behind `#available`. */
+const GATED_FAMILIES: Record<string, string> = {
+  systemExtraLargePortrait: 'iOS 27.0',
+};
+
+type WidgetModifiers = {
+  /** `.supportedFamilies(...)` argument. */
+  families: string;
+  /** Modifier chain after `.supportedFamilies`. */
+  modifiers: string;
+  /** File-private Swift helpers appended after the Widget struct. */
+  helpers: string;
+};
+
+function familiesSwift(families?: string[]): { expr: string; helper: string } {
   const list =
     families && families.length > 0
       ? families
       : ['systemSmall', 'systemMedium', 'systemLarge'];
-  return list.map((f) => `.${f}`).join(', ');
+  const base = list.filter((f) => !GATED_FAMILIES[f]);
+  const literal = `[${base.map((f) => `.${f}`).join(', ')}]`;
+  const gated = list.filter((f) => GATED_FAMILIES[f]);
+  if (gated.length === 0) {
+    return { expr: literal, helper: '' };
+  }
+  const appends = gated
+    .map(
+      (f) =>
+        `  if #available(${GATED_FAMILIES[f]}, *) {\n    families.append(.${f})\n  }`
+    )
+    .join('\n');
+  return {
+    expr: 'expoTargetsSupportedFamilies()',
+    helper: `
+
+private func expoTargetsSupportedFamilies() -> [WidgetFamily] {
+  var families: [WidgetFamily] = ${literal}
+${appends}
+  return families
+}`,
+  };
+}
+
+/** visionOS mounting (iOS 26 API; opaque result per #available, SE-0360). */
+function mountingSwift(styles?: string[]): {
+  modifier: string;
+  helper: string;
+} {
+  if (!styles || styles.length === 0) {
+    return { modifier: '', helper: '' };
+  }
+  const list = styles.map((s) => `.${s}`).join(', ');
+  return {
+    modifier: '\n    .expoTargetsMountingStyles()',
+    helper: `
+
+fileprivate extension WidgetConfiguration {
+  @MainActor
+  func expoTargetsMountingStyles() -> some WidgetConfiguration {
+    if #available(iOS 26.0, *) {
+      return self.supportedMountingStyles([${list}])
+    } else {
+      return self
+    }
+  }
+}`,
+  };
+}
+
+function widgetModifiers(options: {
+  supportedFamilies?: string[];
+  contentMarginsDisabled?: boolean;
+  mountingStyles?: string[];
+}): WidgetModifiers {
+  const families = familiesSwift(options.supportedFamilies);
+  const mounting = mountingSwift(options.mountingStyles);
+  const margins = options.contentMarginsDisabled
+    ? '\n    .contentMarginsDisabled()'
+    : '';
+  return {
+    families: families.expr,
+    modifiers: `${margins}${mounting.modifier}`,
+    helpers: `${families.helper}${mounting.helper}`,
+  };
 }
 
 /** StaticConfiguration expo-ui widget (no Edit Widget). */
@@ -102,6 +180,7 @@ export function generateExpoUiWidgetSwift(options: {
   description?: string;
   supportedFamilies?: string[];
   contentMarginsDisabled?: boolean;
+  mountingStyles?: string[];
   configuration?: WidgetConfiguration;
 }): string {
   if (options.configuration) {
@@ -112,10 +191,7 @@ export function generateExpoUiWidgetSwift(options: {
   const description = JSON.stringify(
     options.description ?? `${options.name} (expo-ui)`
   );
-  const families = familiesLiteral(options.supportedFamilies);
-  const margins = options.contentMarginsDisabled
-    ? '\n    .contentMarginsDisabled()'
-    : '';
+  const mods = widgetModifiers(options);
   return loadTemplate('ExpoUiWidget.swift')
     .split('{{NAME}}')
     .join(options.name)
@@ -124,9 +200,11 @@ export function generateExpoUiWidgetSwift(options: {
     .split('{{DESCRIPTION}}')
     .join(description)
     .split('{{SUPPORTED_FAMILIES}}')
-    .join(families)
+    .join(mods.families)
     .split('{{CONTENT_MARGINS}}')
-    .join(margins);
+    .join(mods.modifiers)
+    .split('{{HELPERS}}')
+    .join(mods.helpers);
 }
 
 function generateConfigurableExpoUiWidgetSwift(options: {
@@ -135,16 +213,14 @@ function generateConfigurableExpoUiWidgetSwift(options: {
   description?: string;
   supportedFamilies?: string[];
   contentMarginsDisabled?: boolean;
+  mountingStyles?: string[];
   configuration?: WidgetConfiguration;
 }): string {
   const configuration = options.configuration!;
   const displayName = options.displayName ?? options.name;
   const description =
     options.description ?? `${displayName} (expo-ui configurable)`;
-  const families = familiesLiteral(options.supportedFamilies);
-  const margins = options.contentMarginsDisabled
-    ? '\n    .contentMarginsDisabled()'
-    : '';
+  const mods = widgetModifiers(options);
   const configTitle = JSON.stringify(
     configuration.title ?? `${displayName} Configuration`
   );
@@ -258,9 +334,9 @@ struct ${options.name}: Widget {
     }
     .configurationDisplayName(${JSON.stringify(displayName)})
     .description(${JSON.stringify(description)})
-    .supportedFamilies([${families}])${margins}
+    .supportedFamilies(${mods.families})${mods.modifiers}
   }
-}
+}${mods.helpers}
 `;
 }
 

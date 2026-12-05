@@ -253,6 +253,7 @@ function planExpoUiKindFile(
           (kind.displayName ? `${kind.displayName} (expo-ui)` : undefined),
         supportedFamilies: kind.supportedFamilies,
         contentMarginsDisabled: kind.contentMarginsDisabled,
+        mountingStyles: kind.mountingStyles,
         configuration: kind.configuration,
       },
     },

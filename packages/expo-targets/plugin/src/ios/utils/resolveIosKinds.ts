@@ -5,6 +5,7 @@ import type {
   LiveActivityConfig,
   WidgetConfiguration,
   WidgetFamily,
+  WidgetMountingStyle,
 } from '../../config';
 
 type KindRow = IosWidgetKindConfig | IosLiveActivityKindConfig;
@@ -27,6 +28,7 @@ export type IosKindSource = {
   displayName?: string;
   supportedFamilies?: WidgetFamily[];
   contentMarginsDisabled?: boolean;
+  mountingStyles?: WidgetMountingStyle[];
   configuration?: WidgetConfiguration;
 };
 
@@ -42,6 +44,7 @@ export type ResolvedIosWidgetKind = {
   description?: string;
   supportedFamilies?: WidgetFamily[];
   contentMarginsDisabled?: boolean;
+  mountingStyles?: WidgetMountingStyle[];
   configuration?: WidgetConfiguration;
 };
 
@@ -133,6 +136,7 @@ function resolveOneGalleryKind(opts: {
     supportedFamilies: row.supportedFamilies ?? ios.supportedFamilies,
     contentMarginsDisabled:
       row.contentMarginsDisabled ?? ios.contentMarginsDisabled,
+    mountingStyles: row.mountingStyles ?? ios.mountingStyles,
     configuration: listed
       ? row.configuration
       : (row.configuration ?? ios.configuration),

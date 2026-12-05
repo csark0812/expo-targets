@@ -355,6 +355,11 @@ interface BaseIosTargetConfig {
   /** Disable default WidgetKit content margins (expo-ui). */
   contentMarginsDisabled?: boolean;
   /**
+   * visionOS placement for expo-ui widgets, including iPhone apps' widgets on
+   * Apple Vision Pro (iOS 26+). Default: both.
+   */
+  mountingStyles?: WidgetMountingStyle[];
+  /**
    * WidgetKit picker products (`name` matches `createTarget` / Swift `kind:`).
    * When omitted or empty, one widget uses `name` + scalar ios fields.
    * Live Activity belongs on `liveActivity`, not in this list.
@@ -435,6 +440,8 @@ export type WidgetFamily =
   | 'systemMedium'
   | 'systemLarge'
   | 'systemExtraLarge'
+  /** iOS 27+ (and visionOS 26). Older iOS skips it. Needs Xcode 27. */
+  | 'systemExtraLargePortrait'
   | 'accessoryCircular'
   | 'accessoryRectangular'
   | 'accessoryInline';
@@ -519,8 +526,12 @@ export interface IosWidgetKindConfig {
   description?: string;
   supportedFamilies?: WidgetFamily[];
   contentMarginsDisabled?: boolean;
+  mountingStyles?: WidgetMountingStyle[];
   configuration?: WidgetConfiguration;
 }
+
+/** visionOS widget placement: on the wall surface, or set into it. */
+export type WidgetMountingStyle = 'elevated' | 'recessed';
 
 /**
  * Leftover kinds row shape. Author Live Activity on `ios.liveActivity`.
