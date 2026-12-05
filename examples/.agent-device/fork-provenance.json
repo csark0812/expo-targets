@@ -8,7 +8,7 @@
   "fork": {
     "repository": "https://github.com/csark0812/agent-device",
     "package": "@csark0812/agent-device",
-    "releaseCommit": "23cad4db5145dcb018b4cd4e6c89e28fe2162ea5",
+    "releaseCommit": "67cfa30281a131442187e92e0c748f3cb5b14368",
     "preparedVersion": "0.21.46-et.1",
     "publishedVersion": "0.21.46-et.1",
     "releaseTag": "v0.21.46-et.1",

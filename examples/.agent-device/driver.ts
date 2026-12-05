@@ -15,6 +15,11 @@ import {
 
 export type Platform = "ios" | "android";
 
+type SettingsUpdateInput = Parameters<
+  ReturnType<typeof createAgentDeviceClient>["settings"]["update"]
+>[0];
+type PrivacyPermission = Extract<SettingsUpdateInput, { setting: "permission" }>["permission"];
+
 export type AccessibilityNode = {
   index?: number;
   ref?: string;
@@ -556,10 +561,11 @@ export class DeviceSession {
     await this.client.settings.update({
       ...this.selection(),
       session: this.session,
-      area: "permission",
-      action: input.action,
-      permission,
-    } as never);
+      setting: "permission",
+      state: input.action,
+      permission: permission as PrivacyPermission,
+      ...(input.bundleId ? { app: input.bundleId } : {}),
+    });
     this.record("permission", input);
   }
 
