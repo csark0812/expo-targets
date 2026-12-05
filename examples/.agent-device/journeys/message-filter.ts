@@ -23,6 +23,7 @@ import {
 } from "./helpers";
 import { runAndroidMessageFilterJourney } from "./message-filter.android";
 import {
+  focusSettingsSearchField,
   openSettingsApps,
   scrollUntilVisible,
   searchAppsAndOpen,
@@ -198,7 +199,7 @@ async function tryOpenSmsFiltering(
   ]) {
     await device.launchApp(SETTINGS_BUNDLE, { terminateRunning: true });
     await sleep(500);
-    const searchField = await tapLabelInTree(device, ["Search"]);
+    const searchField = await focusSettingsSearchField(device);
     if (!searchField) continue;
     steps.push(`settings-search:${query}`);
     await device.type(query);
