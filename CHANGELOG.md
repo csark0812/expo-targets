@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.13] - 2026-12-05
+
+### Changed
+
+- Only data-sharing target types inherit the host App Group ([#141](https://github.com/csark0812/expo-targets/pull/141))
+
 ## [2.6.12] - 2026-12-05
 
 ### Changed
