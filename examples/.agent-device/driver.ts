@@ -456,9 +456,13 @@ export class DeviceSession {
   }
 
   async openUrl(url: string): Promise<void> {
+    // A URL-only open is a new-session open; once a journey has launched an
+    // app, agent-device refuses it ("Session already active"). Open the URL in
+    // the current app's session instead (`open <app> <url>`).
     await this.client.apps.open({
       ...this.selection(),
       session: this.session,
+      ...(this.opened && this.currentApp ? { app: this.currentApp } : {}),
       url,
     });
     this.opened = true;
