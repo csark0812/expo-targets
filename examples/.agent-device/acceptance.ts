@@ -247,6 +247,15 @@ function validateEvents(
         errors.push(`${label}: ${id} point-evidence screenshot is missing`);
       }
     }
+    // Observation evidence (visibility probes, sheet-surface checks, failure
+    // screenshots) is not a point action: it needs a well-formed descriptor,
+    // coordinate and screenshot, but no press. Evidence without a kind predates
+    // the split and is held to the point-action rule.
+    if (detail?.kind === "observe") continue;
+    if (detail?.kind !== undefined && detail.kind !== "press") {
+      errors.push(`${label}: ${id} point-evidence has unknown kind ${String(detail.kind)}`);
+      continue;
+    }
     const nextAct = events
       .slice(index + 1)
       .find(

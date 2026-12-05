@@ -22,6 +22,7 @@ import {
   waitForNamed,
 } from "./helpers";
 import {
+  focusSettingsSearchField,
   openSettingsApps,
   scrollUntilVisible,
   searchAppsAndOpen,
@@ -143,7 +144,7 @@ async function tryOpenCallBlockingSettings(
   // iPhone Air: no Phone row — try Settings search before giving up.
   await device.launchApp(SETTINGS_BUNDLE, { terminateRunning: true });
   await sleep(500);
-  const searchField = await tapLabelInTree(device, ["Search"]);
+  const searchField = await focusSettingsSearchField(device);
   if (searchField) {
     steps.push("settings-search");
     await device.type("Call Blocking");

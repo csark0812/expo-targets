@@ -30,7 +30,7 @@ async function dismissShareSheet(device: DeviceSession): Promise<void> {
         yEndRatio: 0.95,
         allowBlocked: true,
       });
-      await tapProbeHit(device, hit);
+      await tapProbeHit(device, hit, { remoteSheet: true });
       await sleep(500);
       return;
     } catch {
@@ -99,7 +99,7 @@ async function findExtensionRow(
     // screenshot-backed coordinate tap; the extension-row probe remains the
     // required behavioral oracle.
     const viewMorePoint = { x: Math.round(width * 0.83), y: Math.round(height * 0.89) };
-    await device.capturePointEvidence(viewMorePoint, shareSurface[0]!);
+    await device.capturePointEvidence(viewMorePoint, shareSurface[0]!, "press");
     await device.tap(viewMorePoint);
     await sleep(500);
     await device.capturePointEvidence(viewMorePoint, shareSurface[0]!);
@@ -206,7 +206,7 @@ async function completeAppex(
       match: "exact",
       hotspots: completeHotspots,
     });
-    await tapProbeHit(device, complete);
+    await tapProbeHit(device, complete, { remoteSheet: true });
     await sleep(600);
 
     // Native share Save leaves the sheet up until Close / completeRequest.
@@ -224,7 +224,7 @@ async function completeAppex(
             { x: 210, y: 500 },
           ],
         });
-        await tapProbeHit(device, close);
+        await tapProbeHit(device, close, { remoteSheet: true });
         steps.push("dismiss-appex");
         await sleep(500);
       } catch {
@@ -327,22 +327,10 @@ export async function runShareActionJourney(
     checklist.push(C1.findExtensionRow);
 
     steps.push("tap-extension");
-    if (entry.needsViewMore) {
-      // iOS 27's AX frame for the opaque action list is vertically offset from
-      // the rendered sheet (the row probe reports Native Action around y=559,
-      // while its screenshot shows the row around y=618). Anchor the separate
-      // touch to that screenshot-backed row location; never let the mismatched
-      // AX coordinate tap the adjacent Save to Files action.
-      const { width, height } = await device.screenSize();
-      const actionPoint = {
-        x: Math.round(width * 0.3),
-        y: Math.round(height * 0.71),
-      };
-      await device.capturePointEvidence(actionPoint, row.node);
-      await device.tap(actionPoint);
-    } else {
-      await tapProbeHit(device, row);
-    }
+    // iOS 27 reports the share sheet (compact apps row and expanded action
+    // list alike) in the remote container's local space; the remote-sheet tap
+    // offsets the probed point by that container's screen origin.
+    await tapProbeHit(device, row, { remoteSheet: true });
     // RN share/action appex is AX-opaque until ~2.5s after open; 1.2s settle
     // left Save/Process hotspots empty and the slow bottom-up sweep timed out.
     await sleep(2_500);
@@ -386,7 +374,7 @@ export async function runShareActionJourney(
         }
         await sleep(1_000);
         const imageRow = await findExtensionRow(device, entry);
-        await tapProbeHit(device, imageRow);
+        await tapProbeHit(device, imageRow, { remoteSheet: true });
         await sleep(2_500);
         await completeAppex(device, id, entry, steps);
         const imageMarker =

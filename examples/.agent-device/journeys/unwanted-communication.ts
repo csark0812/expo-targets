@@ -20,6 +20,7 @@ import {
   waitForNamed,
 } from "./helpers";
 import {
+  focusSettingsSearchField,
   openSettingsApps,
   scrollUntilVisible,
   searchAppsAndOpen,
@@ -162,7 +163,7 @@ async function tryOpenSmsCallReporting(
   // Path C: Settings search
   await device.launchApp(SETTINGS_BUNDLE, { terminateRunning: true });
   await sleep(500);
-  const searchField = await tapLabelInTree(device, ["Search"]);
+  const searchField = await focusSettingsSearchField(device);
   if (searchField) {
     steps.push("settings-search");
     await device.type("SMS/Call Reporting");
@@ -184,7 +185,7 @@ async function tryOpenSmsCallReporting(
     // Alternate query
     await device.launchApp(SETTINGS_BUNDLE, { terminateRunning: true });
     await sleep(400);
-    if (await tapLabelInTree(device, ["Search"])) {
+    if (await focusSettingsSearchField(device)) {
       await device.type("Call Reporting");
       await sleep(700);
       const alt = flattenLabels(await device.accessibilityTree());

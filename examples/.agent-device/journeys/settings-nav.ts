@@ -49,6 +49,35 @@ export async function tapLabelInTree(
   return false;
 }
 
+/**
+ * Focus the Settings root search field before typing.
+ *
+ * iOS 27 Settings lists a "Search" settings pane (`com.apple.settings.search`)
+ * above the bottom search field, so an exact "Search" label tap opens that
+ * pane and leaves no focused text input. Prefer the SearchField node; fall
+ * back to the label tap only when the tree exposes no search field.
+ */
+export async function focusSettingsSearchField(
+  device: DeviceSession,
+): Promise<boolean> {
+  const tree = await device.accessibilityTree();
+  const field = tree.find(
+    (node) =>
+      /searchfield/i.test(String(node.type ?? node.role ?? "")) &&
+      node.frame &&
+      node.frame.width >= 8 &&
+      node.frame.height >= 8,
+  );
+  if (!field?.frame) return tapLabelInTree(device, ["Search"]);
+  const f = field.frame;
+  await device.tap({
+    x: Math.round(f.x + f.width / 2),
+    y: Math.round(f.y + f.height / 2),
+  });
+  await sleep(550);
+  return true;
+}
+
 /** Scroll the current screen down repeatedly until any of `names` is visible. */
 export async function scrollUntilVisible(
   device: DeviceSession,

@@ -47,7 +47,7 @@ bun run examples:agent-device:acceptance -- \
   --sha=$(git rev-parse HEAD)
 ```
 
-The gate rejects missing/duplicate rows, incomplete runs, dirty-tree evidence, missing or inconsistent fork provenance, missing build inventories, different commits/devices/OS versions/binaries, non-approved `os-limit`, any non-green required Android row, changed consecutive statuses, soft-green/empty-surface exits, missing Phase 1 C1 checklist or critical-row oracles, malformed event ordering, and point actions without a descriptor, exact coordinate, adjacent screenshot, matching press, and green behavioral assertion.
+The gate rejects missing/duplicate rows, incomplete runs, dirty-tree evidence, missing or inconsistent fork provenance, missing build inventories, different commits/devices/OS versions/binaries, non-approved `os-limit`, any non-green required Android row, changed consecutive statuses, soft-green/empty-surface exits, missing Phase 1 C1 checklist or critical-row oracles, malformed event ordering, and point actions without a descriptor, exact coordinate, adjacent screenshot, matching press, and green behavioral assertion. A point action is `point-evidence` with `kind: "press"` (or no kind); the harness records it immediately before the press it backs. `kind: "observe"` evidence (visibility probes, sheet-surface checks, failure screenshots) still needs a descriptor, coordinate, and screenshot inside its row, but no press.
 
 1. Run the tranche ids (Release ensure-install as needed):
 
