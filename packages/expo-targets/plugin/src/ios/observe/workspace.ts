@@ -27,6 +27,13 @@ export type TargetWorkspace = {
   /** Existing user Swift files, relative to `targetDirectory`. */
   swiftFiles: string[];
   /**
+   * Absolute folder `<targetsRoot>/_shared/ios`, whose Swift every code
+   * target compiles (unless `ios.shared: false`).
+   */
+  sharedDirectory: string;
+  /** Swift files in `sharedDirectory`, relative to it. */
+  sharedSwiftFiles: string[];
+  /**
    * Every entry under `targetDirectory` (posix, relative, sorted). Bundle-like
    * folders such as `.xcassets` count as one entry. Used to plan synchronized
    * folder exceptions.
@@ -71,12 +78,22 @@ function isTestOrBuildSwiftFile(file: string): boolean {
   );
 }
 
+/** Folder next to the targets whose Swift joins every code target. */
+export const SHARED_FOLDER = '_shared';
+
+/** `<targetsRoot>/_shared/ios`, next to the target's own folder. */
+function sharedDirectoryFor(projectRoot: string, directory: string): string {
+  return path.join(projectRoot, path.dirname(directory), SHARED_FOLDER, 'ios');
+}
+
 function observeSwiftFiles(targetDirectory: string): string[] {
   return globSync('**/*.swift', {
     cwd: targetDirectory,
     absolute: false,
     ignore: SWIFT_GLOB_IGNORE,
-  }).filter((file) => !isTestOrBuildSwiftFile(file));
+  })
+    .filter((file) => !isTestOrBuildSwiftFile(file))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)); // stable pbxproj order
 }
 
 /** Folders Xcode treats as a single file. */
@@ -130,6 +147,26 @@ function userAssetsCatalogPath(
   return path.join(targetDirectory, catalog);
 }
 
+function observeCode({
+  requiresCode,
+  targetDirectory,
+  sharedDirectory,
+}: {
+  requiresCode: boolean;
+  targetDirectory: string;
+  sharedDirectory: string;
+}): Pick<
+  TargetWorkspace,
+  'swiftFiles' | 'sharedDirectory' | 'sharedSwiftFiles' | 'folderEntries'
+> {
+  return {
+    swiftFiles: requiresCode ? observeSwiftFiles(targetDirectory) : [],
+    sharedDirectory,
+    sharedSwiftFiles: requiresCode ? observeSwiftFiles(sharedDirectory) : [],
+    folderEntries: requiresCode ? observeFolderEntries(targetDirectory) : [],
+  };
+}
+
 /**
  * Read the on-disk state of a target directory.
  */
@@ -167,12 +204,11 @@ export function buildTargetWorkspace({
       projectName,
       productName,
     }),
-    swiftFiles: typeConfig.requiresCode
-      ? observeSwiftFiles(targetDirectory)
-      : [],
-    folderEntries: typeConfig.requiresCode
-      ? observeFolderEntries(targetDirectory)
-      : [],
+    ...observeCode({
+      requiresCode: typeConfig.requiresCode,
+      targetDirectory,
+      sharedDirectory: sharedDirectoryFor(projectRoot, directory),
+    }),
     bundleResourceFiles: observeBundleResourceFiles(type, targetDirectory),
     userAssetsPath,
     hasUserAssets: File.isDirectory(userAssetsPath),

@@ -206,6 +206,11 @@ interface BaseIosTargetConfig {
    * `keychain-access-groups` entry in `entitlements` wins.
    */
   keychainSharing?: boolean;
+  /**
+   * Compile the Swift in `<targetsRoot>/_shared/ios/` into this target.
+   * Default `true` for targets that compile code.
+   */
+  shared?: boolean;
   entitlements?: Record<string, any>;
   infoPlist?: Record<string, any>;
 

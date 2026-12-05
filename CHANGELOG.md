@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- iOS: Swift in `targets/_shared/ios/` compiles into every code target, like apple-targets' `_shared` folder. Opt a target out with `ios.shared: false`.
+
 ## [2.5.0] - 2026-12-05
 
 ### Added

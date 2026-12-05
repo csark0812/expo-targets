@@ -169,6 +169,7 @@ Add iOS-specific options under the `ios` key:
 | `nativeLink`        | `entry`   | RN `entry` targets only. `entry` strips unused autolinked packages from the provider and the `Pods-<Target>` linker. `host` keeps the old fat host copy. |
 | `synchronizedFolder` | `false` | Code targets only. Reference `targets/<name>/ios` as an Xcode 16 synchronized folder. See [Synchronized folder](#synchronized-folder-xcode-16). |
 | `keychainSharing` | `false` | Share the host app's keychain. Copies the host's `keychain-access-groups`, or joins the host's app id group (`$(AppIdentifierPrefix)<host bundle id>`) when it declares none. A `keychain-access-groups` entry in `entitlements` wins. Also sent to EAS credentials. |
+| `shared` | `true` | Code targets only. Compile the Swift in `targets/_shared/ios/` into this target. Set `false` to opt out. See [Shared Swift](#shared-swift-_shared). |
 | `entitlements`      | `{}`      | Custom entitlements                                                                                                                                                                                         |
 | `infoPlist`         | `{}`      | Custom Info.plist entries (deep merged with defaults)                                                                                                                                                       |
 | `icon`              | —         | Path to extension icon file                                                                                                                                                                                 |
@@ -193,6 +194,14 @@ Set `ios.synchronizedFolder: true` to add `targets/<name>/ios` to the Xcode proj
 - Generated files under `ios/<App>/ExpoTargetsGenerated/` keep explicit references.
 - The project's `objectVersion` rises to 77, so the project needs Xcode 16 or later.
 - Turning the option off removes the folder on the next prebuild and restores per-file references.
+
+### Shared Swift (`_shared`)
+
+Swift files in `targets/_shared/ios/` (next to your target folders, subfolders included) are compiled into every target that compiles code. Use it for models, App Group keys, or views that several extensions share. The folder needs no `target.config` file and is not a target itself.
+
+- Set `"ios": { "shared": false }` on a target that must not compile them, for example one whose deployment target is too low for an API the shared code uses.
+- A shared file cannot have the same file name as one of the target's own Swift files. Prebuild stops with an error that names both.
+- The files are referenced in place, like target files. Tests (`Tests/`, `*Tests.swift`) are skipped.
 
 ### Default Frameworks by Type
 
