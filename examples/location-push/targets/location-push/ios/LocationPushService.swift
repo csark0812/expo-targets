@@ -7,13 +7,15 @@ class LocationPushService: NSObject, CLLocationPushServiceExtension {
   private let appGroup = "group.com.expotargets.example.location-push"
 
   func didReceiveLocationPushPayload(
-    _ payload: Data,
+    _ payload: [String: Any],
     completion: @escaping () -> Void
   ) {
     if let defaults = UserDefaults(suiteName: appGroup) {
-      defaults.set(payload.count, forKey: "lastPushPayloadBytes")
+      defaults.set(payload.count, forKey: "lastPushPayloadKeys")
       defaults.set(Date().timeIntervalSince1970, forKey: "lastPushAt")
     }
     completion()
   }
+
+  func serviceExtensionWillTerminate() {}
 }

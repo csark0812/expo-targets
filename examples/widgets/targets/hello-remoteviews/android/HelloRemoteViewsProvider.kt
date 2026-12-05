@@ -11,7 +11,7 @@ import expo.modules.targets.ExpoTargetsWidgetInteraction
  * com.expotargets.example.widgets.widget.helloremoteviews.HelloRemoteViewsProvider
  */
 class HelloRemoteViewsProvider :
-  ExpoTargetsRemoteViewsProvider("group.com.expotargets.example.widgets") {
+  ExpoTargetsRemoteViewsProvider() {
   companion object {
     private const val PREFS = "group.com.expotargets.example.widgets"
     private const val TARGET = "HelloRemoteViews"

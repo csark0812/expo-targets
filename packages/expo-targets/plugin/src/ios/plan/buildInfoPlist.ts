@@ -303,6 +303,20 @@ function applyPrincipalClass(context: PlistContext): void {
 }
 
 /**
+ * A target that sets `NSExtensionMainStoryboard` (and no principal class)
+ * means the storyboard, not the type's default principal class.
+ */
+function dropDefaultPrincipalForStoryboard(
+  merged: Record<string, any>,
+  customProperties: Record<string, any>
+): void {
+  const custom = customProperties.NSExtension;
+  if (custom?.NSExtensionMainStoryboard && !custom.NSExtensionPrincipalClass) {
+    delete merged.NSExtension.NSExtensionPrincipalClass;
+  }
+}
+
+/**
  * iOS only finds a Swift principal class when it is module-qualified.
  */
 function qualifyPrincipalClass(basePlist: Record<string, any>): void {
@@ -363,6 +377,7 @@ function applyCustomProperties({
   }
 
   const merged = deepMerge(basePlist, customProperties);
+  dropDefaultPrincipalForStoryboard(merged, customProperties);
   qualifyPrincipalClass(merged);
 
   if (characteristics.activationRulesLocation === 'direct') {
@@ -422,7 +437,43 @@ export function getTargetInfoPlistForType(
     basePlist.ExpoTargetsConfig = options.targetsConfig;
   }
 
-  return plist.build(applyCustomProperties(context));
+  return plist.build(
+    stripExtensionKitNSExtension(
+      applyCustomProperties(context),
+      characteristics
+    )
+  );
+}
+
+/**
+ * ExtensionKit bundles (app-intent, bg-download) are described by
+ * EXAppExtensionAttributes only. installd rejects one that also carries
+ * NSExtension keys (NSExtensionPrincipalClass, NSExtensionMainStoryboard), so
+ * drop the dict. A custom NSExtensionPrincipalClass moves to EXPrincipalClass.
+ */
+function stripExtensionKitNSExtension(
+  plistObject: Record<string, any>,
+  characteristics: TypeCharacteristics
+): Record<string, any> {
+  if (
+    characteristics.productType !==
+      'com.apple.product-type.extensionkit-extension' ||
+    !plistObject.NSExtension
+  ) {
+    return plistObject;
+  }
+  const { NSExtension: nsExtension, ...rest } = plistObject;
+  const principal = nsExtension?.NSExtensionPrincipalClass;
+  if (
+    typeof principal === 'string' &&
+    !rest.EXAppExtensionAttributes?.EXPrincipalClass
+  ) {
+    rest.EXAppExtensionAttributes = {
+      ...(rest.EXAppExtensionAttributes || {}),
+      EXPrincipalClass: principal,
+    };
+  }
+  return rest;
 }
 
 /**

@@ -16,7 +16,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
 
       # EAS prebuild pins Node 22.13. Type stripping is off unless a flag is set.
       - uses: actions/setup-node@v7
@@ -28,6 +28,8 @@ jobs:
       - run: bun run typecheck
       - run: bun run test:unit
       - run: bun run test:agent-device
+      - run: bun run audit:self
+      - run: bun run validate:ci
       - run: bun run build
 
   # L3: drives the real iOS pipeline against a stripped pbxproj fixture.
@@ -38,7 +40,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       - run: bun run test:integration
 
@@ -51,7 +53,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       # Transitive Expo/RN advisories often fail hard; keep the report without
       # blocking the PR gate. Gitleaks remains the hard security check.

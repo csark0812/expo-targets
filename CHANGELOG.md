@@ -7,7 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.3] - 2026-12-05
+
+### Added
+
+- Android (experimental): AppFunctions for config App Intents. `android.appFunctions: true` on an `app-intent` target exposes its JS-handled intents to Gemini and other agents on Android 16+ through androidx.appfunctions. They run the same `useAppIntent` handlers.
+
+## [2.6.2] - 2026-12-05
+
 ### Fixed
+
+- Xcode 27 builds for auth-services, location-push, shield-action, bg-download ([#132](https://github.com/csark0812/expo-targets/pull/132))
+
+## [2.6.1] - 2026-12-05
+
+### Fixed
+
+- iOS: `bg-download` is now an ExtensionKit extension (`@main` `BADownloaderExtension`, `EXAppExtensionAttributes`, embedded in `Extensions/`). installd rejected the old appex because it set `NSExtensionPrincipalClass`. ExtensionKit targets never get an `NSExtension` dict; a custom `NSExtensionPrincipalClass` moves to `EXPrincipalClass`.
+- iOS: scaffolded handlers build on Xcode 27. `authentication-services` implements `beginAuthorization(with:)`, `location-push` takes a `[String: Any]` payload, and `shield-action` imports ManagedSettings and overrides `ShieldActionDelegate`.
+- iOS: a React Native `safari` target with an `entry` builds again on Xcode 27. The "Export Safari Web Bundle" phase now runs before Copy Bundle Resources, which copies the `popup.js` it writes; it used to run after it, and Xcode failed with "Cycle inside <Target>". Run `expo prebuild` again to move the phase in an existing project.
+- iOS: that phase (and `npx expo-targets export-safari`) no longer fails with "Could not locate a valid AppDelegate at root: …/ios". It looked for the Xcode project inside `ios/ios`.
+
+## [2.6.0] - 2026-12-05
+
+### Added
+
+- iOS: Swift in `targets/_shared/ios/` compiles into every code target, like apple-targets' `_shared` folder. Opt a target out with `ios.shared: false`.
+- iOS: `ios.swiftPackages` links Swift Package Manager products (remote by URL and version, or local by path) into a target.
+- iOS: target localization. `ios.locales` writes `<lang>.lproj/InfoPlist.strings` (inline strings or Expo-style JSON), and `*.xcstrings` String Catalogs at the root of `targets/<name>/ios/` join the target's resources.
+
+## [2.5.2] - 2026-12-05
+
+### Added
+
+- iOS: in-app search for Siri, Shortcuts and Apple Intelligence. `appSearch: true` on an `app-intent` target generates a `ShowInAppSearchResultsIntent` with the `.system.search` schema, and `useAppSearch` receives the term.
+
+## [2.5.1] - 2026-12-05
+
+### Added
+
+- iOS: entities for App Intents. `entities` on an `app-intent` target plus `entity` parameters let Siri, Shortcuts and Spotlight (iOS 18+, `spotlight: true`) offer app data that JS supplies with `AppIntents.setEntities`.
+- iOS: `snippet` on a config intent shows a user-owned SwiftUI view with the result in Siri, Shortcuts and Spotlight. Its buttons can run other intents through `ExpoTargetsRunIntent`.
+- Android: launcher shortcuts for config App Intents. An `app-intent` target with `android` in `platforms` turns each intent with `shortcuts` into a static shortcut that runs the same `useAppIntent` handler and shows its dialog as a toast.
+- iOS: Focus filters. `focusFilter` on an `app-intent` target generates a `SetFocusFilterIntent`, and `useFocusFilter` / `AppIntents.getFocusFilter()` give JS the values the user set for the current Focus.
+
+## [2.5.0] - 2026-12-05
+
+### Added
+
+- iOS: `ios.keychainSharing` shares the host app's keychain with a target. It copies the host's `keychain-access-groups`, or joins the host's app id group when it declares none.
+- Releases now write CHANGELOG.md: the publish workflow moves `## [Unreleased]` notes under the new version, or files the merged PR's title when there are none.
+- iOS: App Intents declared in config and handled in JS. `intents` on an `app-intent` target generates typed `AppIntent` structs (string, int, double, bool, date, url and enum parameters), Siri phrases and dialogs. `useAppIntent` / `AppIntents.setHandler` answer them, and `AppIntents.getPending()` returns calls made while JS was not running. On iOS 26+ an intent continues in the foreground when JS is not running.
+- iOS: controls, widgets and Live Activities can run a config intent. Set `intent` (and `params`) on a button control, or use `Button(intent: ExpoTargetsRunIntent("Name", params: …))` in native SwiftUI. The intent runs in the app process as a `LiveActivityIntent`, and widgets and controls reload afterwards.
+
+### Fixed
+
+- Publishing works again. The publish workflow now runs on Node 22.13.0 with npm 11, so the Node 22.13 regression test passes there. No release went out after PR 111.
+- iOS: an app-intent target with two or more App Shortcuts generated an `AppShortcutsProvider` that did not compile (entries were separated by commas).
 
 - A native widget target with two or more `ios.liveActivities` entries prebuilds again. The plugin passed the first entry as `liveActivity` next to the authored `ios.liveActivities` list, so the sealed WidgetBundle planner saw both forms and failed with "Use ios.liveActivities OR ios.liveActivity on a widget target, not both."
 - `npx expo-targets doctor` reads the app config through `@expo/config` (`getConfig`), like Expo CLI. An ESM `app.config.js` (`export default`) no longer reports a missing plugin or App Groups. A config that fails to evaluate is reported as an error instead of being read as empty.

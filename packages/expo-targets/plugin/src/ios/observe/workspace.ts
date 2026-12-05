@@ -27,6 +27,19 @@ export type TargetWorkspace = {
   /** Existing user Swift files, relative to `targetDirectory`. */
   swiftFiles: string[];
   /**
+   * Absolute folder `<targetsRoot>/_shared/ios`, whose Swift every code
+   * target compiles (unless `ios.shared: false`).
+   */
+  sharedDirectory: string;
+  /** Swift files in `sharedDirectory`, relative to it. */
+  sharedSwiftFiles: string[];
+  /**
+   * Every entry under `targetDirectory` (posix, relative, sorted). Bundle-like
+   * folders such as `.xcassets` count as one entry. Used to plan synchronized
+   * folder exceptions.
+   */
+  folderEntries: string[];
+  /**
    * Extra files to Copy Bundle Resources (relative to `targetDirectory`).
    * Content blockers need `blockerList.json` in the appex root.
    */
@@ -65,26 +78,68 @@ function isTestOrBuildSwiftFile(file: string): boolean {
   );
 }
 
+/** Folder next to the targets whose Swift joins every code target. */
+export const SHARED_FOLDER = '_shared';
+
+/** `<targetsRoot>/_shared/ios`, next to the target's own folder. */
+function sharedDirectoryFor(projectRoot: string, directory: string): string {
+  return path.join(projectRoot, path.dirname(directory), SHARED_FOLDER, 'ios');
+}
+
 function observeSwiftFiles(targetDirectory: string): string[] {
   return globSync('**/*.swift', {
     cwd: targetDirectory,
     absolute: false,
     ignore: SWIFT_GLOB_IGNORE,
-  }).filter((file) => !isTestOrBuildSwiftFile(file));
+  })
+    .filter((file) => !isTestOrBuildSwiftFile(file))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)); // stable pbxproj order
+}
+
+/** Folders Xcode treats as a single file. */
+const BUNDLE_FOLDER_EXTENSIONS = new Set([
+  '.xcassets',
+  '.bundle',
+  '.framework',
+  '.xcframework',
+  '.scnassets',
+  '.xcdatamodeld',
+  '.docc',
+]);
+
+function observeFolderEntries(root: string, relative = ''): string[] {
+  const dir = path.join(root, relative);
+  if (!File.isDirectory(dir)) {
+    return [];
+  }
+  const entries: string[] = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    const entry = relative ? `${relative}/${name}` : name;
+    const isDir = File.isDirectory(path.join(root, entry));
+    if (isDir && !BUNDLE_FOLDER_EXTENSIONS.has(path.extname(name))) {
+      entries.push(...observeFolderEntries(root, entry));
+    } else {
+      entries.push(entry);
+    }
+  }
+  return entries;
 }
 
 function observeBundleResourceFiles(
   type: ExtensionType,
   targetDirectory: string
 ): string[] {
+  // String Catalogs at the folder root: Xcode compiles them into .strings.
+  const catalogs = globSync('*.xcstrings', { cwd: targetDirectory }).sort();
   if (type !== 'content-blocker') {
-    return [];
+    return catalogs;
   }
-  return globSync('*.json', {
+  const json = globSync('*.json', {
     cwd: targetDirectory,
     absolute: false,
     ignore: ['**/build/**'],
-  });
+  }).sort();
+  return [...json, ...catalogs];
 }
 
 function userAssetsCatalogPath(
@@ -93,6 +148,26 @@ function userAssetsCatalogPath(
 ): string {
   const catalog = type === 'stickers' ? 'Stickers.xcassets' : 'Assets.xcassets';
   return path.join(targetDirectory, catalog);
+}
+
+function observeCode({
+  requiresCode,
+  targetDirectory,
+  sharedDirectory,
+}: {
+  requiresCode: boolean;
+  targetDirectory: string;
+  sharedDirectory: string;
+}): Pick<
+  TargetWorkspace,
+  'swiftFiles' | 'sharedDirectory' | 'sharedSwiftFiles' | 'folderEntries'
+> {
+  return {
+    swiftFiles: requiresCode ? observeSwiftFiles(targetDirectory) : [],
+    sharedDirectory,
+    sharedSwiftFiles: requiresCode ? observeSwiftFiles(sharedDirectory) : [],
+    folderEntries: requiresCode ? observeFolderEntries(targetDirectory) : [],
+  };
 }
 
 /**
@@ -132,9 +207,11 @@ export function buildTargetWorkspace({
       projectName,
       productName,
     }),
-    swiftFiles: typeConfig.requiresCode
-      ? observeSwiftFiles(targetDirectory)
-      : [],
+    ...observeCode({
+      requiresCode: typeConfig.requiresCode,
+      targetDirectory,
+      sharedDirectory: sharedDirectoryFor(projectRoot, directory),
+    }),
     bundleResourceFiles: observeBundleResourceFiles(type, targetDirectory),
     userAssetsPath,
     hasUserAssets: File.isDirectory(userAssetsPath),

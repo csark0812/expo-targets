@@ -280,6 +280,26 @@ control.refresh(); // reload without writing
 
 **URLs.** Apple documents universal links as the supported way to open an app from an App Intent; custom-scheme `OpenURLIntent` was reported broken on iOS 18.0 and fixed in 18.1 ([forum](https://developer.apple.com/forums/thread/762586)).
 
+### Controls, widgets and Live Activities that run an intent
+
+A button control can run an intent declared under `intents` on an `app-intent` target ([configuration.md](./configuration.md#intents-in-config-handled-in-js)) instead of opening the app. Set `intent`, and optionally constant `params`:
+
+```json
+{ "name": "LogWaterControl", "title": "Log water", "systemImageName": "drop", "intent": "LogWater", "params": { "amount": 1 } }
+```
+
+The JS handler from `useAppIntent('LogWater', …)` answers it without bringing the app forward. Users can place the control in Control Center, on the Lock Screen or on the Action button. A control that names an intent no `app-intent` target declares fails prebuild.
+
+Native SwiftUI widgets and Live Activities use the same path through `ExpoTargetsRunIntent` (iOS 17+):
+
+```swift
+Button(intent: ExpoTargetsRunIntent("LogWater", params: ["amount": 1])) {
+  Label("Log water", systemImage: "drop")
+}
+```
+
+`ExpoTargetsRunIntent` is a `LiveActivityIntent`, so iOS performs it in the app process, where the JS handler lives, even when a widget or Live Activity fires it. After the handler returns, all widget timelines and controls reload. If JS is not running, the call is queued for `AppIntents.getPending()`. The struct is generated into the app and into every widget extension, but only when some `app-intent` target declares `intents`. Expo UI widget buttons keep using expo-widgets' `onPress`.
+
 ### Toggle controls
 
 A row with `"kind": "toggle"` becomes a `ControlWidgetToggle`. Tapping it runs a generated `SetValueIntent` in the widget extension, without opening the app, which stores the new value in the App Group under `<name>:isOn` (1 or 0). `onSystemImageName` sets the symbol shown while on; `url` is ignored.

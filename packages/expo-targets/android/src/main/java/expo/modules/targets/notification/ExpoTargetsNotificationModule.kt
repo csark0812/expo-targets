@@ -3,6 +3,7 @@ package expo.modules.targets.notification
 import android.content.pm.PackageManager
 import android.os.Build
 import expo.modules.kotlin.modules.Module
+import expo.modules.targets.ExpoTargetsConfig
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONArray
 import org.json.JSONObject
@@ -99,8 +100,7 @@ class ExpoTargetsNotificationModule : Module() {
   private fun findTarget(targetName: String?, type: String): NotifTargetConfig? {
     val ctx = appContext.reactContext ?: return null
     return try {
-      val json =
-        ctx.assets.open("expo_targets_config.json").bufferedReader().use { it.readText() }
+      val json = ExpoTargetsConfig.readJson(ctx) ?: return null
       val arr = JSONArray(json)
       for (i in 0 until arr.length()) {
         val obj = arr.getJSONObject(i)

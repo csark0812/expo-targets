@@ -71,6 +71,9 @@ function makeWorkspace(
       PRODUCT_NAME
     ),
     swiftFiles: [],
+    sharedDirectory: path.join(PROJECT_ROOT, 'targets/_shared/ios'),
+    sharedSwiftFiles: [],
+    folderEntries: [],
     bundleResourceFiles: [],
     userAssetsPath: path.join(targetDirectory, 'Assets.xcassets'),
     hasUserAssets: false,
@@ -456,6 +459,54 @@ describe('planSwiftSources user overrides', () => {
 
     expect(plans.map((plan) => plan.file)).toEqual(['WidgetView.swift']);
     expect(plans[0].generate).toBeUndefined();
+  });
+
+  test('leaves host-only intent hooks and snippets out of the extension', () => {
+    const plans = swiftSourcesFor(
+      { type: 'app-intent', mainAppOnlySwift: ['MoodSnippet.swift'] },
+      { swiftFiles: ['AppIntentExtension.swift', 'views/MoodSnippet.swift'] }
+    );
+
+    expect(plans.map((plan) => plan.file)).toEqual([
+      'AppIntentExtension.swift',
+    ]);
+  });
+});
+
+describe('planSwiftSources _shared folder', () => {
+  const SHARED = path.join(PROJECT_ROOT, 'targets/_shared/ios');
+
+  test('adds _shared/ios Swift to every code target', () => {
+    const plans = swiftSourcesFor(
+      {},
+      {
+        swiftFiles: ['WidgetView.swift'],
+        sharedSwiftFiles: ['Theme.swift', 'Models/Item.swift'],
+      }
+    );
+
+    expect(plans.map((plan) => plan.file)).toEqual([
+      'WidgetView.swift',
+      '_shared/Theme.swift',
+      '_shared/Models/Item.swift',
+    ]);
+    expect(plans[1].sourcePath).toBe(path.join(SHARED, 'Theme.swift'));
+    expect(plans[1].referencePath).toBe('../targets/_shared/ios/Theme.swift');
+  });
+
+  test('ios.shared: false opts out, and a name clash throws', () => {
+    expect(
+      swiftSourcesFor(
+        { shared: false },
+        { swiftFiles: ['A.swift'], sharedSwiftFiles: ['Theme.swift'] }
+      ).map((plan) => plan.file)
+    ).toEqual(['A.swift']);
+    expect(() =>
+      swiftSourcesFor(
+        {},
+        { swiftFiles: ['Theme.swift'], sharedSwiftFiles: ['Theme.swift'] }
+      )
+    ).toThrow('same file name');
   });
 });
 
@@ -1031,6 +1082,7 @@ describe('composeXcodeTargetPlan safari with entry', () => {
     expect(plan.safari?.referencePath).toContain('Resources');
     expect(plan.bundleReactNative).toBeUndefined();
     expect(plan.safariWebBundle).toEqual({
+      targetName: expect.any(String),
       entryFile: 'index.tsx',
       popupJsPath: MY_SAFARI_POPUP_JS,
       popupJsReferencePath: MY_SAFARI_POPUP_REF,

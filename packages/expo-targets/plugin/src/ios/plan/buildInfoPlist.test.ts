@@ -176,6 +176,44 @@ describe('getTargetInfoPlistForType options', () => {
   });
 });
 
+describe('getTargetInfoPlistForType ExtensionKit', () => {
+  test('bg-download is ExtensionKit with no NSExtension (installd rejects it)', () => {
+    const parsed = plist.parse(getTargetInfoPlistForType('bg-download')) as {
+      NSExtension?: unknown;
+      EXAppExtensionAttributes?: Record<string, string>;
+    };
+    expect(parsed.NSExtension).toBeUndefined();
+    expect(parsed.EXAppExtensionAttributes).toEqual({
+      EXExtensionPointIdentifier:
+        'com.apple.background-asset-downloader-extension',
+    });
+    expect(productTypeForType('bg-download')).toBe(
+      'com.apple.product-type.extensionkit-extension'
+    );
+    expect(getFrameworksForType('bg-download')).toContain('BackgroundAssets');
+  });
+
+  test('ExtensionKit drops custom NSExtension keys, keeping the principal as EXPrincipalClass', () => {
+    const parsed = plist.parse(
+      getTargetInfoPlistForType('bg-download', {
+        customProperties: {
+          NSExtension: {
+            NSExtensionPrincipalClass: 'Downloader',
+            NSExtensionMainStoryboard: 'MainInterface',
+          },
+        },
+      })
+    ) as {
+      NSExtension?: unknown;
+      EXAppExtensionAttributes?: Record<string, string>;
+    };
+    expect(parsed.NSExtension).toBeUndefined();
+    expect(parsed.EXAppExtensionAttributes?.EXPrincipalClass).toBe(
+      '$(PRODUCT_MODULE_NAME).Downloader'
+    );
+  });
+});
+
 describe('getTargetInfoPlistForType clip AppIcon', () => {
   test('clip with an AppIcon catalog sets CFBundleIconName', () => {
     const parsed = plist.parse(

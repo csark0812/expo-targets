@@ -1,0 +1,31 @@
+{
+  "type": "app-intent",
+  "name": "QuickActions",
+  "platforms": ["ios", "android"],
+  "intents": [
+    {
+      "name": "LogWater",
+      "title": "Log Water",
+      "parameters": [
+        {
+          "name": "amount",
+          "type": "int",
+          "default": 1,
+          "description": "How many glasses"
+        }
+      ],
+      "dialog": "Logged ${amount} glass.",
+      "shortcuts": [
+        {
+          "phrases": ["Log water in ${applicationName}"],
+          "shortTitle": "Log water",
+          "symbol": "drop.fill"
+        }
+      ],
+      "description": "Log glasses of water the user drank."
+    }
+  ],
+  "android": {
+    "appFunctions": true
+  }
+}

@@ -6,10 +6,48 @@ import { planBundleResources } from './bundleResources';
 import { planEmbed } from './embed';
 import { resolveIdentity } from './identity';
 import { planInfoPlist } from './infoPlist';
+import { planLocales } from './locales';
 import { planSafariResources } from './safari';
 import { planSafariWebBundle } from './safariWebBundle';
+import { planSwiftPackages } from './swiftPackages';
 import { planSwiftSources } from './swiftSources';
-import type { TargetPlanInput, XcodeTargetPlan } from './types';
+import { planSynchronizedFolder } from './synchronizedFolder';
+import type { TargetIdentity, TargetPlanInput, XcodeTargetPlan } from './types';
+
+/** Swift sources, extra bundle resources, and the optional synchronized folder. */
+function planSources({
+  props,
+  workspace,
+  paths,
+  identity,
+  typeConfig,
+}: Pick<TargetPlanInput, 'props' | 'workspace' | 'paths'> & {
+  identity: TargetIdentity;
+  typeConfig: { requiresCode: boolean };
+}): Pick<
+  XcodeTargetPlan,
+  'swiftFiles' | 'bundleResources' | 'synchronizedFolder'
+> {
+  const swiftFiles = planSwiftSources({
+    workspace,
+    props,
+    identity,
+    platformProjectRoot: paths.platformProjectRoot,
+  });
+  const bundleResources = planBundleResources({ workspace, paths });
+  return {
+    swiftFiles,
+    bundleResources,
+    synchronizedFolder: planSynchronizedFolder({
+      props,
+      workspace,
+      swiftFiles,
+      bundleResources,
+      platformProjectRoot: paths.platformProjectRoot,
+      requiresCode: typeConfig.requiresCode,
+    }),
+  };
+}
 
 /**
  * Turn resolved props plus an observed workspace into a complete target plan.
@@ -50,17 +88,17 @@ export function composeXcodeTargetPlan({
       infoPlistReferencePath: infoPlist.referencePath,
       hasAppIconCatalog: workspace.hasAppIconCatalog,
     }),
-    swiftFiles: planSwiftSources({
-      workspace,
-      props,
-      identity,
-      platformProjectRoot: paths.platformProjectRoot,
-    }),
+    ...planSources({ props, workspace, paths, identity, typeConfig }),
     assets: planAssets({ workspace, props, identity, paths }),
     safari: planSafariResources({ workspace, props, paths }),
-    bundleResources: planBundleResources({ workspace, paths }),
     embed: planEmbed(props.type),
     bundleReactNative: planBundleReactNative(props),
     safariWebBundle,
+    swiftPackages: planSwiftPackages({
+      props,
+      paths,
+      requiresCode: typeConfig.requiresCode,
+    }),
+    locales: planLocales({ props, workspace, paths }),
   };
 }

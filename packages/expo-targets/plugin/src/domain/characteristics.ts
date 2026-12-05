@@ -1,3 +1,4 @@
+import { RN_NATIVE_TYPES, RN_WEB_TYPES } from './typeSets';
 import type { ExtensionType } from './types';
 
 /**
@@ -57,15 +58,9 @@ export interface TypeCharacteristicFlags {
 export type TypeCharacteristics = BaseTypeCharacteristics &
   TypeCharacteristicFlags;
 
-const REACT_NATIVE_NATIVE = new Set<ExtensionType>([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
+const REACT_NATIVE_NATIVE = new Set<ExtensionType>(RN_NATIVE_TYPES);
 
-const REACT_NATIVE_WEB = new Set<ExtensionType>(['safari']);
+const REACT_NATIVE_WEB = new Set<ExtensionType>(RN_WEB_TYPES);
 
 const ISOLATED_SEARCH_PATHS = new Set<ExtensionType>([
   'clip',
@@ -430,9 +425,12 @@ const BASE_TYPE_CHARACTERISTICS: Record<
   'bg-download': {
     requiresCode: true,
     targetType: 'app_extension',
-    embedType: 'foundation-extension',
-    frameworks: [],
-    productType: 'com.apple.product-type.app-extension',
+    // Background Assets downloader is an ExtensionKit extension: `@main`
+    // struct, EXAppExtensionAttributes, embedded in Extensions/. installd
+    // rejects it with NSExtensionPrincipalClass / NSExtensionMainStoryboard.
+    embedType: 'extensionkit-extension',
+    frameworks: ['BackgroundAssets'],
+    productType: 'com.apple.product-type.extensionkit-extension',
     extensionPointIdentifier: 'com.apple.background-asset-downloader-extension',
     defaultUsesAppGroups: true,
     requiresEntitlements: true,
@@ -888,6 +886,69 @@ const BASE_TYPE_CHARACTERISTICS: Record<
 };
 
 /**
+ * Default principal class for types whose `basePlist` doesn't set one. The
+ * names match the Swift classes the scaffolder and examples use, so a target
+ * only sets `NSExtensionPrincipalClass` when its class is named differently.
+ * (A target that uses `NSExtensionMainStoryboard` instead keeps working: the
+ * default is dropped when the target sets a storyboard.)
+ */
+const DEFAULT_PRINCIPAL_CLASSES: Partial<Record<ExtensionType, string>> = {
+  spotlight: 'ImportExtension',
+  'quicklook-thumbnail': 'ThumbnailProvider',
+  'location-push': 'LocationPushService',
+  'credentials-provider': 'CredentialProviderViewController',
+  'account-auth': 'AccountAuthViewController',
+  'device-activity-monitor': 'DeviceActivityMonitorExtension',
+  matter: 'MatterSupportExtension',
+  'content-blocker': 'ContentBlockerRequestHandler',
+  keyboard: 'KeyboardViewController',
+  'file-provider-ui': 'DocumentActionViewController',
+  'broadcast-upload': 'SampleHandler',
+  'broadcast-setup-ui': 'BroadcastSetupViewController',
+  'call-directory': 'CallDirectoryHandler',
+  'message-filter': 'MessageFilterExtension',
+  'unwanted-communication': 'ClassificationViewController',
+  'network-packet-tunnel': 'PacketTunnelProvider',
+  'network-app-proxy': 'AppProxyProvider',
+  'network-dns-proxy': 'DNSProxyProvider',
+  'network-filter-data': 'FilterDataProvider',
+  'shield-action': 'ShieldActionExtension',
+  'shield-config': 'ShieldConfigurationExtension',
+  'classkit-context': 'ClassKitContextProvider',
+  'authentication-services': 'AuthenticationServicesHandler',
+  'spotlight-delegate': 'SpotlightDelegate',
+  'quicklook-preview': 'PreviewViewController',
+  'print-service': 'PrinterExtension',
+  'smart-card': 'Token',
+  'virtual-conference': 'VirtualConferenceProvider',
+};
+
+function basePlistFor(type: ExtensionType): Record<string, any> {
+  const basePlist = BASE_TYPE_CHARACTERISTICS[type].basePlist;
+  const principal = DEFAULT_PRINCIPAL_CLASSES[type];
+  if (!principal || basePlist.NSExtension?.NSExtensionPrincipalClass) {
+    return basePlist;
+  }
+  return {
+    ...basePlist,
+    NSExtension: {
+      ...(basePlist.NSExtension || {}),
+      NSExtensionPrincipalClass: `$(PRODUCT_MODULE_NAME).${principal}`,
+    },
+  };
+}
+
+/** Principal class name (unqualified) a type expects, if it has one. */
+export function defaultPrincipalClassForType(
+  type: ExtensionType
+): string | undefined {
+  const qualified = basePlistFor(type).NSExtension?.NSExtensionPrincipalClass;
+  return typeof qualified === 'string'
+    ? qualified.replace(/^\$\(PRODUCT_MODULE_NAME\)\./, '')
+    : undefined;
+}
+
+/**
  * Every extension type, in declaration order.
  */
 export const EXTENSION_TYPES = Object.keys(
@@ -906,6 +967,7 @@ export const TYPE_CHARACTERISTICS: Record<ExtensionType, TypeCharacteristics> =
         type,
         {
           ...BASE_TYPE_CHARACTERISTICS[type],
+          basePlist: basePlistFor(type),
           isReactNativeNative: REACT_NATIVE_NATIVE.has(type),
           isReactNativeWeb: REACT_NATIVE_WEB.has(type),
           needsIsolatedSearchPaths: ISOLATED_SEARCH_PATHS.has(type),

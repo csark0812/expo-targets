@@ -36,6 +36,7 @@ describe('planSafariWebBundle', () => {
     const plan = planSafariWebBundle(props, paths, identity);
 
     expect(plan).toEqual({
+      targetName: 'MySafari',
       entryFile: 'targets/safari/index.tsx',
       popupJsPath: path.join(
         PROJECT_ROOT,

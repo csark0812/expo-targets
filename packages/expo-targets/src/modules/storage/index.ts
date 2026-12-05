@@ -1,4 +1,6 @@
-import { requireNativeModule } from 'expo-modules-core';
+import { requireNativeModule } from 'expo';
+import Constants from 'expo-constants';
+import { appGroupFromTargets } from './appGroup';
 
 import { decodeStoredValue, splitEntries } from './codec';
 
@@ -61,10 +63,24 @@ function native(): NativeStorage {
 }
 
 export class AppGroupStorage {
+  private resolvedAppGroup?: string;
+
+  /**
+   * @param appGroup App Group suite. Defaults to the app's group (the one
+   *   prebuild gives every target that doesn't name its own), looked up on
+   *   first use.
+   * @param targetName Optional key namespace (`<targetName>:<key>`), the same
+   *   one `createTarget(name).storage` uses.
+   */
   constructor(
-    private readonly appGroup: string,
+    private readonly explicitAppGroup?: string,
     private readonly targetName?: string
   ) {}
+
+  private get appGroup(): string {
+    this.resolvedAppGroup ??= this.explicitAppGroup ?? defaultAppGroup();
+    return this.resolvedAppGroup;
+  }
 
   set(key: string, value: any) {
     this.setData({ [key]: value });
@@ -160,9 +176,26 @@ export function refreshAllTargets() {
   native().refreshTarget(undefined);
 }
 
-export function clearSharedData(appGroup: string) {
+export function clearSharedData(appGroup?: string) {
   const storage = new AppGroupStorage(appGroup);
   storage.clear();
+}
+
+/**
+ * Targets config written by prebuild: `expo.extra.targets` in the app, or the
+ * copy bundled into the extension / Android assets.
+ */
+export function readRuntimeTargets(): any[] {
+  const fromExpo = Constants.expoConfig?.extra?.targets as any[] | undefined;
+  if (fromExpo && fromExpo.length > 0) {
+    return fromExpo;
+  }
+  return getTargetsConfigFromBundle() ?? [];
+}
+
+/** The app's App Group (see `appGroupFromTargets`). */
+export function defaultAppGroup(): string {
+  return appGroupFromTargets(readRuntimeTargets());
 }
 
 export function getTargetsConfigFromBundle(): any[] | null {

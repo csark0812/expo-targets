@@ -8,6 +8,7 @@ import withExpoTargets from '../../plugin/build/index';
 
 import { cleanOrphans, findOrphans } from './orphans';
 import { loadProject } from './project';
+import type { ProjectContext } from './types';
 
 export interface SyncOptions {
   clean?: boolean;
@@ -94,8 +95,8 @@ function printCleanResult(result: ReturnType<typeof cleanOrphans>): void {
   }
 }
 
-function printDryRunTargets(projectRoot: string, targetsRoot: string): void {
-  const ctx = loadProject(projectRoot);
+function printDryRunTargets(ctx: ProjectContext): void {
+  const { projectRoot, targetsRoot } = ctx;
   const iosTargets = ctx.targets.filter((target) =>
     target.config.platforms?.includes('ios')
   );
@@ -121,6 +122,7 @@ function printDryRunTargets(projectRoot: string, targetsRoot: string): void {
 
 async function buildPluginConfig(
   projectRoot: string,
+  targetsRoot: string,
   options: SyncOptions
 ): Promise<ExpoConfig> {
   const { exp } = getConfig(projectRoot, {
@@ -129,9 +131,31 @@ async function buildPluginConfig(
   });
 
   return withExpoTargets(exp, {
-    targetsRoot: options.targetsRoot,
+    targetsRoot,
     debug: options.verbose,
   });
+}
+
+/** No iOS targets: report orphans, and clean only if the folder exists. */
+function syncWithoutTargets(ctx: ProjectContext, options: SyncOptions): number {
+  const { projectRoot, targetsRoot } = ctx;
+  console.log(`No iOS targets found under ${targetsRoot}/`);
+  const orphans = findOrphans(projectRoot, ctx);
+  printOrphans(orphans, options);
+  if (!options.clean || options.dryRun) {
+    return 0;
+  }
+  if (!fs.existsSync(path.resolve(projectRoot, targetsRoot))) {
+    // A wrong --targets-root would make every generated target look
+    // orphaned; never delete on that basis.
+    console.error(
+      `Not cleaning: ${targetsRoot}/ does not exist. ` +
+        'Check --targets-root (or the plugin targetsRoot option).'
+    );
+    return 1;
+  }
+  printCleanResult(cleanOrphans(projectRoot, orphans));
+  return 0;
 }
 
 export async function runSync(
@@ -140,34 +164,28 @@ export async function runSync(
 ): Promise<number> {
   validateIosDirectory(projectRoot);
 
-  const targetsRoot = options.targetsRoot ?? './targets';
-  const ctx = loadProject(projectRoot);
+  const ctx = loadProject(projectRoot, { targetsRoot: options.targetsRoot });
+  const { targetsRoot } = ctx;
   const iosTargets = ctx.targets.filter((target) =>
     target.config.platforms?.includes('ios')
   );
 
   if (iosTargets.length === 0) {
-    console.log(`No iOS targets found under ${targetsRoot}/`);
-    const orphans = findOrphans(projectRoot, ctx);
-    printOrphans(orphans, options);
-    if (options.clean && !options.dryRun) {
-      printCleanResult(cleanOrphans(projectRoot, orphans));
-    }
-    return 0;
+    return syncWithoutTargets(ctx, options);
   }
 
   logVerbose(options.verbose, `Project root: ${projectRoot}`);
   logVerbose(options.verbose, `iOS targets: ${iosTargets.length}`);
 
   if (options.dryRun) {
-    printDryRunTargets(projectRoot, targetsRoot);
+    printDryRunTargets(ctx);
     const orphans = findOrphans(projectRoot, ctx);
     printOrphans(orphans, options);
     console.log('\nDry run complete — no files written.');
     return 0;
   }
 
-  const config = await buildPluginConfig(projectRoot, options);
+  const config = await buildPluginConfig(projectRoot, targetsRoot, options);
 
   logVerbose(options.verbose, 'Applying iOS config plugin mods…');
   await compileModsAsync(config, {
@@ -175,7 +193,10 @@ export async function runSync(
     platforms: ['ios'],
   });
 
-  const orphans = findOrphans(projectRoot, loadProject(projectRoot));
+  const orphans = findOrphans(
+    projectRoot,
+    loadProject(projectRoot, { targetsRoot })
+  );
   printOrphans(orphans, options);
   if (options.clean) {
     printCleanResult(cleanOrphans(projectRoot, orphans));

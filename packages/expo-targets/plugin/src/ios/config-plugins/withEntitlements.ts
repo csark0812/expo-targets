@@ -17,6 +17,8 @@ export const withTargetEntitlements: ConfigPlugin<{
   targetDirectory: string;
   type: ExtensionType;
   entitlements?: Record<string, any>;
+  appGroup?: string;
+  keychainSharing?: boolean;
   logger: Logger;
   buildSubdirectory?: string;
 }> = (config, props) =>
@@ -25,13 +27,16 @@ export const withTargetEntitlements: ConfigPlugin<{
     async (config) => {
       const { projectRoot, platformProjectRoot } = config.modRequest;
       const projectName =
-        config.modRequest.projectName || getProjectName(platformProjectRoot);
+        config.modRequest.projectName || getProjectName(projectRoot);
       const productName = Paths.sanitizeTargetName(props.targetName);
 
       const plan = planEntitlements({
         type: props.type,
         entitlements: props.entitlements,
+        appGroup: props.appGroup,
         mainBundleIdentifier: config.ios?.bundleIdentifier,
+        mainEntitlements: config.ios?.entitlements,
+        keychainSharing: props.keychainSharing,
         mainAppGroups: config.ios?.entitlements?.[APP_GROUP_ENTITLEMENT_KEY] as
           | string[]
           | undefined,

@@ -7,6 +7,7 @@ import * as File from '../../utils/file';
 import * as Paths from '../../utils/paths';
 import { applyAssetPlan } from './assets';
 import { writeInfoPlist } from './infoPlist';
+import { applyLocalePlans } from './locales';
 import { applySafariResourcesPlan } from './safari';
 import { applyStickersPlan } from './stickers';
 import { applySwiftFilePlans } from './swift';
@@ -65,6 +66,8 @@ export function applyFsTargetPlan(
     targetDirectory: workspace.directory,
   });
   logger.log(`Prepared ${plan.swiftFiles.length} Swift file(s)`);
+
+  applyLocalePlans(plan.locales, logger);
 
   applyAssetPlan(plan.assets, logger);
   if (plan.assets.colorsets.length > 0) {

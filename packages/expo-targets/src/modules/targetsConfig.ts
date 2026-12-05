@@ -1,17 +1,8 @@
-import Constants from 'expo-constants';
 import type { ExtensionType, TargetConfig } from '../../plugin/src/config';
-import { getTargetsConfigFromBundle } from './storage/index';
+import { readRuntimeTargets } from './storage/index';
 
 export function listTargets(): TargetConfig[] {
-  const expoConfig = Constants.expoConfig;
-  let targets = (expoConfig?.extra?.targets as TargetConfig[]) || [];
-  if (targets.length === 0) {
-    const bundleTargets = getTargetsConfigFromBundle();
-    if (bundleTargets) {
-      targets = bundleTargets as TargetConfig[];
-    }
-  }
-  return targets;
+  return readRuntimeTargets() as TargetConfig[];
 }
 
 export function findTargetsByType(type: ExtensionType): TargetConfig[] {

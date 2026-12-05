@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
 
 import { checkAppGroups } from './checks/appGroups';
+import { checkBundleIds } from './checks/bundleIds';
 import { warnLegacyConfigName } from './checks/configFilename';
 import { checkEntries } from './checks/entries';
 import { checkLiveActivitiesConfig } from './checks/liveActivitiesConfig';
@@ -14,25 +12,16 @@ import { checkNameSync } from './checks/nameSync';
 import { checkPlugin } from './checks/plugin';
 import { warnUnusedWidgetBundle } from './checks/unusedWidgetBundle';
 import { loadProject } from './project';
-
-const roots: string[] = [];
+import {
+  cleanupFixtureProjects,
+  makeFixtureProject,
+} from './testing/fixtureProject';
 
 function makeProject(files: Record<string, string>): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-targets-doctor-'));
-  roots.push(root);
-  for (const [rel, content] of Object.entries(files)) {
-    const full = path.join(root, rel);
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content);
-  }
-  return root;
+  return makeFixtureProject(files, 'expo-targets-doctor-');
 }
 
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
+afterEach(cleanupFixtureProjects);
 
 describe('checkPlugin', () => {
   test('passes when expo-targets plugin is present', () => {
@@ -514,6 +503,50 @@ describe('warnLegacyConfigName', () => {
       }),
     });
     expect(warnLegacyConfigName(loadProject(root))).toHaveLength(0);
+  });
+});
+
+describe('checkBundleIds', () => {
+  test('flags an explicit id that collides with a default', () => {
+    const root = makeProject({
+      'app.json': JSON.stringify({
+        expo: { ios: { bundleIdentifier: 'com.acme.app' } },
+      }),
+      'targets/a/target.config.json': JSON.stringify({
+        type: 'widget',
+        name: 'A',
+        platforms: ['ios'],
+      }),
+      'targets/b/target.config.json': JSON.stringify({
+        type: 'share',
+        name: 'B',
+        platforms: ['ios'],
+        ios: { bundleIdentifier: 'com.acme.app.widget' },
+      }),
+    });
+    const [result] = checkBundleIds(loadProject(root));
+    expect(result?.message).toContain('com.acme.app.widget');
+  });
+
+  test('fails for two same-type widgets with default ids', () => {
+    const root = makeProject({
+      'app.json': JSON.stringify({
+        expo: { ios: { bundleIdentifier: 'com.acme.app' } },
+      }),
+      'targets/a/target.config.json': JSON.stringify({
+        type: 'widget',
+        name: 'A',
+        platforms: ['ios'],
+      }),
+      'targets/b/target.config.json': JSON.stringify({
+        type: 'widget',
+        name: 'B',
+        platforms: ['ios'],
+      }),
+    });
+    const [result] = checkBundleIds(loadProject(root));
+    expect(result?.ok).toBe(false);
+    expect(result?.message).toContain('set ios.bundleIdentifier to ".b"');
   });
 });
 

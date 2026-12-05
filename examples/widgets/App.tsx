@@ -4,6 +4,7 @@ import {
   areLiveActivitiesEnabled,
   LiveActivity,
   requestPinWidget,
+  useAppIntent,
 } from 'expo-targets';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import {
@@ -188,6 +189,11 @@ function useWidgetsHostState() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  // Control, widget and Live Activity buttons run the LogWater intent here.
+  useAppIntent('LogWater', ({ amount }) => {
+    setInteraction(`intent:LogWater:${amount}`);
+    return { dialog: `Logged ${amount} glass.` };
+  });
   useEffect(() => {
     const sub = addUserInteractionListener((event) => {
       setInteraction(`${event.source}:${event.target}`);

@@ -45,8 +45,41 @@ function isVectorAsset(sourcePath: string): boolean {
 function userOwnsImageset(assets: AssetPlan, name: string): boolean {
   return (
     assets.copyUserAssets &&
-    File.isDirectory(path.join(assets.userAssetsPath, `${name}.imageset`))
+    ['imageset', 'symbolset'].some((kind) =>
+      File.isDirectory(path.join(assets.userAssetsPath, `${name}.${kind}`))
+    )
   );
+}
+
+/**
+ * True for an SVG exported from the SF Symbols app as a custom symbol
+ * template: it carries a `Symbols` group next to `Notes` and `Guides`.
+ */
+export function isSymbolTemplate(sourcePath: string): boolean {
+  if (path.extname(sourcePath).toLowerCase() !== '.svg') {
+    return false;
+  }
+  return /<g\b[^>]*\bid=["']Symbols["']/.test(
+    fs.readFileSync(sourcePath, 'utf8')
+  );
+}
+
+function symbolsetPathFor(imagesetPath: string): string {
+  return imagesetPath.replace(/\.imageset$/, '.symbolset');
+}
+
+function removeDirectory(dir: string): void {
+  if (File.isDirectory(dir)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Write `<name>.symbolset` so SwiftUI can draw it with `Image("<name>")`. */
+function writeSymbolset(plan: ImagesetPlan): void {
+  const symbolsetPath = symbolsetPathFor(plan.imagesetPath);
+  const filename = path.basename(plan.sourcePath);
+  File.copyFileSafe(plan.sourcePath, path.join(symbolsetPath, filename));
+  Asset.createSymbolset({ symbolsetPath, filename });
 }
 
 function applyImagesetPlan(
@@ -62,8 +95,12 @@ function applyImagesetPlan(
     return false;
   }
 
-  if (File.isDirectory(plan.imagesetPath)) {
-    fs.rmSync(plan.imagesetPath, { recursive: true, force: true });
+  removeDirectory(plan.imagesetPath);
+  removeDirectory(symbolsetPathFor(plan.imagesetPath));
+
+  if (isSymbolTemplate(plan.sourcePath)) {
+    writeSymbolset(plan);
+    return true;
   }
 
   const files = collectScaleFiles(plan.sourcePath);

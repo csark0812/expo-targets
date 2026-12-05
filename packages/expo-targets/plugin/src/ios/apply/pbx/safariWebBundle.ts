@@ -12,8 +12,8 @@ const PHASE_NAME = 'Export Safari Web Bundle';
 export function buildSafariWebBundleShellScript(
   plan: SafariWebBundlePlan
 ): string {
-  const safeEntry = plan.entryFile.replace(/"/g, '');
-  const safePopup = plan.popupJsReferencePath.replace(/"/g, '');
+  // Single-quoted for the shell: nothing inside expands; embedded ' is escaped.
+  const quotedTarget = `'${plan.targetName.replace(/'/g, `'\\''`)}'`;
   return `if [[ -f "$PODS_ROOT/../.xcode.env" ]]; then
   source "$PODS_ROOT/../.xcode.env"
 fi
@@ -33,16 +33,21 @@ if [[ -z "$NODE_BINARY" ]]; then
 fi
 
 SCRIPT="$("$NODE_BINARY" --print "require.resolve('expo-targets/package.json')")"
-SCRIPT="\${SCRIPT%/package.json}/bin/export-safari-bundle.js"
+SCRIPT="\${SCRIPT%/package.json}/bin/expo-targets.js"
 
-"$NODE_BINARY" "$SCRIPT" \\
-  --project-root "$PROJECT_ROOT" \\
-  --entry "$PROJECT_ROOT/${safeEntry}" \\
-  --popup "$PROJECT_DIR/${safePopup}"
+cd "$PROJECT_ROOT"
+"$NODE_BINARY" "$SCRIPT" export-safari --target ${quotedTarget}
 `;
 }
 
-/** Ensure the target has an idempotent Safari web export shell phase. */
+/**
+ * Ensure the target has an idempotent Safari web export shell phase.
+ *
+ * The phase writes `Resources/popup.js`, which Copy Bundle Resources then
+ * copies into the appex. It must run before that phase: appended after it,
+ * Xcode sees the copy waiting on a later phase and fails the build with
+ * "Cycle inside <Target>".
+ */
 export function ensureSafariWebBundlePhase({
   project,
   targetUuid,
@@ -63,6 +68,7 @@ export function ensureSafariWebBundlePhase({
       '"$(SRCROOT)/.xcode.env.local"',
     ],
     outputPaths: [`"$(SRCROOT)/${plan.popupJsReferencePath}"`],
+    beforePhaseIsa: 'PBXResourcesBuildPhase',
   });
   logger?.log(
     `${result === 'added' ? 'Added' : 'Updated'} ${PHASE_NAME} for entry ${plan.entryFile}`

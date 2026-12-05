@@ -86,3 +86,62 @@ export const EAS_APP_GROUP_TYPES: ExtensionType[] = [
   'intent',
   'intent-ui',
 ];
+
+/**
+ * The group a target uses at runtime: its own `appGroup`, else the host's
+ * first App Group. (Prebuild has already added `group.<bundleId>` to the host
+ * when no group was configured anywhere and a target needs one.)
+ */
+export function resolveTargetAppGroup(
+  targetAppGroup: string | undefined,
+  hostEntitlements: Record<string, unknown> | undefined
+): string | undefined {
+  if (targetAppGroup) {
+    return targetAppGroup;
+  }
+  const groups = hostEntitlements?.[APP_GROUP_ENTITLEMENT_KEY];
+  return Array.isArray(groups) && typeof groups[0] === 'string'
+    ? groups[0]
+    : undefined;
+}
+
+/** The app's App Group: first configured host group, else `group.<bundleId>`. */
+export function hostAppGroup(
+  ios:
+    | {
+        bundleIdentifier?: string;
+        entitlements?: Record<string, unknown>;
+      }
+    | undefined
+): string | undefined {
+  return (
+    resolveTargetAppGroup(undefined, ios?.entitlements) ??
+    (ios?.bundleIdentifier ? `group.${ios.bundleIdentifier}` : undefined)
+  );
+}
+
+/**
+ * Android has no entitlements, so an Android-only app often records no host
+ * App Group. Fill one in (`group.<android.package>`) for the Android runtime
+ * config, so the RemoteViews provider and JS `new AppGroupStorage()` open the
+ * same SharedPreferences instead of one falling back and the other throwing.
+ */
+export function withAndroidHostAppGroup<T>(
+  runtimeConfigs: T[],
+  androidPackage: string | undefined
+): T[] {
+  if (!androidPackage) {
+    return runtimeConfigs;
+  }
+  const fallback = `group.${androidPackage}`;
+  return runtimeConfigs.map((entry) => {
+    const record = entry as Record<string, unknown> | null;
+    if (!record || typeof record !== 'object') {
+      return entry;
+    }
+    const host = record.hostAppGroup;
+    return typeof host === 'string' && host
+      ? entry
+      : ({ ...record, hostAppGroup: fallback } as T);
+  });
+}

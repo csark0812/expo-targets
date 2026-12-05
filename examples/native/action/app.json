@@ -10,11 +10,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.native.action",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.native.action"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET N Action"
       }

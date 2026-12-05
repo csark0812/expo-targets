@@ -1,4 +1,5 @@
 import type { ExpoConfig } from '@expo/config-types';
+import type { ReactNativeNativeType } from './domain/typeSets';
 
 export type ExtensionType =
   | 'widget'
@@ -164,55 +165,21 @@ export const TYPE_MINIMUM_DEPLOYMENT_TARGETS: Record<ExtensionType, string> = {
   'watch-widget': '10.0',
 };
 
-export const TYPE_BUNDLE_IDENTIFIER_SUFFIXES: Record<ExtensionType, string> = {
-  widget: 'widget',
-  clip: 'clip',
-  stickers: 'stickers',
-  messages: 'messages',
-  share: 'share',
-  action: 'action',
-  wallet: 'wallet',
-  'wallet-ui': 'wallet-ui',
-  safari: 'safari',
-  'notification-content': 'notification-content',
-  'notification-service': 'notification-service',
-  intent: 'intent',
-  'intent-ui': 'intent-ui',
-  spotlight: 'spotlight',
-  'bg-download': 'bg-download',
-  'quicklook-thumbnail': 'quicklook-thumbnail',
-  'location-push': 'location-push',
-  'credentials-provider': 'credentials-provider',
-  'account-auth': 'account-auth',
-  'app-intent': 'app-intent',
-  'device-activity-monitor': 'device-activity-monitor',
-  matter: 'matter',
-  watch: 'watch',
-  'content-blocker': 'content-blocker',
-  keyboard: 'keyboard',
-  'photo-editing': 'photo-editing',
-  'file-provider': 'file-provider',
-  'file-provider-ui': 'file-provider-ui',
-  'broadcast-upload': 'broadcast-upload',
-  'broadcast-setup-ui': 'broadcast-setup-ui',
-  'call-directory': 'call-directory',
-  'message-filter': 'message-filter',
-  'unwanted-communication': 'unwanted-communication',
-  'network-packet-tunnel': 'network-packet-tunnel',
-  'network-app-proxy': 'network-app-proxy',
-  'network-dns-proxy': 'network-dns-proxy',
-  'network-filter-data': 'network-filter-data',
-  'shield-action': 'shield-action',
-  'shield-config': 'shield-config',
-  'classkit-context': 'classkit-context',
-  'authentication-services': 'authentication-services',
-  'spotlight-delegate': 'spotlight-delegate',
-  'quicklook-preview': 'quicklook-preview',
-  'print-service': 'print-service',
-  'smart-card': 'smart-card',
-  'virtual-conference': 'virtual-conference',
-  'watch-widget': 'watch-widget',
-};
+/**
+ * A Swift package for `ios.swiftPackages`. Remote packages take exactly one
+ * requirement: `version` (up to next major), `upToNextMinor`, `exact`,
+ * `branch` or `revision`.
+ */
+export interface SwiftPackageConfig {
+  url?: string;
+  path?: string;
+  version?: string;
+  upToNextMinor?: string;
+  exact?: string;
+  branch?: string;
+  revision?: string;
+  products: string[];
+}
 
 // Base configuration shared by all iOS targets
 export type NativeLinkMode = 'entry' | 'host';
@@ -221,6 +188,7 @@ interface BaseIosTargetConfig {
   icon?: string;
   deploymentTarget?: string;
   bundleIdentifier?: string;
+  /** iOS-only display name; defaults to the target's `displayName`. */
   displayName?: string;
   colors?: Record<string, string | Color>;
   images?: Record<string, string>;
@@ -237,11 +205,47 @@ interface BaseIosTargetConfig {
   targetIcon?: string;
   frameworks?: string[];
   /**
+   * Swift packages to link into this target. Each entry is a remote package
+   * (`url` plus one requirement) or a local one (`path`, relative to the
+   * target folder), and the `products` to link.
+   * @example
+   * swiftPackages: [
+   *   { url: 'https://github.com/apple/swift-collections', version: '1.1.0', products: ['Collections'] },
+   *   { path: '../../packages/SharedKit', products: ['SharedKit'] }
+   * ]
+   */
+  swiftPackages?: SwiftPackageConfig[];
+  /**
+   * Localized Info.plist strings, written to `<lang>.lproj/InfoPlist.strings`.
+   * Each value is a JSON file path (relative to the target folder, same shape
+   * as Expo's `locales`) or the strings inline.
+   * @example
+   * locales: { ja: { CFBundleDisplayName: 'ウィジェット' }, de: './locales/de.json' }
+   */
+  locales?: Record<string, string | Record<string, string>>;
+  /**
    * How the nested RN target links native host packages.
    * `entry` (default): invert unused autolinked packages off provider + linker.
    * `host`: copy the host fat link (old behavior).
    */
   nativeLink?: NativeLinkMode;
+  /**
+   * Reference `<target>/ios` as an Xcode 16 synchronized folder, so files you
+   * add in Xcode join the target without another prebuild. Raises the
+   * project's objectVersion to 77 (Xcode 16+). Code targets only.
+   */
+  synchronizedFolder?: boolean;
+  /**
+   * Share the host app's keychain: copies its `keychain-access-groups`, or
+   * joins the host's app id group when it declares none. A
+   * `keychain-access-groups` entry in `entitlements` wins.
+   */
+  keychainSharing?: boolean;
+  /**
+   * Compile the Swift in `<targetsRoot>/_shared/ios/` into this target.
+   * Default `true` for targets that compile code.
+   */
+  shared?: boolean;
   entitlements?: Record<string, any>;
   infoPlist?: Record<string, any>;
 
@@ -407,6 +411,15 @@ export interface IosControlConfig {
   url?: string;
   /** Toggle only: SF Symbol shown while on. Defaults to `systemImageName`. */
   onSystemImageName?: string;
+  /**
+   * Button only: run this config-declared intent (an `intents[].name` on an
+   * `app-intent` target) instead of opening the app. The JS handler runs in the
+   * app process without bringing it forward. Works from Control Center, the
+   * Lock Screen and the Action button.
+   */
+  intent?: string;
+  /** Constant parameters passed to `intent`. */
+  params?: Record<string, string | number | boolean>;
 }
 
 /** WidgetKit family names (expo-ui supportedFamilies). */
@@ -503,13 +516,112 @@ export interface AppShortcutConfig {
   systemImageName?: string;
 }
 
-// Types that support React Native rendering
-export type ReactNativeCompatibleType =
-  | 'share'
-  | 'action'
-  | 'clip'
-  | 'messages'
-  | 'notification-content';
+/** Parameter value types for config-declared intents (`intents[].parameters`). */
+export type IntentParameterType =
+  | 'string'
+  | 'int'
+  | 'double'
+  | 'bool'
+  | 'date'
+  | 'url'
+  | 'enum'
+  | 'entity';
+
+export interface IntentParameterConfig {
+  /** Swift property name and the key JS handlers receive. */
+  name: string;
+  type: IntentParameterType;
+  /** Label Siri and Shortcuts show. Defaults to `name`. */
+  title?: string;
+  description?: string;
+  /** When true the parameter may be left empty (Swift optional). */
+  optional?: boolean;
+  /** Default value (`string`, `int`, `double`, `bool`, `enum` only). */
+  default?: string | number | boolean;
+  /** Choices for `type: "enum"`. `value` reaches JS; `title` is shown. */
+  options?: { value: string; title: string }[];
+  /** `type: "entity"` only: an `entities[].name` on the same target. */
+  entity?: string;
+}
+
+/**
+ * App data Siri, Shortcuts and Spotlight can pick from (`entities` on an
+ * `app-intent` target). JS fills the catalog with `AppIntents.setEntities`.
+ */
+export interface IntentEntityConfig {
+  /** Swift type name and the catalog kind JS writes. */
+  name: string;
+  /** Shown as the type name ("Dish"). Defaults to `name`. */
+  title?: string;
+  /** Index entities in Spotlight (iOS 18+). Default `false`. */
+  spotlight?: boolean;
+}
+
+/**
+ * A Focus filter (Settings > Focus > Focus Filters). The user picks the values
+ * for each Focus; JS reads them with `useFocusFilter` / `AppIntents.getFocusFilter`.
+ */
+export interface FocusFilterConfig {
+  /** Shown in Focus settings ("Show work projects"). */
+  title: string;
+  description?: string;
+  /** Each needs a `default` or `optional: true`, so a fresh filter is valid. */
+  parameters?: IntentParameterConfig[];
+}
+
+export interface IntentShortcutConfig {
+  /**
+   * Siri phrases. Use `${applicationName}` (required in every phrase) and
+   * `${param}` for an `enum` parameter.
+   */
+  phrases: string[];
+  /** Shortcuts tile title. Defaults to the intent title. */
+  shortTitle?: string;
+  /** SF Symbol name. Defaults to `app`. */
+  symbol?: string;
+}
+
+/**
+ * A config-declared App Intent (`type: "app-intent"` targets, top-level
+ * `intents`). Generated into the main app; handled in JS with
+ * `useAppIntent` / `AppIntents.setHandler`.
+ */
+export interface IntentConfig {
+  /** Swift type name and the key JS handlers register under. */
+  name: string;
+  title: string;
+  description?: string;
+  parameters?: IntentParameterConfig[];
+  /**
+   * - `"js"` (default): await a JS handler and return its dialog and value.
+   * - `"open"`: open the app first, then hand the call to JS.
+   * - `{ swift: "Hook" }`: call `Hook.perform(_ params: [String: Any]) async throws -> String?`
+   *   from a user-owned file under `targets/<name>/ios/`.
+   */
+  perform?: 'js' | 'open' | { swift: string };
+  /**
+   * `perform: "js"` only. When JS is not running: on iOS 26+ the app opens and
+   * the call continues there; on older iOS the call is queued for
+   * `AppIntents.getPending()` and `dialog` is spoken. Default `true`.
+   */
+  background?: boolean;
+  /** Spoken/shown when the handler returns no dialog. `${param}` is filled in. */
+  dialog?: string;
+  /** How long to wait for the JS handler, in ms. Default 10000. */
+  timeoutMs?: number;
+  /**
+   * SwiftUI view shown with the result in Siri, Shortcuts and Spotlight.
+   * A user-owned `targets/<name>/ios/<View>.swift` declaring
+   * `struct <View>: View { init(params: [String: Any], value: String) }`.
+   * Its buttons can run intents with `ExpoTargetsRunIntent`.
+   */
+  snippet?: string;
+  shortcuts?: IntentShortcutConfig[];
+}
+
+// Types that render real React Native (safari uses RN Web and is typed with
+// the native-only configs; see RN_COMPATIBLE_TYPES for every `entry` type).
+export type ReactNativeCompatibleType = ReactNativeNativeType;
 
 // Types that do NOT support React Native (use native rendering)
 export type NativeOnlyType = Exclude<ExtensionType, ReactNativeCompatibleType>;
@@ -553,6 +665,12 @@ export interface AndroidWidgetProviderConfig {
 
 export interface AndroidTargetConfig {
   resourceName?: string;
+  /**
+   * Experimental (`app-intent` only): expose JS-handled `intents` as Android
+   * AppFunctions (androidx.appfunctions, Android 16+) so Gemini and other
+   * agents can call them. Adds KSP and the AppFunctions library to the app.
+   */
+  appFunctions?: boolean;
   /**
    * Widget rendering approach (default: 'glance')
    * - 'glance': Modern Jetpack Compose-based widgets using Glance API
@@ -660,6 +778,22 @@ interface BaseTargetConfig {
    * entry does not import them.
    */
   linkedPackages?: string[];
+  /**
+   * Config-declared App Intents (`type: "app-intent"` only). Siri, Shortcuts
+   * and (later) widgets, controls and Android route them to JS handlers.
+   * See docs/app-intents.md.
+   */
+  intents?: IntentConfig[];
+  /** App data intents take as parameters (`type: "app-intent"` only). */
+  entities?: IntentEntityConfig[];
+  /** A Focus filter the user configures per Focus (`type: "app-intent"` only). */
+  focusFilter?: FocusFilterConfig;
+  /**
+   * In-app search for Siri, Shortcuts and Apple Intelligence ("search for …
+   * in MyApp", `type: "app-intent"` only). The app opens and `useAppSearch`
+   * receives the term.
+   */
+  appSearch?: boolean;
 }
 
 // Target config for React Native compatible types
@@ -682,7 +816,3 @@ export type TargetConfig =
 export type TargetConfigFunction = (config: ExpoConfig) => TargetConfig;
 
 export const getAppGroup = (identifier: string) => `group.${identifier}`;
-export const getTargetBundleIdentifier = (
-  appBundleId: string,
-  targetName: string
-) => `${appBundleId}.${targetName}`;

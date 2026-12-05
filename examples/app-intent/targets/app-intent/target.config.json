@@ -3,10 +3,8 @@
   "name": "AppIntent",
   "displayName": "ET AppIntent Target",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.app-intent",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.app-intent.app-intent",
-    "displayName": "ET AppIntent Target",
     "appIntents": [
       {
         "className": "ETHostGreetIntent",
@@ -28,5 +26,131 @@
         "systemImageName": "hand.wave"
       }
     ]
-  }
+  },
+  "intents": [
+    {
+      "name": "ETLogMood",
+      "title": "ET Log Mood",
+      "description": "Logs a mood through the app's JS handler.",
+      "parameters": [
+        {
+          "name": "mood",
+          "type": "enum",
+          "title": "Mood",
+          "options": [
+            {
+              "value": "great",
+              "title": "Great"
+            },
+            {
+              "value": "okay",
+              "title": "Okay"
+            },
+            {
+              "value": "low",
+              "title": "Low"
+            }
+          ],
+          "default": "okay"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "title": "Note",
+          "optional": true
+        },
+        {
+          "name": "intensity",
+          "type": "int",
+          "title": "Intensity",
+          "default": 3
+        }
+      ],
+      "dialog": "Logged ${mood}.",
+      "shortcuts": [
+        {
+          "phrases": [
+            "Log ${mood} mood in ${applicationName}",
+            "Log my mood in ${applicationName}"
+          ],
+          "shortTitle": "Log Mood",
+          "symbol": "face.smiling"
+        }
+      ],
+      "snippet": "ETMoodSnippet"
+    },
+    {
+      "name": "ETOpenJournal",
+      "title": "ET Open Journal",
+      "perform": "open",
+      "parameters": [
+        {
+          "name": "day",
+          "type": "date",
+          "title": "Day",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "ETOpenTag",
+      "title": "ET Open Tag",
+      "perform": "open",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "entity",
+          "entity": "ETJournalTag",
+          "title": "Tag"
+        }
+      ],
+      "shortcuts": [
+        {
+          "phrases": ["Open ${tag} in ${applicationName}"],
+          "shortTitle": "Open Tag",
+          "symbol": "tag"
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "ETJournalTag",
+      "title": "Journal Tag",
+      "spotlight": true
+    }
+  ],
+  "focusFilter": {
+    "title": "Journal prompts",
+    "description": "Pick which prompts the journal shows during this Focus.",
+    "parameters": [
+      {
+        "name": "prompts",
+        "type": "enum",
+        "title": "Prompts",
+        "default": "all",
+        "options": [
+          {
+            "value": "all",
+            "title": "All"
+          },
+          {
+            "value": "work",
+            "title": "Work"
+          },
+          {
+            "value": "calm",
+            "title": "Calm"
+          }
+        ]
+      },
+      {
+        "name": "hideStreak",
+        "type": "bool",
+        "title": "Hide streak",
+        "default": false
+      }
+    ]
+  },
+  "appSearch": true
 }

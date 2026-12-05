@@ -31,6 +31,8 @@ export interface IOSTargetProps extends IOSTargetConfigWithReactNative {
     intentsRestrictedWhileLocked?: string[];
   };
   buildSubdirectory?: string;
+  /** User Swift files that compile into the host app only, never this target. */
+  mainAppOnlySwift?: string[];
 }
 
 /**
@@ -184,6 +186,52 @@ export interface SafariResourcesPlan {
   manifest?: Record<string, any>;
 }
 
+/**
+ * Xcode 16 synchronized root group over the user's `<target>/ios` folder
+ * (`ios.synchronizedFolder: true`).
+ */
+export interface SynchronizedFolderPlan {
+  /** Absolute path of the folder. */
+  folderPath: string;
+  /** Path stored on the root group, relative to `ios/`. */
+  referencePath: string;
+  /** Folder-relative entries Xcode must not add to the target. */
+  membershipExceptions: string[];
+}
+
+/** One `<lang>.lproj/InfoPlist.strings` the target ships. */
+export interface LocalePlan {
+  language: string;
+  /** Name in Xcode, `<lang>.lproj/InfoPlist.strings`. */
+  file: string;
+  /** Absolute path of the generated strings file. */
+  stringsPath: string;
+  /** Path stored in the PBX file reference, relative to `ios/`. */
+  referencePath: string;
+  /** JSON file to read (Expo `locales` shape), or the strings inline. */
+  source: { jsonPath: string } | { values: Record<string, string> };
+}
+
+/** One Swift package reference and the products the target links from it. */
+export type SwiftPackagePlan =
+  | {
+      kind: 'remote';
+      url: string;
+      requirement:
+        | { kind: 'upToNextMajorVersion'; minimumVersion: string }
+        | { kind: 'upToNextMinorVersion'; minimumVersion: string }
+        | { kind: 'exactVersion'; version: string }
+        | { kind: 'branch'; branch: string }
+        | { kind: 'revision'; revision: string };
+      products: string[];
+    }
+  | {
+      kind: 'local';
+      /** Package folder relative to `ios/`. */
+      relativePath: string;
+      products: string[];
+    };
+
 /** Extra files copied into the appex bundle (e.g. content-blocker JSON). */
 export interface BundleResourcePlan {
   file: string;
@@ -229,6 +277,8 @@ export interface BundleReactNativePlan {
 
 /** Safari RN Web export into sealed `Resources/popup.js`. */
 export interface SafariWebBundlePlan {
+  /** Target `name` from target.config (what `export-safari --target` takes). */
+  targetName: string;
   /** Project-root relative entry (no leading `./`). */
   entryFile: string;
   /** Absolute sealed popup.js path. */
@@ -270,6 +320,15 @@ export interface XcodeTargetPlan {
   bundleReactNative?: BundleReactNativePlan;
   /** Present for Safari targets with a React Native Web `entry`. */
   safariWebBundle?: SafariWebBundlePlan;
+  /**
+   * Present when the user folder is a synchronized root group. User Swift
+   * files inside it then get no explicit file references.
+   */
+  synchronizedFolder?: SynchronizedFolderPlan;
+  /** `ios.swiftPackages`, linked through the Frameworks phase. */
+  swiftPackages: SwiftPackagePlan[];
+  /** `ios.locales`: localized InfoPlist.strings. */
+  locales: LocalePlan[];
 }
 
 /** Inputs every planner shares. */

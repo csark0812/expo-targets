@@ -3,7 +3,7 @@ import { AppGroupStorage } from 'expo-targets';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-const storage = new AppGroupStorage('group.com.expotargets.example.safari');
+const storage = new AppGroupStorage();
 
 /** Popup surface marker (RN popup entry exists in host scaffolding). */
 export const UITEST_SAFARI_POPUP = 'expo-targets uitest safari rn';

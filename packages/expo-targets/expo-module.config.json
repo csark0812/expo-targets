@@ -8,7 +8,8 @@
       "ExpoTargetsMessagesModule",
       "ExpoTargetsFileProviderModule",
       "ExpoTargetsContentBlockerModule",
-      "ExpoTargetsLiveActivityModule"
+      "ExpoTargetsLiveActivityModule",
+      "ExpoTargetsAppIntentsModule"
     ]
   },
   "android": {
@@ -16,7 +17,8 @@
       "expo.modules.targets.storage.ExpoTargetsStorageModule",
       "expo.modules.targets.extension.ExpoTargetsExtensionModule",
       "expo.modules.targets.notification.ExpoTargetsNotificationModule",
-      "expo.modules.targets.liveActivity.ExpoTargetsLiveActivityModule"
+      "expo.modules.targets.liveActivity.ExpoTargetsLiveActivityModule",
+      "expo.modules.targets.appIntents.ExpoTargetsAppIntentsModule"
     ]
   }
 }

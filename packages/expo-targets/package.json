@@ -1,9 +1,12 @@
 {
   "name": "expo-targets",
-  "version": "2.3.1",
+  "version": "2.6.3",
   "description": "Expo config plugin for Apple targets and Android app extensions",
   "main": "build/src/index.js",
   "types": "build/src/index.d.ts",
+  "sideEffects": [
+    "./build/src/index.js"
+  ],
   "bin": {
     "expo-targets": "./bin/expo-targets.js"
   },
@@ -52,7 +55,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "bun run build:main && bun run build:plugin && bun run build:metro && bun run build:cli",
+    "build": "bun run build:plugin && bun run build:main && bun run build:metro && bun run build:cli",
     "build:main": "rm -rf build && tsc --project tsconfig.build.json",
     "build:plugin": "tsc --project plugin/tsconfig.build.json && bun run copy:templates",
     "build:metro": "tsc --project metro/tsconfig.build.json",
@@ -89,11 +92,22 @@
     "@types/bun": "^1.4.5",
     "@types/fs-extra": "^11.0.4",
     "@types/prompts": "^2.4.9",
+    "expo": "~58.1.1",
+    "expo-updates": "~58.0.23",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
     "typescript": "~7.0.2"
   },
   "peerDependencies": {
     "expo": ">=58.0.0",
-    "expo-constants": "*"
+    "expo-constants": "*",
+    "expo-updates": "*",
+    "react": "*"
+  },
+  "peerDependenciesMeta": {
+    "expo-updates": {
+      "optional": true
+    }
   },
   "keywords": [
     "expo",

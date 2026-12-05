@@ -25,6 +25,12 @@ import {
 import { addExternalFileReference } from './fileRefs';
 import { addTargetToVirtualGroup, ensureExpoTargetsGroup } from './groups';
 import { ensureSafariWebBundlePhase } from './safariWebBundle';
+import { applySwiftPackages } from './swiftPackages';
+import {
+  applySynchronizedFolder,
+  removeExplicitReferencesInside,
+  removeSynchronizedFolders,
+} from './synchronizedFolder';
 import {
   addTargetDependency,
   findTargetByProductName,
@@ -124,7 +130,11 @@ function referenceSwiftFiles(
   plan: XcodeTargetPlan,
   { target, groupUuid }: { target: XcodeTarget; groupUuid: string }
 ): void {
+  const folder = plan.synchronizedFolder?.folderPath;
   for (const file of plan.swiftFiles) {
+    if (folder && isInside(folder, file.sourcePath)) {
+      continue;
+    }
     const fileRefUuid = addExternalFileReference({
       project,
       groupUuid,
@@ -139,6 +149,35 @@ function referenceSwiftFiles(
       phaseType: 'PBXSourcesBuildPhase',
     });
   }
+}
+
+function isInside(folder: string, file: string): boolean {
+  const relative = path.relative(folder, file);
+  return !(relative.startsWith('..') || path.isAbsolute(relative));
+}
+
+/** Add or remove the target's synchronized root group to match the plan. */
+function referenceSynchronizedFolder(
+  project: XcodeProject,
+  plan: XcodeTargetPlan,
+  { target, groupUuid }: { target: XcodeTarget; groupUuid: string }
+): void {
+  if (!plan.synchronizedFolder) {
+    removeSynchronizedFolders({ project, target, parentGroupUuid: groupUuid });
+    return;
+  }
+  removeExplicitReferencesInside({
+    project,
+    referencePath: plan.synchronizedFolder.referencePath,
+    parentGroupUuid: groupUuid,
+  });
+  applySynchronizedFolder({
+    project,
+    plan: plan.synchronizedFolder,
+    target,
+    productName: plan.identity.targetProductName,
+    parentGroupUuid: groupUuid,
+  });
 }
 
 function referenceAssets(
@@ -219,6 +258,41 @@ function referenceBundleResources(
       fileRefUuid,
       phaseType: 'PBXResourcesBuildPhase',
     });
+  }
+}
+
+/** Region names Xcode lists in the project; a new one must be added. */
+function addKnownRegion(project: XcodeProject, language: string): void {
+  const hash = (project as any).hash.project;
+  const pbxProject = hash.objects.PBXProject[hash.rootObject];
+  const regions: string[] = (pbxProject.knownRegions =
+    pbxProject.knownRegions ?? []);
+  const plain = (value: string) => value.replace(/^"(.*)"$/, '$1');
+  if (!regions.some((region) => plain(region) === language)) {
+    regions.push(/^[A-Za-z0-9_]+$/.test(language) ? language : `"${language}"`);
+  }
+}
+
+function referenceLocales(
+  project: XcodeProject,
+  plan: XcodeTargetPlan,
+  { target, groupUuid }: { target: XcodeTarget; groupUuid: string }
+): void {
+  for (const locale of plan.locales) {
+    const fileRefUuid = addExternalFileReference({
+      project,
+      groupUuid,
+      filePath: locale.referencePath,
+      fileName: locale.file,
+      fileType: 'text.plist.strings',
+    });
+    addFileToBuildPhase({
+      project,
+      targetUuid: target.uuid,
+      fileRefUuid,
+      phaseType: 'PBXResourcesBuildPhase',
+    });
+    addKnownRegion(project, locale.language);
   }
 }
 
@@ -371,13 +445,18 @@ function referenceTargetArtifacts({
   target: XcodeTarget;
   groupUuid: string;
 }): void {
+  referenceSynchronizedFolder(project, plan, { target, groupUuid });
   referenceSwiftFiles(project, plan, { target, groupUuid });
   referenceAssets(project, plan, { target, groupUuid });
   if (plan.safari) {
     referenceSafariResources(project, plan, { target, groupUuid });
   }
   referenceBundleResources(project, plan, { target, groupUuid });
+  referenceLocales(project, plan, { target, groupUuid });
   linkFrameworks(project, plan, target);
+  if (plan.requiresCode) {
+    applySwiftPackages({ project, target, packages: plan.swiftPackages });
+  }
 }
 
 function applyMainAndWatchDependencies({

@@ -2,7 +2,7 @@
 
 **Source of truth for** `target.config` options and extension types.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-05 -->
 
 > **Orphan-stub freeze:** do not add new `ExtensionType` values without registry, scaffold, example, and agent-device row. See [deprecations.md](./deprecations.md). Widgets policy: [widgets.md](./widgets.md).
 
@@ -118,7 +118,7 @@ When you omit `appGroup` in your target config, it inherits automatically from y
 }
 ```
 
-The first App Group in the array is used. When no App Group is configured in `app.json`, you **must** specify `appGroup` in each target that needs one.
+The first App Group in the array is used. When no App Group is configured anywhere, prebuild adds `group.<ios.bundleIdentifier>` to the app, and every target that needs one inherits it, so most apps need neither the entitlement nor `appGroup`. At runtime, `new AppGroupStorage()` and `clearSharedData()` default to the same group.
 
 **App Clips** do not inherit host App Groups. If the Clip does not share data, omit `appGroup` and do not set `com.apple.security.application-groups`. An empty list also omits the key, so AdHoc codesign can match a Clip profile that has no App Groups capability. Set `appGroup` or a non-empty group list only when the Clip shares data with the host.
 
@@ -161,11 +161,17 @@ Add iOS-specific options under the `ios` key:
 | Option              | Default   | Description                                                                                                                                                                                                 |
 | ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deploymentTarget`  | type min  | Minimum iOS version. Defaults to type minimum (widget: 14.0, share: 8.0, etc.) or inherits from main app if higher                                                                                          |
-| `bundleIdentifier`  | auto      | Bundle ID. Use `.widget` suffix for relative to main app (e.g., `.widget` becomes `com.yourapp.widget`)                                                                                                     |
+| `bundleIdentifier`  | auto      | Bundle ID. Defaults to `<app>.<type>` (e.g. `com.yourapp.widget`). Two targets of the same type must not both rely on the default: prebuild fails and suggests an explicit id for the newer one. A leading dot is relative to the app (`.weather` → `com.yourapp.weather`). Duplicate IDs fail prebuild. |
+| `displayName`       | `displayName` | iOS-only display name, when it should differ from the top-level `displayName`.                                                  |
 | `colors`            | `{}`      | Named colors for Assets.xcassets                                                                                                                                                                            |
 | `images`            | `{}`      | Named images for Assets.xcassets                                                                                                                                                                            |
 | `frameworks`        | _by type_ | Additional frameworks to link                                                                                                                                                                               |
+| `swiftPackages` | `[]` | Code targets only. Swift packages to link. See [Swift packages](#swift-packages-spm). |
+| `locales` | `{}` | Localized Info.plist strings per language. See [Localization](#localization). |
 | `nativeLink`        | `entry`   | RN `entry` targets only. `entry` strips unused autolinked packages from the provider and the `Pods-<Target>` linker. `host` keeps the old fat host copy. |
+| `synchronizedFolder` | `false` | Code targets only. Reference `targets/<name>/ios` as an Xcode 16 synchronized folder. See [Synchronized folder](#synchronized-folder-xcode-16). |
+| `keychainSharing` | `false` | Share the host app's keychain. Copies the host's `keychain-access-groups`, or joins the host's app id group (`$(AppIdentifierPrefix)<host bundle id>`) when it declares none. A `keychain-access-groups` entry in `entitlements` wins. Also sent to EAS credentials. |
+| `shared` | `true` | Code targets only. Compile the Swift in `targets/_shared/ios/` into this target. Set `false` to opt out. See [Shared Swift](#shared-swift-_shared). |
 | `entitlements`      | `{}`      | Custom entitlements                                                                                                                                                                                         |
 | `infoPlist`         | `{}`      | Custom Info.plist entries (deep merged with defaults)                                                                                                                                                       |
 | `icon`              | —         | Path to extension icon file                                                                                                                                                                                 |
@@ -173,18 +179,136 @@ Add iOS-specific options under the `ios` key:
 | `activationRules`   | —         | Share/action extension content types                                                                                                                                                                        |
 | `preprocessingFile` | —         | JS file for web content preprocessing                                                                                                                                                                       |
 
+### Synchronized folder (Xcode 16)
+
+Set `ios.synchronizedFolder: true` to add `targets/<name>/ios` to the Xcode project as one synchronized folder instead of one reference per Swift file. Files you create in that folder from Xcode then join the target right away, without another prebuild.
+
+```json
+{
+  "type": "widget",
+  "name": "MyWidget",
+  "ios": { "synchronizedFolder": true }
+}
+```
+
+- Xcode adds every file in the folder to the target: Swift compiles, other files are copied into the bundle.
+- The plugin keeps these out with a membership exception list: tests (`Tests/`, `*Tests.swift`), user Swift files that a generated file replaces, `Info.plist`, `*.entitlements`, `pods.rb`, the top-level `Assets.xcassets` (it is merged into the generated catalog), hidden files, and files the plugin already references (content-blocker JSON, Safari `Resources/`).
+- Generated files under `ios/<App>/ExpoTargetsGenerated/` keep explicit references.
+- The project's `objectVersion` rises to 77, so the project needs Xcode 16 or later.
+- Turning the option off removes the folder on the next prebuild and restores per-file references.
+
+### Localization
+
+Two pieces cover a target's text:
+
+- **Info.plist strings** (display name, usage descriptions): `ios.locales` maps a language code to the strings, inline or as a JSON file path relative to the target folder. The JSON has the same shape as Expo's `locales` files. Prebuild writes `<lang>.lproj/InfoPlist.strings` and adds the language to the project.
+- **UI text**: put a String Catalog (`Localizable.xcstrings`, or any `*.xcstrings`) at the root of `targets/<name>/ios/`. It is added to the target's resources, and SwiftUI `Text("Log water")` looks it up.
+
+```json
+{
+  "ios": {
+    "locales": {
+      "ja": { "CFBundleDisplayName": "ハロー ウィジェット" },
+      "de": "./locales/de.json"
+    }
+  }
+}
+```
+
+### Swift packages (SPM)
+
+`ios.swiftPackages` links Swift Package Manager products into the target. Use `url` with one requirement for a remote package, or `path` (relative to the target folder) for a local one.
+
+```json
+{
+  "ios": {
+    "swiftPackages": [
+      {
+        "url": "https://github.com/apple/swift-collections",
+        "version": "1.1.0",
+        "products": ["Collections"]
+      },
+      { "path": "../../packages/SharedKit", "products": ["SharedKit"] }
+    ]
+  }
+}
+```
+
+| Requirement     | Xcode rule                  |
+| --------------- | --------------------------- |
+| `version`       | Up to next major from it    |
+| `upToNextMinor` | Up to next minor from it    |
+| `exact`         | Exactly this version        |
+| `branch`        | Latest commit on the branch |
+| `revision`      | This commit                 |
+
+- Several targets can use the same package; the project holds one reference to it.
+- Removing a package or product from the config removes it from the project on the next prebuild.
+- Xcode resolves packages when it builds. CocoaPods dependencies still go in `pods.rb`.
+
+### Shared Swift (`_shared`)
+
+Swift files in `targets/_shared/ios/` (next to your target folders, subfolders included) are compiled into every target that compiles code. Use it for models, App Group keys, or views that several extensions share. The folder needs no `target.config` file and is not a target itself.
+
+- Set `"ios": { "shared": false }` on a target that must not compile them, for example one whose deployment target is too low for an API the shared code uses.
+- A shared file cannot have the same file name as one of the target's own Swift files. Prebuild stops with an error that names both.
+- The files are referenced in place, like target files. Tests (`Tests/`, `*Tests.swift`) are skipped.
+
 ### Default Frameworks by Type
 
-| Type             | Default Frameworks                          |
-| ---------------- | ------------------------------------------- |
-| `widget`         | WidgetKit, SwiftUI, ActivityKit, AppIntents |
-| `clip`           | SwiftUI, AppClip                            |
-| `stickers`       | Messages                                    |
-| `messages`       | Messages                                    |
-| `share`          | Social, MobileCoreServices                  |
-| `action`         | MobileCoreServices                          |
-| `safari`         | SafariServices, WebKit                      |
-| `notification-*` | UserNotifications, UserNotificationsUI      |
+<!-- frameworks-table:start (generated: bun scripts/gen-frameworks-table.ts) -->
+
+| Type | Default Frameworks |
+| --- | --- |
+| `account-auth` | AuthenticationServices |
+| `action` | — |
+| `app-intent` | AppIntents |
+| `authentication-services` | AuthenticationServices |
+| `bg-download` | BackgroundAssets |
+| `broadcast-setup-ui` | ReplayKit |
+| `broadcast-upload` | ReplayKit |
+| `call-directory` | CallKit |
+| `classkit-context` | ClassKit |
+| `clip` | — |
+| `content-blocker` | — |
+| `credentials-provider` | AuthenticationServices |
+| `device-activity-monitor` | DeviceActivity |
+| `file-provider` | FileProvider, UniformTypeIdentifiers |
+| `file-provider-ui` | FileProviderUI |
+| `intent` | Intents |
+| `intent-ui` | IntentsUI |
+| `keyboard` | — |
+| `location-push` | — |
+| `matter` | — |
+| `message-filter` | IdentityLookup |
+| `messages` | Messages |
+| `network-app-proxy` | NetworkExtension |
+| `network-dns-proxy` | NetworkExtension |
+| `network-filter-data` | NetworkExtension |
+| `network-packet-tunnel` | NetworkExtension |
+| `notification-content` | UserNotifications, UserNotificationsUI |
+| `notification-service` | UserNotifications |
+| `photo-editing` | Photos, PhotosUI |
+| `print-service` | — |
+| `quicklook-preview` | QuickLook |
+| `quicklook-thumbnail` | QuickLookThumbnailing |
+| `safari` | — |
+| `share` | Social, MobileCoreServices |
+| `shield-action` | ManagedSettings, ManagedSettingsUI |
+| `shield-config` | ManagedSettings, ManagedSettingsUI |
+| `smart-card` | CryptoTokenKit |
+| `spotlight` | — |
+| `spotlight-delegate` | CoreSpotlight |
+| `stickers` | — |
+| `unwanted-communication` | IdentityLookup, IdentityLookupUI |
+| `virtual-conference` | — |
+| `wallet` | PassKit |
+| `wallet-ui` | PassKit |
+| `watch` | SwiftUI, WatchKit |
+| `watch-widget` | WidgetKit, SwiftUI |
+| `widget` | WidgetKit, SwiftUI, ActivityKit, AppIntents |
+
+<!-- frameworks-table:end -->
 
 ### CocoaPods Dependencies (pods.rb)
 
@@ -298,7 +422,8 @@ Paths are relative to the target directory (`targets/<name>/`).
 On iOS, prebuild copies each file into a generated `.imageset` in ExpoTargetsGenerated.
 If `logo@2x.png` and `logo@3x.png` are in the same folder as `logo.png`, those scales are included.
 SVG and PDF files use template rendering so SwiftUI can tint them.
-A user imageset of the same name in `targets/<name>/ios/Assets.xcassets` is not replaced.
+An SVG exported from the SF Symbols app as a custom symbol template (File > Export Template) becomes a `.symbolset` instead, so it scales with text and supports symbol weights and rendering modes. Draw it with `Image("Logo")` or `Label("Title", image: "Logo")`.
+A user imageset or symbolset of the same name in `targets/<name>/ios/Assets.xcassets` is not replaced.
 
 On Android, prebuild copies each file into `targets/<name>/android/res/drawable*`.
 The resource name is `{sanitizedTarget}_{sanitizedKey}`.
@@ -1566,6 +1691,131 @@ import AppIntents
 @main
 struct MyAppIntentExtension: AppIntentsExtension {}
 ```
+
+### Intents in config, handled in JS
+
+List `intents` at the top level of an `app-intent` target to declare App Intents with typed parameters, Siri phrases and a JS handler. You don't write any Swift. Prebuild generates one `AppIntent` struct per entry in the main app, plus the `AppShortcutsProvider`. The legacy `ios.appIntents` / `ios.appShortcuts` keys still work, and both forms can appear in the same target.
+
+```json
+{
+  "type": "app-intent",
+  "name": "Mood",
+  "platforms": ["ios"],
+  "intents": [
+    {
+      "name": "LogMood",
+      "title": "Log Mood",
+      "parameters": [
+        {
+          "name": "mood",
+          "type": "enum",
+          "options": [
+            { "value": "great", "title": "Great" },
+            { "value": "low", "title": "Low" }
+          ],
+          "default": "great"
+        },
+        { "name": "note", "type": "string", "optional": true }
+      ],
+      "dialog": "Logged ${mood}.",
+      "shortcuts": [
+        { "phrases": ["Log ${mood} mood in ${applicationName}"], "symbol": "face.smiling" }
+      ]
+    }
+  ]
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `name` | Swift type name, and the name JS handlers register under. |
+| `parameters[].type` | `string`, `int`, `double`, `bool`, `date` (ISO string in JS), `url` (string in JS), `enum` (with `options`; JS gets `value`) or `entity` (with `entity`; see below). |
+| `parameters[].optional` / `default` | An optional parameter can be left empty. A `default` is not allowed for `date` or `url`. |
+| `perform` | `"js"` (default) awaits the JS handler. `"open"` opens the app first. `{ "swift": "Hook" }` calls `Hook.perform(_ params: [String: Any]) async throws -> String?` in a user-owned file under `targets/<name>/ios/`. |
+| `background` | `"js"` only, default `true`. When JS is not running, iOS 26+ continues the intent in the foreground so the app starts. Older iOS queues the call for `AppIntents.getPending()` and speaks `dialog`. |
+| `dialog` | Spoken or shown when the handler returns none. `${param}` is filled in. Default `Done`. |
+| `timeoutMs` | How long to wait for the handler. Default `10000`. |
+| `snippet` | A SwiftUI view shown with the result in Siri, Shortcuts and Spotlight. Write `struct <Name>: View` with `init(params: [String: Any], value: String)` in `targets/<dir>/ios/<Name>.swift`. Prebuild fails with a starter file if it is missing. Buttons in it can run intents through `ExpoTargetsRunIntent` (iOS 17+), which makes the snippet interactive. |
+| `shortcuts[].phrases` | Each phrase must contain `${applicationName}` and at most one `${param}`, and that parameter must be an `enum` or `entity`. Apple allows at most 10 App Shortcuts per app, legacy entries included. |
+
+#### Entities: parameters from app data
+
+List `entities` on the same target. An `entity` parameter then lets Siri, Shortcuts and Spotlight offer items from a catalog that JS writes:
+
+```json
+{
+  "entities": [{ "name": "Dish", "title": "Dish", "spotlight": true }],
+  "intents": [
+    {
+      "name": "Reorder",
+      "title": "Reorder",
+      "parameters": [{ "name": "dish", "type": "entity", "entity": "Dish" }],
+      "shortcuts": [{ "phrases": ["Reorder ${dish} in ${applicationName}"] }]
+    }
+  ]
+}
+```
+
+```ts
+await AppIntents.setEntities('Dish', [
+  { id: 'soup', title: 'Tomato soup', subtitle: 'Starter', synonyms: ['soup'] },
+]);
+useAppIntent('Reorder', ({ dish }) => reorder(dish.id)); // dish = { id, title, subtitle? }
+```
+
+Prebuild generates an `AppEntity` and an `EntityStringQuery` per entity. The query matches on title and synonyms. `setEntities` refreshes App Shortcut phrases. With `spotlight: true` it also re-indexes that kind in Spotlight (`IndexedEntity`, iOS 18+). Catalogs live in UserDefaults, so keep each to a few hundred items. An entity parameter cannot have a `default`.
+
+#### Android launcher shortcuts
+
+Add `"android"` to the target's `platforms` and each intent with `shortcuts` becomes a launcher shortcut (long-press the app icon). The label is the first entry's `shortTitle`, or the intent `title`. Tapping it opens the app and runs the same `useAppIntent` handler with the parameters' defaults, and a returned `dialog` shows as a toast. Calls made before the handler registers are delivered when it does. Launchers show four shortcuts, so only the first four are generated. An intent is skipped, with a prebuild warning, when it uses a Swift `perform` or has a parameter with no `default` that is not `optional`. If the main activity already declares `android.app.shortcuts`, the plugin leaves it alone and warns.
+
+#### Android AppFunctions (experimental)
+
+`"android": { "appFunctions": true }` on the same target exposes each JS-handled intent as an Android AppFunction (androidx.appfunctions 1.0.0, Android 16+), so Gemini and other agents can call it. Prebuild generates an `@AppFunctionServiceEntryPoint` class in `android/app/src/main/java/<package>/expotargets/`, registers the service, and adds KSP and the library to the app's Gradle files. Each function passes its arguments to the same `useAppIntent` handler and returns the handler's `dialog`. When JS is not running, the call waits up to 2 seconds, then goes to `AppIntents.getPending()` and the agent is told to open the app.
+
+The intent `description` and each parameter's `description` become the KDoc the agent reads, so write them for a model. Enum parameters list their values; dates arrive as ISO strings. Intents with `perform: "open"` or a Swift hook are skipped. It needs compileSdk 37 and AGP 9.1 or later (Expo SDK 58 defaults). Gemini only calls third-party AppFunctions through Google's Connected Apps developer preview for now, so treat this as experimental. Check what was registered with `adb shell cmd app_function list-app-functions --package <your.package>`.
+
+#### In-app search for Siri and Apple Intelligence
+
+`"appSearch": true` on the same target lets people search your app from Siri, Shortcuts and Apple Intelligence ("search for soup in MyApp"). iOS opens the app and JS gets the term:
+
+```ts
+useAppSearch((term) => router.push({ pathname: '/search', params: { q: term } }));
+```
+
+Prebuild generates a `ShowInAppSearchResultsIntent` (iOS 17.2+). Built with Xcode 26 or later it also carries the `.system.search` schema (iOS 18+), which is what Apple Intelligence routes to. Only one target per app may set `appSearch`.
+
+#### Focus filters
+
+`focusFilter` on the same target adds your app to Settings > Focus > Focus Filters. The user picks values for each Focus, and JS reads them:
+
+```json
+{
+  "focusFilter": {
+    "title": "Show projects",
+    "parameters": [
+      {
+        "name": "project",
+        "type": "enum",
+        "default": "all",
+        "options": [
+          { "value": "all", "title": "All" },
+          { "value": "work", "title": "Work" }
+        ]
+      },
+      { "name": "hideBadges", "type": "bool", "default": false }
+    ]
+  }
+}
+```
+
+```ts
+useFocusFilter((filter) => setProject(filter?.project ?? 'all'));
+```
+
+Parameters use the same types as intent parameters. Each needs a `default` or `optional: true`. Prebuild generates one `SetFocusFilterIntent` in the app. When a Focus starts or ends, iOS runs it with that Focus's values, and they are saved and sent to JS if it is running. `useFocusFilter` gets the saved values on mount (`null` before any Focus applied the filter). Only one target per app may declare `focusFilter`.
+
+Handle the intent in JS with `useAppIntent` or `AppIntents.setHandler` (see [api.md](./api.md#app-intents)).
 
 **Filesystem zones:** host shells and provider go flat under `ios/*/ExpoTargetsGenerated/` (gitignored). Per-target sealed build goes under `ExpoTargetsGenerated/<Product>/`. Perform hooks and empty `@main` extension go under `targets/*/ios/` (committed). See [widgets.md](./widgets.md) for the same zone rule on Live Activities.
 

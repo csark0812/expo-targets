@@ -10,11 +10,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.spotlight",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.spotlight"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET Spotlight",
         "UIFileSharingEnabled": true,

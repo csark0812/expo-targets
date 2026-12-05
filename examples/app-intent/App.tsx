@@ -1,5 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { AppGroupStorage } from 'expo-targets';
+import {
+  AppGroupStorage,
+  AppIntents,
+  useAppIntent,
+  useAppSearch,
+  useFocusFilter,
+} from 'expo-targets';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Linking,
@@ -10,7 +16,7 @@ import {
   View,
 } from 'react-native';
 
-const storage = new AppGroupStorage('group.com.expotargets.example.app-intent');
+const storage = new AppGroupStorage();
 
 async function openAppActionsSettings() {
   if (Platform.OS === 'android') {
@@ -96,6 +102,20 @@ function AppIntentActions({
   );
 }
 
+/** "Search for … in ET AppIntent" from Siri or Shortcuts (config `appSearch`). */
+function SearchStatus() {
+  const [term, setTerm] = useState('none');
+  useAppSearch(setTerm);
+  return <Text testID="text-app-search">search: {term}</Text>;
+}
+
+/** Settings > Focus > Focus Filters (target.config.json `focusFilter`). */
+function FocusFilterStatus() {
+  const [focus, setFocus] = useState('none');
+  useFocusFilter((params) => setFocus(String(params?.prompts ?? 'none')));
+  return <Text testID="text-focus-filter">focus prompts: {focus}</Text>;
+}
+
 export default function App() {
   const [ready, setReady] = useState(false);
   const [payload, setPayload] = useState('none');
@@ -108,6 +128,38 @@ export default function App() {
     } else {
       setPayload('none');
     }
+  }, []);
+
+  // Config-declared intents (target.config.json `intents`) land here.
+  useAppIntent('ETLogMood', ({ mood, note, intensity }) => {
+    storage.set('ai:result', JSON.stringify({ mood, note, intensity }));
+    refresh();
+    return { dialog: `Logged ${mood} at ${intensity}.`, value: String(mood) };
+  });
+  useAppIntent('ETOpenJournal', ({ day }) => {
+    storage.set('ai:result', JSON.stringify({ journal: day ?? 'today' }));
+    refresh();
+  });
+
+  useAppIntent('ETOpenTag', ({ tag }) => {
+    storage.set('ai:result', JSON.stringify({ tag }));
+    refresh();
+  });
+
+  useEffect(() => {
+    // Siri, Shortcuts and Spotlight offer these for the `tag` parameter.
+    AppIntents.setEntities('ETJournalTag', [
+      { id: 'work', title: 'Work', synonyms: ['job'] },
+      { id: 'family', title: 'Family', subtitle: 'Home life' },
+    ]);
+  }, []);
+
+  useEffect(() => {
+    AppIntents.getPending().then((calls) => {
+      if (calls.length === 0) return;
+      storage.set('ai:result', JSON.stringify({ pending: calls.length }));
+      AppIntents.clearPending(calls.map((c) => c.id));
+    });
   }, []);
 
   useEffect(() => {
@@ -123,6 +175,8 @@ export default function App() {
       <Text style={styles.title}>ET AppIntent</Text>
       <Text testID="status-target-ready">{ready ? 'ready' : 'loading'}</Text>
       <Text testID="text-extension-type">app-intent</Text>
+      <FocusFilterStatus />
+      <SearchStatus />
       <Text testID="text-bundle-suffix">
         com.expotargets.example.app-intent
       </Text>

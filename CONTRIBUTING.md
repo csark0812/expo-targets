@@ -2,7 +2,7 @@
 
 **Source of truth for** human contributors (install, CI, Biome, release).
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-05 -->
 
 Agents: start with [AGENTS.md](./AGENTS.md), then this file for install / CI / release detail.
 
@@ -86,7 +86,7 @@ Publishing is [`.github/workflows/publish.yml`](./.github/workflows/publish.yml)
 - **Publishes:** `expo-targets` (includes `npx expo-targets add|doctor|generate|sync|…`).
 - **Does not publish separately:** `@expo-targets/cli` workspace package (dev mirror).
 - Semver from PR labels: `major` → major, `minor` → minor, else patch. Manual dispatch can set version or bump type.
-- Bumps package version, tags `v*`, builds, then `npm publish`.
+- Bumps package version, moves `## [Unreleased]` in `CHANGELOG.md` under the new version (or adds the PR title when it is empty), tags `v*`, builds, then `npm publish`. Write user-facing notes under `## [Unreleased]` in your PR.
 - **Legacy `create-expo-target`:** removed from the monorepo. Publish a one-shot redirect tarball from a throwaway folder when you need it (`npx create-expo-target` → print “use `npx expo-targets add`” + exit 1). Do not keep that package in-repo.
 
 ## Related
