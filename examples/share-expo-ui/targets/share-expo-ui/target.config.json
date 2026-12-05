@@ -1,0 +1,29 @@
+{
+  "type": "share",
+  "name": "ShareExpoUi",
+  "displayName": "ET Share Expo UI",
+  "platforms": ["ios", "android"],
+  "entry": "./targets/share-expo-ui/index.tsx",
+  "ui": "expo-ui",
+  "ios": {
+    "bundleIdentifier": "com.expotargets.example.shareexpoui.share",
+    "activationRules": [
+      {
+        "type": "text"
+      },
+      {
+        "type": "url"
+      }
+    ]
+  },
+  "android": {
+    "activationRules": [
+      {
+        "type": "text"
+      },
+      {
+        "type": "url"
+      }
+    ]
+  }
+}

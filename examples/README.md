@@ -32,6 +32,7 @@ Do not commit generated `ios/` or `android/` folders from example prebuilds. Nev
 | Package | Target story |
 | --- | --- |
 | [`share`](./share) | React Native share extension |
+| [`share-expo-ui`](./share-expo-ui) | Share extension with an `@expo/ui` (SwiftUI / Compose) UI |
 | [`extension-updates`](./extension-updates) | Share + `eas update` App Group OTA dogfood |
 | [`action`](./action) | React Native action extension |
 | [`messages`](./messages) | React Native messages extension |

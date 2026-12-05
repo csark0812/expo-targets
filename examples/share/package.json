@@ -9,7 +9,6 @@
     "android": "expo run:android"
   },
   "dependencies": {
-    "@expo/ui": "~58.1.0",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",
     "expo-status-bar": "~58.0.5",
