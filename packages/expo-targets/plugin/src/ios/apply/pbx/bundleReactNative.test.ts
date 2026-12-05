@@ -33,6 +33,7 @@ describe('buildExtensionBundleShellScript', () => {
     // Never copy the shared $CONFIGURATION_BUILD_DIR/main.jsbundle, which
     // another RN target or the host may have written.
     expect(script).not.toContain('"$CONFIGURATION_BUILD_DIR/main.jsbundle"');
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell variables
     expect(script).toContain('"${ET_RN_OUT}/${PRODUCT_NAME}-main.jsbundle"');
   });
 });
