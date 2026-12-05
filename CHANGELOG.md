@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.7] - 2026-12-05
+
 ### Added
 
 - iOS 26: scheduled Live Activities. `start({ startAt, alert })` starts an activity later, even with the app in the background; `style: 'transient'` (iOS 18+) keeps it in the Dynamic Island.
