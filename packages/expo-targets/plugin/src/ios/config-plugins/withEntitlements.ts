@@ -17,6 +17,7 @@ export const withTargetEntitlements: ConfigPlugin<{
   targetDirectory: string;
   type: ExtensionType;
   entitlements?: Record<string, any>;
+  appGroup?: string;
   logger: Logger;
   buildSubdirectory?: string;
 }> = (config, props) =>
@@ -31,7 +32,9 @@ export const withTargetEntitlements: ConfigPlugin<{
       const plan = planEntitlements({
         type: props.type,
         entitlements: props.entitlements,
+        appGroup: props.appGroup,
         mainBundleIdentifier: config.ios?.bundleIdentifier,
+        mainEntitlements: config.ios?.entitlements,
         mainAppGroups: config.ios?.entitlements?.[APP_GROUP_ENTITLEMENT_KEY] as
           | string[]
           | undefined,

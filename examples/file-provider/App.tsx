@@ -10,10 +10,9 @@ import {
   View,
 } from 'react-native';
 
-const APP_GROUP = 'group.com.expotargets.example.file-provider';
 const AUTHORITY =
   'com.expotargets.example.fileprovider.expo_targets.documents.fileprovider';
-const storage = new AppGroupStorage(APP_GROUP);
+const storage = new AppGroupStorage();
 
 function readPayload(): string {
   const marker = storage.get<string>('fp:marker');

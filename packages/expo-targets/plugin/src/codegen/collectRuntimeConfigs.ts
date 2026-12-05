@@ -1,3 +1,4 @@
+import { resolveTargetAppGroup } from '../domain/appGroups';
 import { resolveLiveActivityConfigs } from '../ios/utils/resolveIosKinds';
 
 export type LiveActivityFieldType = 'string' | 'double' | 'int' | 'bool';
@@ -28,20 +29,6 @@ export interface RuntimeTargetConfig {
   android?: {
     providers?: import('../config').AndroidWidgetProviderConfig[];
   };
-}
-
-function resolveAppGroup(
-  evaluatedConfig: RuntimeTargetConfig,
-  expoConfig: { ios?: { entitlements?: Record<string, unknown> } }
-): string | undefined {
-  if (evaluatedConfig.appGroup) {
-    return evaluatedConfig.appGroup;
-  }
-  const groups =
-    expoConfig.ios?.entitlements?.['com.apple.security.application-groups'];
-  return Array.isArray(groups) && groups.length > 0
-    ? (groups[0] as string)
-    : undefined;
 }
 
 type CompanionOpts = {
@@ -80,7 +67,10 @@ export function collectRuntimeConfigs(
   const runtimeConfigs: RuntimeTargetConfig[] = [];
 
   for (const { config: evaluatedConfig } of targets) {
-    const appGroup = resolveAppGroup(evaluatedConfig, expoConfig);
+    const appGroup = resolveTargetAppGroup(
+      evaluatedConfig.appGroup,
+      expoConfig.ios?.entitlements
+    );
     const liveActivities = resolveLiveActivityConfigs(evaluatedConfig);
     const withGroup = {
       ...evaluatedConfig,

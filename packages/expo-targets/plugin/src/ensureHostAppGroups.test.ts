@@ -181,4 +181,27 @@ describe('warnMissingMetroWrapper', () => {
     expect(warnings.some((w) => w.includes('withTargets'))).toBe(true);
     fs.rmSync(root, { recursive: true, force: true });
   });
+
+  test('reads metro.config.ts and stays quiet when it wraps', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-targets-plugin-'));
+    fs.writeFileSync(
+      path.join(root, 'metro.config.ts'),
+      'export default withTargets(getDefaultConfig(__dirname));\n'
+    );
+    const warnings: string[] = [];
+    const logger = {
+      warn: (msg: string) => warnings.push(msg),
+      log: () => {},
+      logSparse: () => {},
+    } as Logger;
+
+    warnMissingMetroWrapper(
+      root,
+      [{ config: { entry: './targets/share/index.tsx' } }],
+      logger
+    );
+
+    expect(warnings).toEqual([]);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
 });

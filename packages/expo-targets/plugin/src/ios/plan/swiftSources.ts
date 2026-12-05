@@ -1,5 +1,10 @@
 import path from 'node:path';
-
+import {
+  DEFAULT_EXTENSION_BUNDLE_MAX_BYTES,
+  isReactNativeNativeType,
+  isWidgetKitType,
+  maxBundleBytesForType,
+} from '../../domain';
 import { isExpoUiWidget } from '../../domain/uiMode';
 import type { TargetWorkspace } from '../observe/workspace';
 import {
@@ -24,10 +29,7 @@ const MESSAGES_VIEW_CONTROLLER = 'MessagesViewController.swift';
 const SAFARI_HANDLER = 'SafariWebExtensionHandler.swift';
 
 function isNativeWidgetKitTarget(props: IOSTargetProps): boolean {
-  return (
-    (props.type === 'widget' || props.type === 'watch-widget') &&
-    !isExpoUiWidget(props)
-  );
+  return isWidgetKitType(props.type) && !isExpoUiWidget(props);
 }
 
 function controlNames(props: IOSTargetProps): string[] {
@@ -148,13 +150,6 @@ function reactNativeTemplate(
   props: IOSTargetProps,
   identity: TargetIdentity
 ): SwiftTemplatePlan {
-  const maxByType: Record<string, number> = {
-    share: 5 * 1024 * 1024,
-    action: 5 * 1024 * 1024,
-    messages: 5 * 1024 * 1024,
-    'notification-content': 5 * 1024 * 1024,
-    clip: 8 * 1024 * 1024,
-  };
   return {
     template: 'reactNativeViewController',
     options: {
@@ -167,7 +162,9 @@ function reactNativeTemplate(
       appGroup: props.appGroup,
       runtimeVersion: props.runtimeVersion,
       hostScheme: identity.mainBundleIdentifier,
-      maxBundleBytes: maxByType[props.type] ?? 5 * 1024 * 1024,
+      maxBundleBytes: isReactNativeNativeType(props.type)
+        ? maxBundleBytesForType(props.type)
+        : DEFAULT_EXTENSION_BUNDLE_MAX_BYTES,
     },
   };
 }

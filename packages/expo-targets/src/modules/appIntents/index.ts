@@ -1,5 +1,5 @@
-import type { EventSubscription } from 'expo-modules-core';
-import * as ExpoModulesCore from 'expo-modules-core';
+import type { EventSubscription } from 'expo';
+import * as Expo from 'expo';
 import { useEffect, useRef } from 'react';
 
 /**
@@ -60,9 +60,9 @@ const handlers = new Map<string, AppIntentHandler>();
 
 function native(): NativeAppIntents | null {
   if (cachedNative === undefined) {
-    // Namespace import: test suites mock expo-modules-core with partial exports.
+    // Namespace import: test suites mock `expo` with partial exports.
     cachedNative =
-      ExpoModulesCore.requireOptionalNativeModule?.<NativeAppIntents>(
+      Expo.requireOptionalNativeModule?.<NativeAppIntents>(
         'ExpoTargetsAppIntents'
       ) ?? null;
   }

@@ -11,11 +11,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.trick",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.trick"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET Trick",
         "NSSupportsLiveActivities": true,

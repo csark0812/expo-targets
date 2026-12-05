@@ -3,10 +3,8 @@
   "name": "NativeClip",
   "displayName": "Native Clip",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.native.clip",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.native.clip.clip",
-    "displayName": "Native Clip",
     "colors": {
       "AccentColor": { "light": "#007AFF", "dark": "#0A84FF" },
       "BackgroundColor": { "light": "#FFFFFF", "dark": "#000000" },

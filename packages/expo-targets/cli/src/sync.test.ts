@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 
 import { findOrphans } from './orphans';
 import { loadProject } from './project';
 import { runSync } from './sync';
+import {
+  cleanupFixtureProjects,
+  makeFixtureProject,
+} from './testing/fixtureProject';
 
 const FIXTURE_PBXPROJ = path.join(
   __dirname,
@@ -16,17 +19,8 @@ const FIXTURE_PODFILE = path.join(
   '../../plugin/__fixtures__/podfile/plain.Podfile'
 );
 
-const roots: string[] = [];
-
 function makeProject(files: Record<string, string>): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-targets-sync-'));
-  roots.push(root);
-  for (const [rel, content] of Object.entries(files)) {
-    const full = path.join(root, rel);
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content);
-  }
-  return root;
+  return makeFixtureProject(files, 'expo-targets-sync-');
 }
 
 function scaffoldBareProject(extra: Record<string, string> = {}): string {
@@ -66,11 +60,7 @@ function scaffoldBareProject(extra: Record<string, string> = {}): string {
   });
 }
 
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
+afterEach(cleanupFixtureProjects);
 
 describe('runSync', () => {
   test('rejects missing ios/', async () => {
@@ -110,6 +100,60 @@ describe('runSync', () => {
         )
       )
     ).toBe(true);
+  });
+});
+
+describe('targetsRoot', () => {
+  test('loadProject reads targetsRoot from the plugin options', () => {
+    const root = makeProject({
+      'app.json': JSON.stringify({
+        expo: {
+          name: 'App',
+          slug: 'app',
+          plugins: [['expo-targets', { targetsRoot: './extensions' }]],
+        },
+      }),
+      'extensions/share/target.config.json': JSON.stringify({
+        type: 'share',
+        name: 'Share',
+        platforms: ['ios'],
+      }),
+    });
+
+    const ctx = loadProject(root);
+
+    expect(ctx.targetsRoot).toBe('./extensions');
+    expect(ctx.targets.map((t) => t.config.name)).toEqual(['Share']);
+  });
+
+  test('explicit targetsRoot beats the plugin option', () => {
+    const root = scaffoldBareProject({
+      'other/share/target.config.json': JSON.stringify({
+        type: 'share',
+        name: 'Other',
+        platforms: ['ios'],
+      }),
+    });
+    expect(
+      loadProject(root, { targetsRoot: './other' }).targets.map(
+        (t) => t.config.name
+      )
+    ).toEqual(['Other']);
+  });
+
+  test('sync --clean refuses when the targets folder does not exist', async () => {
+    const root = scaffoldBareProject();
+    const sealedDir = path.join(
+      root,
+      'ios/App/ExpoTargetsGenerated/ShareMinimalTarget'
+    );
+    fs.mkdirSync(sealedDir, { recursive: true });
+    fs.writeFileSync(path.join(sealedDir, 'Info.plist'), '<plist/>');
+
+    const code = await runSync({ clean: true, targetsRoot: './typo' }, root);
+
+    expect(code).toBe(1);
+    expect(fs.existsSync(sealedDir)).toBe(true);
   });
 });
 

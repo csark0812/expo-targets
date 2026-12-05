@@ -21,6 +21,10 @@ const fakeNative = {
   },
 };
 
+mock.module('expo', () => ({
+  requireOptionalNativeModule: () => null,
+}));
+
 mock.module('react', () => ({
   useEffect: () => {},
   useRef: (v: unknown) => ({ current: v }),

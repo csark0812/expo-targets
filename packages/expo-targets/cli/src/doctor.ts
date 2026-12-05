@@ -1,6 +1,7 @@
 import process from 'node:process';
 
 import { checkAppGroups } from './checks/appGroups';
+import { checkBundleIds } from './checks/bundleIds';
 import { warnLegacyConfigName } from './checks/configFilename';
 import { warnDualWidgets } from './checks/dualWidgets';
 import {
@@ -62,6 +63,7 @@ function runChecks(ctx: ProjectContext): {
     ...(plugin ? [plugin] : []),
     ...(metro ? [metro] : []),
     ...appGroups,
+    ...checkBundleIds(ctx),
     ...entries,
     ...nameSync,
     ...checkLiveActivityKind(ctx),

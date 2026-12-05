@@ -10,11 +10,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.bg-download",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.bg-download"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET BgDL"
       }

@@ -3,10 +3,8 @@
   "name": "TrickWidget",
   "displayName": "ET Trick Widget",
   "platforms": ["ios"],
-  "appGroup": "group.com.expotargets.example.trick",
   "ios": {
     "bundleIdentifier": "com.expotargets.example.trick.widgets",
-    "displayName": "ET Trick Widget",
     "deploymentTarget": "18.0",
     "liveActivity": {
       "attributesName": "TrickActivityAttributes",

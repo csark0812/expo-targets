@@ -1,4 +1,5 @@
 import type { TargetConfig } from '../plugin/src/config';
+import { isWidgetKitType } from '../plugin/src/domain/typeSets';
 import { hasExplicitGalleryKinds } from '../plugin/src/ios/utils/resolveIosKinds';
 
 export type HostProductRole = 'folder' | 'kind' | 'provider';
@@ -110,7 +111,7 @@ export function formatUnknownHostProductError(
   const folderNames = targets.map((t) => t.name).filter(Boolean);
   const kindNames: string[] = [];
   for (const target of targets) {
-    if (target.type === 'widget' || target.type === 'watch-widget') {
+    if (isWidgetKitType(target.type)) {
       kindNames.push(...galleryProductNames(target));
     }
   }

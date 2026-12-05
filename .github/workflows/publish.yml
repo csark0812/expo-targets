@@ -35,7 +35,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
 
       - uses: actions/setup-node@v7
         with:
@@ -47,7 +47,7 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
-      - run: bun run build
+      - run: bun run test:unit
 
       - name: Configure git
         run: |
@@ -56,41 +56,14 @@ jobs:
 
       - name: Bump version and tag
         id: version
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if [ -n "${{ inputs.version }}" ]; then
-              NEW_VERSION="${{ inputs.version }}"
-              npm version "$NEW_VERSION" --no-git-tag-version --allow-same-version --prefix packages/expo-targets
-            else
-              npm version "${{ inputs.bump_type }}" --no-git-tag-version --prefix packages/expo-targets
-              NEW_VERSION=$(node -p "require('./packages/expo-targets/package.json').version")
-            fi
-          else
-            LABELS='${{ toJson(github.event.pull_request.labels.*.name) }}'
-            if echo "$LABELS" | grep -q "major"; then
-              BUMP_TYPE="major"
-            elif echo "$LABELS" | grep -q "minor"; then
-              BUMP_TYPE="minor"
-            else
-              BUMP_TYPE="patch"
-            fi
-            npm version "$BUMP_TYPE" --no-git-tag-version --prefix packages/expo-targets
-            NEW_VERSION=$(node -p "require('./packages/expo-targets/package.json').version")
-          fi
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          VERSION: ${{ inputs.version }}
+          BUMP_TYPE: ${{ inputs.bump_type }}
+          PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: scripts/release-version.sh
 
-          echo "NEW_VERSION=$NEW_VERSION" >> "$GITHUB_OUTPUT"
-          git add packages/expo-targets/package.json
-          if git diff --cached --quiet; then
-            echo "Version already at $NEW_VERSION; skipping release commit"
-          else
-            git commit -m "chore: release v$NEW_VERSION [skip ci]"
-          fi
-          if git rev-parse "v$NEW_VERSION" >/dev/null 2>&1; then
-            echo "Tag v$NEW_VERSION already exists"
-          else
-            git tag "v$NEW_VERSION"
-          fi
-
+      # Build once, after the version bump, so the package reports its new version.
       - run: bun run build
 
       - name: Push release commit and tag

@@ -1,6 +1,10 @@
 import type { PromptObject } from 'prompts';
+import {
+  EXTENSION_TYPES,
+  isReactNativeCompatibleType,
+} from '../../../plugin/build/domain';
 
-const TYPE_CHOICES = [
+const CURATED_TYPE_CHOICES = [
   { title: 'Share Extension', value: 'share' },
   { title: 'Action Extension', value: 'action' },
   { title: 'App Clip', value: 'clip' },
@@ -28,13 +32,25 @@ const TYPE_CHOICES = [
   { title: 'Credentials Provider', value: 'credentials-provider' },
 ];
 
-const RN_PROMPT_TYPES = [
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-  'safari',
+/** Companion targets are generated with their parent (intent / wallet). */
+const NOT_SCAFFOLDED = new Set(['intent-ui', 'wallet-ui', 'stickers']);
+
+const titleFor = (type: string) =>
+  type
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+
+/** Curated picks first, then every other type in the ledger. */
+const TYPE_CHOICES = [
+  ...CURATED_TYPE_CHOICES,
+  ...EXTENSION_TYPES.filter(
+    (type) =>
+      !(
+        NOT_SCAFFOLDED.has(type) ||
+        CURATED_TYPE_CHOICES.some((choice) => choice.value === type)
+      )
+  ).map((type) => ({ title: titleFor(type), value: type })),
 ];
 
 const WIDGET_PROMPT_QUESTIONS: PromptObject[] = [
@@ -97,7 +113,7 @@ export function getTargetPromptQuestions(): PromptObject[] {
     },
     {
       type: (_prev, values) =>
-        RN_PROMPT_TYPES.includes(values.type) ? 'confirm' : null,
+        isReactNativeCompatibleType(values.type) ? 'confirm' : null,
       name: 'useReactNative',
       message: 'Use React Native for UI?',
       initial: true,

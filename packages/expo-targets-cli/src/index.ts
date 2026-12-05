@@ -16,7 +16,10 @@ program
   .option('--clean', 'Remove orphaned sealed dirs and Podfile targets')
   .option('--dry-run', 'Show what would change without writing files')
   .option('-v, --verbose', 'Enable verbose logging')
-  .option('--targets-root <path>', 'Custom targets directory', './targets')
+  .option(
+    '--targets-root <path>',
+    'Targets directory (default: the expo-targets plugin option, else ./targets)'
+  )
   .action(
     async (options: {
       clean?: boolean;

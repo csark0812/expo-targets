@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
+import { renderFrameworksTable, replaceTable } from "./gen-frameworks-table";
 
 /**
  * Fail if user docs reintroduce fake keyed setters on Target
@@ -23,4 +24,14 @@ describe("docs-guard: no fake Target.set / widget.set", () => {
       expect(hits).toEqual([]);
     });
   }
+});
+
+describe("docs-guard: frameworks table matches the plugin ledger", () => {
+  test("docs/configuration.md is regenerated", () => {
+    const doc = fs.readFileSync(
+      path.join(import.meta.dir, "..", "docs/configuration.md"),
+      "utf8",
+    );
+    expect(replaceTable(doc, renderFrameworksTable())).toBe(doc);
+  });
 });

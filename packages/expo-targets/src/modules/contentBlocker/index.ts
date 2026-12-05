@@ -1,4 +1,4 @@
-import { requireNativeModule } from 'expo-modules-core';
+import { requireNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type { TargetConfig } from '../../../plugin/src/config';
 import { assertMatchesConfig, resolveUniqueTarget } from '../targetsConfig';

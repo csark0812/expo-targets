@@ -2,7 +2,7 @@ import path from 'node:path';
 import process from 'node:process';
 import type { ExpoConfig } from '@expo/config-types';
 
-import { TYPE_CHARACTERISTICS } from '../../domain';
+import { isWatchOSType, TYPE_CHARACTERISTICS } from '../../domain';
 import * as Paths from '../utils/paths';
 import type {
   IOSTargetProps,
@@ -177,10 +177,7 @@ function planInheritedSettings(
   const settings: Record<string, string> = {};
   for (const key of ESSENTIAL_INHERITED_SETTINGS) {
     // Watch companions / watch widgets must not inherit the host phone/pad device family.
-    if (
-      (type === 'watch' || type === 'watch-widget') &&
-      key === 'TARGETED_DEVICE_FAMILY'
-    ) {
+    if (isWatchOSType(type) && key === 'TARGETED_DEVICE_FAMILY') {
       continue;
     }
     if (mainBuildSettings[key]) {
@@ -257,7 +254,7 @@ export function planBuildSettings({
   hasAppIconCatalog?: boolean;
 }): Record<string, string | string[]> {
   const typeConfig = TYPE_CHARACTERISTICS[props.type];
-  const isWatchOs = props.type === 'watch' || props.type === 'watch-widget';
+  const isWatchOs = isWatchOSType(props.type);
 
   const settings: Record<string, string | string[]> = {
     PRODUCT_NAME: `"${identity.targetProductName}"`,

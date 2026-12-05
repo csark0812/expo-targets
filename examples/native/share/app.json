@@ -11,11 +11,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.native.share",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.native.share"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET N Share"
       }

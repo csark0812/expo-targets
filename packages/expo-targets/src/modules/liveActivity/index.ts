@@ -1,5 +1,5 @@
-import type { EventSubscription } from 'expo-modules-core';
-import { requireNativeModule } from 'expo-modules-core';
+import type { EventSubscription } from 'expo';
+import { requireNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type {
   LiveActivityConfig,
