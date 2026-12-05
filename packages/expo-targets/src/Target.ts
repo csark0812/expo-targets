@@ -40,12 +40,12 @@ import {
   openTab,
 } from './modules/safari/index';
 import { AppGroupStorage } from './modules/storage/index';
+import { listTargets } from './modules/targetsConfig';
 import {
   addWidgetPushTokenListener,
   getWidgetPushInfo,
   type WidgetPushInfo,
 } from './modules/widgetPush/index';
-import { listTargets } from './modules/targetsConfig';
 import {
   formatUnknownHostProductError,
   galleryProductNames,

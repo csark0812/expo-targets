@@ -61,13 +61,13 @@ import {
   validateIntents,
 } from './intentsCodegen';
 import {
-  generateWidgetPushSwift,
-  widgetPushEnabled,
-} from './widgetPushCodegen';
-import {
   generateLiveActivityAttributesSwift,
   generateLiveActivityBridgeSwift,
 } from './liveActivityCodegen';
+import {
+  generateWidgetPushSwift,
+  widgetPushEnabled,
+} from './widgetPushCodegen';
 
 export { GENERATED_DIR_NAME } from '../utils/paths';
 

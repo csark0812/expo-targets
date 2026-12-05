@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import type { TargetConfig } from '../../config';
 import { resolveTargetEntitlements } from '../../domain';
 import { generateNativeWidgetBundleSwift } from '../utils/expoUiWidgetSwift';
-import { collectPlans } from './withExpoTargetsGenerated';
 import { generateWidgetPushSwift } from './widgetPushCodegen';
+import { collectPlans } from './withExpoTargetsGenerated';
 
 const widget: TargetConfig = {
   type: 'widget',

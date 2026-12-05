@@ -79,10 +79,6 @@ export {
   installExtensionBundleNative,
 } from './modules/extensionBundle/nativeInstall';
 export type { FileProviderDomainOpts } from './modules/fileProvider/index';
-export type {
-  WidgetPushInfo,
-  WidgetPushWidget,
-} from './modules/widgetPush/index';
 // File Provider domain
 export { FileProviderDomain } from './modules/fileProvider/index';
 export type {
@@ -159,6 +155,10 @@ export {
   refreshAllTargets,
   requestPinWidget,
 } from './modules/storage/index';
+export type {
+  WidgetPushInfo,
+  WidgetPushWidget,
+} from './modules/widgetPush/index';
 export type {
   HostProductRole,
   ResolvedHostProduct,
