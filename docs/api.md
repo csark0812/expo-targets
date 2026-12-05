@@ -405,7 +405,9 @@ Low-level storage access for advanced use cases:
 ```typescript
 import { AppGroupStorage } from "expo-targets";
 
-// The app's App Group (what prebuild gives every target by default)
+// The app's App Group (what prebuild gives every target by default).
+// On Android, with no group configured, this is `group.<android.package>`,
+// the same SharedPreferences RemoteViews widgets read.
 const storage = new AppGroupStorage();
 
 // Or name a group, and optionally a target namespace (`<Target>:<key>`,

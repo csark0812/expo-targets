@@ -546,7 +546,7 @@ describe('checkBundleIds', () => {
     });
     const [result] = checkBundleIds(loadProject(root));
     expect(result?.ok).toBe(false);
-    expect(result?.message).toContain('"bundleIdentifier": ".b"');
+    expect(result?.message).toContain('set ios.bundleIdentifier to ".b"');
   });
 });
 

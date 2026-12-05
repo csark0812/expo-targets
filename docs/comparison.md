@@ -36,4 +36,4 @@ The layouts are close. In each `targets/<name>/` folder:
 4. Replace `ExtensionStorage` calls with `createTarget('<Name>').setData(...)` / `getData()` and `refresh()`.
 5. Swap the plugin in `app.json` from `@bacons/apple-targets` to `expo-targets`, then run `npx expo prebuild --clean` and `npx expo-targets doctor`.
 
-apple-targets references target folders as Xcode 16 synchronized folders. Set `"ios": { "synchronizedFolder": true }` to get the same behavior. Not carried over yet: a `_shared/` folder linked into several targets, and SF Symbol SVG templates.
+apple-targets references target folders as Xcode 16 synchronized folders. Set `"ios": { "synchronizedFolder": true }` to get the same behavior. SF Symbol SVG templates listed under `ios.images` become `.symbolset` assets. Not carried over yet: a `_shared/` folder linked into several targets.

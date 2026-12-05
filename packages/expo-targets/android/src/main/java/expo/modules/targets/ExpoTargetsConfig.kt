@@ -18,8 +18,9 @@ object ExpoTargetsConfig {
   }
 
   /**
-   * The app's App Group: the `hostAppGroup` prebuild recorded, else the first
-   * target's resolved `appGroup`. Same rule as JS `new AppGroupStorage()`.
+   * The app's App Group: the `hostAppGroup` prebuild recorded (on Android it
+   * defaults to `group.<android.package>`), else the first target's resolved
+   * `appGroup`. Same rule as JS `new AppGroupStorage()`.
    */
   fun defaultAppGroup(context: Context): String? {
     val json = readJson(context) ?: return null

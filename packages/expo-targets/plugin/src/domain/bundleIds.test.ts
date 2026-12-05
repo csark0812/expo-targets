@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   bundleIdentifierSegmentForName,
+  companionBundleIdInputs,
   resolveTargetBundleIdentifier,
   resolveTargetBundleIdentifiers,
 } from './bundleIds';
@@ -65,7 +66,7 @@ describe('resolveTargetBundleIdentifiers', () => {
         { type: 'widget', name: 'Calendar' },
       ])
     ).toThrow(
-      /2 widget targets would all get "com\.acme\.app\.widget"[\s\S]*Calendar \(widget\): "ios": \{ "bundleIdentifier": "\.calendar" \}/
+      /2 widget targets would all get "com\.acme\.app\.widget"[\s\S]*Calendar \(widget\): set ios\.bundleIdentifier to "\.calendar"/
     );
   });
 
@@ -95,6 +96,70 @@ describe('resolveTargetBundleIdentifiers', () => {
       ])
     ).toThrow(
       /Duplicate iOS bundle identifier "com\.acme\.app\.widget".*Weather.*Share/
+    );
+  });
+});
+
+describe('companion UI targets', () => {
+  test('intent with ui implies an intent-ui input named <Target>UI', () => {
+    expect(
+      companionBundleIdInputs(
+        { type: 'intent', ios: { intents: { ui: true } } },
+        'Siri'
+      )
+    ).toEqual([
+      {
+        type: 'intent-ui',
+        name: 'SiriUI',
+        bundleIdentifier: undefined,
+        source: undefined,
+        idField: 'ios.intents.ui.bundleIdentifier',
+      },
+    ]);
+  });
+
+  test('wallet ui object carries its name and explicit id', () => {
+    expect(
+      companionBundleIdInputs(
+        {
+          type: 'wallet',
+          ios: {
+            wallet: { ui: { name: 'PayUI', bundleIdentifier: '.payui' } },
+          },
+        },
+        'Pay'
+      )[0]
+    ).toMatchObject({
+      type: 'wallet-ui',
+      name: 'PayUI',
+      bundleIdentifier: '.payui',
+    });
+  });
+
+  test('no ui, no companion', () => {
+    expect(
+      companionBundleIdInputs({ type: 'intent', ios: {} }, 'Siri')
+    ).toEqual([]);
+    expect(companionBundleIdInputs({ type: 'share' }, 'Share')).toEqual([]);
+  });
+});
+
+describe('companion UI targets in the duplicate check', () => {
+  test('two intent targets with ui fail on their companions and name the key', () => {
+    const targets = [
+      { type: 'intent' as const, name: 'A', bundleIdentifier: `${APP}.a` },
+      { type: 'intent' as const, name: 'B', bundleIdentifier: `${APP}.b` },
+    ];
+    const companions = targets.flatMap((t) =>
+      companionBundleIdInputs(
+        { type: t.type, ios: { intents: { ui: true } } },
+        t.name
+      )
+    );
+    expect(() =>
+      resolveTargetBundleIdentifiers(APP, [...targets, ...companions])
+    ).toThrow(
+      /2 intent-ui targets[\s\S]*BUI \(intent-ui\): set ios\.intents\.ui\.bundleIdentifier to "\.bui"/
     );
   });
 });

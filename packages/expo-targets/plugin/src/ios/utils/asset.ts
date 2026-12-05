@@ -91,6 +91,26 @@ export function createColorset({
 }
 
 /**
+ * Create a symbolset (custom SF Symbol) whose SVG is already in place.
+ */
+export function createSymbolset({
+  symbolsetPath,
+  filename,
+}: {
+  symbolsetPath: string;
+  filename: string;
+}): void {
+  const contentsJson = {
+    info: { author: 'xcode', version: 1 },
+    symbols: [{ filename, idiom: 'universal' }],
+  };
+  FileUtils.writeFileSafe(
+    path.join(symbolsetPath, 'Contents.json'),
+    JSON.stringify(contentsJson, null, 2)
+  );
+}
+
+/**
  * Create an imageset in Assets.xcassets.
  *
  * Pass `files` for named scale slots. `imageFilename` still fills only the 1x
