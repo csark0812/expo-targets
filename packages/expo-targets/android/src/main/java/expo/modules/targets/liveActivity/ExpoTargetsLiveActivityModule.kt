@@ -83,16 +83,21 @@ class ExpoTargetsLiveActivityModule : Module() {
     /** Opens the per-app Live Updates setting (Android 16+), else app notification settings. */
     AsyncFunction("openLiveUpdateSettings") {
       val ctx = appContext.reactContext ?: throw Exception("React context unavailable")
+      // Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS is newer than the
+      // compileSdk Expo ships, so use its value.
+      val promoted =
+        Intent(ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
+          .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
       val intent =
-        if (Build.VERSION.SDK_INT >= 36) {
-          Intent(Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 36 &&
+          promoted.resolveActivity(ctx.packageManager) != null
+        ) {
+          promoted
         } else {
           Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
         }
-      intent
-        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      ctx.startActivity(intent)
+      ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     AsyncFunction("end") { activityId: String -> endActivity(activityId) }
@@ -313,5 +318,7 @@ class ExpoTargetsLiveActivityModule : Module() {
     private const val PREFS = "expo_targets_live_activity"
     private const val KEY_IDS = "active_ids"
     private const val KEY_META = "activity_meta"
+    private const val ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS =
+      "android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS"
   }
 }
