@@ -62,13 +62,14 @@ mock.module('../../liveActivityLayout', () => ({
   registerExpoUiLiveActivityAttributes: mock(),
 }));
 
+const liveActivityModule = await import('./index');
 const {
   buildLiveActivityHandle,
   encodeOptions,
   createLiveActivity,
   endAllLiveActivities,
   LiveActivity,
-} = await import('./index');
+} = liveActivityModule;
 
 describe('liveActivity module start', () => {
   beforeEach(() => {
@@ -238,5 +239,43 @@ describe('liveActivity push tokens', () => {
       token: 't2',
     });
     expect(seen).toEqual(['t1']);
+  });
+});
+
+describe('liveActivity Android Live Updates', () => {
+  test('androidPayload is undefined on iOS', () => {
+    const { androidPayload } = liveActivityModule;
+    expect(androidPayload({ progress: 'pct' }, { chipText: 'x' }, 'ios')).toBe(
+      undefined
+    );
+    expect(androidPayload(undefined, undefined, 'android')).toBe(undefined);
+  });
+
+  test('androidPayload sends mapping and values with countdown in ms', () => {
+    const { androidPayload } = liveActivityModule;
+    expect(
+      androidPayload(
+        { progress: 'pct', chipText: 'eta' },
+        { countdownTo: new Date(7000), progress: 40 },
+        'android'
+      )
+    ).toEqual({
+      mapping: { progress: 'pct', chipText: 'eta' },
+      values: { countdownTo: 7000, progress: 40 },
+    });
+  });
+
+  test('encodeOptions carries android payload', () => {
+    expect(
+      JSON.parse(
+        liveActivityModule.encodeOptions({
+          android: { values: { chipText: '5m' } },
+        })!
+      )
+    ).toEqual({ android: { values: { chipText: '5m' } } });
+  });
+
+  test('canPostLiveUpdates is false off Android', async () => {
+    expect(await LiveActivity.canPostLiveUpdates()).toBe(false);
   });
 });

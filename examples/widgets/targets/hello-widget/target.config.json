@@ -44,7 +44,10 @@
       "contentState": {
         "status": "string"
       },
-      "pushType": "token"
+      "pushType": "token",
+      "android": {
+        "text": "status"
+      }
     },
     "colors": {
       "AccentColor": {

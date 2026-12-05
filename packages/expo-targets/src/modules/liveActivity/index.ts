@@ -2,6 +2,7 @@ import type { EventSubscription } from 'expo';
 import { requireNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type {
+  LiveActivityAndroidConfig,
   LiveActivityConfig,
   TargetConfig,
 } from '../../../plugin/src/config';
@@ -43,6 +44,9 @@ type NativeLiveActivity = {
   endWithOptions?: (activityId: string, optionsJson: string) => Promise<void>;
   getPushToken?: (activityId: string) => Promise<string | null>;
   observe?: (attributesName: string) => Promise<boolean>;
+  // Android only.
+  canPostLiveUpdates?: () => Promise<boolean>;
+  openLiveUpdateSettings?: () => Promise<void>;
   addListener?: (
     eventName: LiveActivityEventName,
     listener: (event: never) => void
@@ -72,9 +76,33 @@ export type LiveActivityAlert = {
   sound?: string;
 };
 
+/**
+ * Android Live Update values for one start or update. They win over the keys
+ * mapped in `ios.liveActivity.android`. Ignored on iOS.
+ */
+export type LiveActivityAndroidValues = {
+  title?: string;
+  text?: string;
+  /** 0 to `progressMax`. */
+  progress?: number;
+  progressMax?: number;
+  /** Show a moving bar instead of a value. */
+  indeterminate?: boolean;
+  /** Milestone dots, in `progress` units. */
+  points?: number[];
+  /** Status-bar chip text. Fits fully under 7 characters. */
+  chipText?: string;
+  /** The chip counts down to this time. */
+  countdownTo?: LiveActivityDate;
+  /** Ask for promotion to a Live Update chip. Default true. */
+  promoted?: boolean;
+};
+
 export type LiveActivityUpdateOptions = LiveActivityContentOptions & {
   /** Lights the screen and shows an alert (Dynamic Island expands). */
   alert?: LiveActivityAlert;
+  /** Android Live Update values (Android 16 chip and progress bar). */
+  android?: LiveActivityAndroidValues;
 };
 
 export type LiveActivityEndOptions<S = LiveActivityContentState> =
@@ -132,6 +160,8 @@ export type LiveActivityStartOptions = {
 export type LiveActivityStartExtras = LiveActivityContentOptions & {
   /** Broadcast push channel id (iOS 18+). Overrides `pushType` for this start. */
   channelId?: string;
+  /** Android Live Update values (Android 16 chip and progress bar). */
+  android?: LiveActivityAndroidValues;
 };
 
 export type LiveActivityHandle<
@@ -284,6 +314,10 @@ export async function startLiveActivity<N extends LiveActivityAttributesName>(
     staleDate: options.staleDate,
     relevanceScore: options.relevanceScore,
     channelId: options.channelId,
+    android: androidPayload(
+      resolveMatch(attributesName).config.android,
+      options.android
+    ),
   });
   if (extras && typeof native.startWithOptions === 'function') {
     return native.startWithOptions(
@@ -303,8 +337,38 @@ function toMs(date: LiveActivityDate | undefined): number | undefined {
   return date instanceof Date ? date.getTime() : date;
 }
 
+type AndroidPayload = {
+  mapping?: LiveActivityAndroidConfig;
+  values?: Record<string, unknown>;
+};
+
+/**
+ * `{ mapping, values }` for the Android native module, or undefined on iOS and
+ * when neither is set. The mapping is sent on start; Android keeps it per activity.
+ */
+export function androidPayload(
+  mapping: LiveActivityAndroidConfig | undefined,
+  values: LiveActivityAndroidValues | undefined,
+  platform: string = Platform.OS
+): AndroidPayload | undefined {
+  if (platform !== 'android' || !(mapping || values)) {
+    return;
+  }
+  const out: AndroidPayload = {};
+  if (mapping) out.mapping = mapping;
+  if (values) {
+    const { countdownTo, ...rest } = values;
+    out.values =
+      countdownTo === undefined
+        ? rest
+        : { ...rest, countdownTo: toMs(countdownTo) };
+  }
+  return out;
+}
+
 /** JSON for the native *WithOptions calls, or null when nothing is set. */
 export function encodeOptions(options: {
+  android?: AndroidPayload;
   staleDate?: LiveActivityDate;
   relevanceScore?: number;
   channelId?: string;
@@ -319,6 +383,7 @@ export function encodeOptions(options: {
   }
   if (options.channelId !== undefined) out.channelId = options.channelId;
   if (options.alert !== undefined) out.alert = options.alert;
+  if (options.android !== undefined) out.android = options.android;
   if (options.contentState !== undefined) {
     out.contentStateJson = JSON.stringify(options.contentState);
   }
@@ -345,7 +410,12 @@ export async function updateLiveActivity<N extends LiveActivityAttributesName>(
   }
   const native = getNative();
   const contentStateJson = JSON.stringify(contentState ?? {});
-  const extras = options ? encodeOptions(options) : null;
+  const extras = options
+    ? encodeOptions({
+        ...options,
+        android: androidPayload(undefined, options.android),
+      })
+    : null;
   if (extras && typeof native.updateWithOptions === 'function') {
     return native.updateWithOptions(activityId, contentStateJson, extras);
   }
@@ -362,7 +432,9 @@ export async function endLiveActivity(
     return;
   }
   const native = getNative();
-  const extras = options ? encodeOptions(options) : null;
+  const extras = options
+    ? encodeOptions({ ...options, android: undefined })
+    : null;
   if (extras && typeof native.endWithOptions === 'function') {
     return native.endWithOptions(activityId, extras);
   }
@@ -418,6 +490,29 @@ export async function areLiveActivitiesEnabled(): Promise<boolean> {
   return getNative().areActivitiesEnabled();
 }
 
+/**
+ * Android 16+: whether the user lets the app post Live Updates (status-bar
+ * chips). False on iOS and older Android, where activities still post as
+ * regular ongoing notifications.
+ */
+export async function canPostLiveUpdates(): Promise<boolean> {
+  if (Platform.OS !== 'android') {
+    return false;
+  }
+  const native = getNative();
+  return typeof native.canPostLiveUpdates === 'function'
+    ? native.canPostLiveUpdates()
+    : false;
+}
+
+/** Android: open the app's Live Updates setting. No-op on iOS. */
+export async function openLiveUpdateSettings(): Promise<void> {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+  await getNative().openLiveUpdateSettings?.();
+}
+
 /** Target-scoped Live Activity handle (preferred host API). */
 export function buildLiveActivityHandle<N extends LiveActivityAttributesName>(
   attributesName: N
@@ -462,4 +557,6 @@ export const LiveActivity = {
   endAll: endAllLiveActivities,
   getPushToken: getLiveActivityPushToken,
   areActivitiesEnabled: areLiveActivitiesEnabled,
+  canPostLiveUpdates,
+  openLiveUpdateSettings,
 };

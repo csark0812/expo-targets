@@ -10,6 +10,7 @@ import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.targets.R
+import expo.modules.targets.liveActivity.ExpoTargetsLiveUpdateSpec
 import org.json.JSONObject
 
 /**
@@ -131,13 +132,6 @@ object ExpoTargetsNotificationRouter {
     body: String,
     contentStateJson: String,
   ) {
-    ensureChannel(
-      context,
-      LIVE_CHANNEL_ID,
-      LIVE_CHANNEL_NAME,
-      NotificationManager.IMPORTANCE_LOW,
-    )
-
     val stateHint =
       try {
         val json = JSONObject(contentStateJson)
@@ -145,19 +139,80 @@ object ExpoTargetsNotificationRouter {
       } catch (_: Exception) {
         body
       }
+    presentLiveUpdate(context, activityId, title, stateHint, null)
+  }
+
+  /**
+   * Ongoing notification for a Live Activity. With a [spec] it becomes an
+   * Android 16 Live Update: promoted ongoing (status-bar chip, Lock Screen
+   * top), ProgressStyle bar, short chip text or a countdown. Older Android
+   * versions get a regular ongoing notification with a plain progress bar.
+   */
+  internal fun presentLiveUpdate(
+    context: Context,
+    activityId: String,
+    title: String,
+    text: String,
+    spec: ExpoTargetsLiveUpdateSpec?,
+  ) {
+    // IMPORTANCE_LOW is allowed for promotion (only MIN is not) and stays silent.
+    ensureChannel(
+      context,
+      LIVE_CHANNEL_ID,
+      LIVE_CHANNEL_NAME,
+      NotificationManager.IMPORTANCE_LOW,
+    )
 
     val builder =
       NotificationCompat.Builder(context, LIVE_CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_menu_info_details)
-        .setContentTitle(title)
-        .setContentText(stateHint)
+        .setContentTitle(spec?.title ?: title)
+        .setContentText(spec?.text ?: text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setContentIntent(hostPendingIntent(context))
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setCategory(NotificationCompat.CATEGORY_STATUS)
 
+    if (spec != null) {
+      if (spec.promoted) builder.setRequestPromotedOngoing(true)
+      spec.chipText?.let { builder.setShortCriticalText(it) }
+      spec.countdownTo?.let { whenMs ->
+        builder
+          .setWhen(whenMs)
+          .setShowWhen(true)
+          .setUsesChronometer(true)
+          .setChronometerCountDown(true)
+      }
+      val progress = spec.progress
+      if (progress != null) {
+        if (Build.VERSION.SDK_INT >= 36) {
+          val style = NotificationCompat.ProgressStyle()
+          if (progress < 0) {
+            style.setProgressIndeterminate(true)
+          } else {
+            style
+              .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(spec.progressMax)))
+              .setProgress(progress)
+            if (spec.points.isNotEmpty()) {
+              style.setProgressPoints(spec.points.map { NotificationCompat.ProgressStyle.Point(it) })
+            }
+          }
+          builder.setStyle(style)
+        } else {
+          builder.setProgress(spec.progressMax, progress.coerceAtLeast(0), progress < 0)
+        }
+      }
+    }
+
     NotificationManagerCompat.from(context).notify(notifIdFor(activityId), builder.build())
+  }
+
+  /** Android 16+: whether the app may post promoted (Live Update) notifications. */
+  fun canPostPromoted(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 36) return false
+    val mgr = context.getSystemService(NotificationManager::class.java) ?: return false
+    return mgr.canPostPromotedNotifications()
   }
 
   fun cancelOngoing(context: Context, activityId: String) {

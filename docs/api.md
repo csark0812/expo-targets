@@ -2,7 +2,7 @@
 
 **Source of truth for** the JavaScript/TypeScript runtime API.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-05 -->
 
 > Widget targets: native WidgetKit and Live Activities are first-class. See [widgets.md](./widgets.md).
 
@@ -491,7 +491,7 @@ Live Activities belong to a **widget target folder**. Export handles from the ta
 - **Deprecated:** `LiveActivity.create`, `createLiveActivity`, and `LiveActivity.start(attributesName, …)` — doctor warns; use folder handles instead.
 
 - **iOS:** ActivityKit (16.2+). Attributes and the host bridge are CNG into `ios/*/ExpoTargetsGenerated/` (gitignored). Activity UI stays under `targets/<widget>/ios/`.
-- **Android:** Ongoing `NotificationCompat` helper with the same JS surface. No Dynamic Island, StandBy, or ActivityKit push-to-start.
+- **Android:** Ongoing `NotificationCompat` with the same JS surface, posted as an Android 16 Live Update (status-bar chip, `ProgressStyle`) when `ios.liveActivity.android` or the `android` start/update option is set. No Dynamic Island, StandBy, or push-to-start.
 
 ```typescript
 // targets/widgets/index.ts
@@ -809,7 +809,7 @@ interface NonExtensionTarget extends BaseTarget {
 | `clearSharedData()`       | ✅ iOS 13+   | ✅ API 26+ |
 | `FileProviderDomain.*`    | ✅ iOS 11+   | —          |
 | `ContentBlocker.reload`   | ✅ iOS 11+   | —          |
-| `LiveActivity.*`          | ✅ iOS 16.2+ | ✅ Ongoing-notif helper (partial) |
+| `LiveActivity.*`          | ✅ iOS 16.2+ | ✅ Ongoing notification; Android 16 Live Update chip + ProgressStyle |
 | `AndroidNotification.*`   | —            | ✅ W2 local NSE/NCE path |
 | `close()`                 | ✅ iOS 13+   | ✅ Wave 0+ (target Activity) |
 | `openHostApp()`           | ✅ iOS 13+   | ✅ Wave 0+ |
@@ -844,7 +844,7 @@ interface NonExtensionTarget extends BaseTarget {
 - **Extension JS APIs** (`getSharedData`, `openHostApp`, `close`) need a target Activity (`ExpoTargetsHarnessActivity` or Share/Action Activities).
 - **Share/action** register dedicated Activities (not MainActivity) with MIME filters from `android.activationRules` or `ios.activationRules`.
 - **Notifications** register a host-process Service and channels plus `ExpoTargetsFcmMessagingService` for FCM data payloads. Use `AndroidNotification.*` for the local path. There is no sealed NSE process. Operator FCM shade green needs `FCM_SERVICE_ACCOUNT_PATH` + `FCM_PROJECT_ID` and app `google-services.json` ([AUTH.md](../examples/.agent-device/AUTH.md)).
-- **LiveActivity on Android** posts ongoing notifications (partial vs ActivityKit).
+- **LiveActivity on Android** posts ongoing notifications, promoted to Android 16 Live Updates with `ios.liveActivity.android` (see widgets.md). `canPostLiveUpdates()` / `openLiveUpdateSettings()` check and open the per-app setting.
 - **System services (W3):** DocumentsProvider, AutofillService, InputMethodService, CallScreeningService, PrintService, VpnService (fail-closed). Settings and Play leftovers are documented in [limits.md](./limits.md).
 - **getTargetsConfig** reads `assets/expo_targets_config.json` written at prebuild.
 - **RN on Android share/action:** `ExpoTargetsReactTargetActivity` when `entry` is set. Cold-start TTI on mid-tier emulator is under the ~2s falsifier (spike `android-rn-host-tti-2026-08-10.md`). Native Activities remain available without `entry`.

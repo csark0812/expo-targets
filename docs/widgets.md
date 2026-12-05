@@ -2,7 +2,7 @@
 
 **Source of truth for** WidgetKit / ActivityKit ownership in expo-targets.
 
-<!-- doc-meta: owner=eng | last-reviewed=2026-12-04 -->
+<!-- doc-meta: owner=eng | last-reviewed=2026-12-05 -->
 
 ## Ownership
 
@@ -147,6 +147,46 @@ The APNs payload's `content-state` keys are the `contentState` fields from the c
 ```
 
 Send it with `apns-push-type: liveactivity` and topic `<bundle id>.push-type.liveactivity`. On Android, these calls resolve to `null` or return a no-op subscription; use the FCM notification path instead. For expo-ui Live Activities, `getPushToken` works but the listeners and options apply to native (CNG) Live Activities only.
+
+### Android Live Updates
+
+On Android, a Live Activity posts an ongoing notification. Add `android` to the `liveActivity` config to make it an Android 16 Live Update: a promoted notification with a status-bar chip, shown at the top of the Lock Screen and shade, with a `ProgressStyle` bar. Each string names a `contentState` (or `static`) key, read on every `start` and `update`:
+
+```json
+"liveActivity": {
+  "attributesName": "OrderAttributes",
+  "contentState": { "status": "string", "progress": "double", "eta": "string", "arrivesAt": "double" },
+  "android": {
+    "progress": "progress",
+    "progressMax": 1,
+    "points": [0.25, 0.5],
+    "chipText": "eta",
+    "countdownTo": "arrivesAt"
+  }
+}
+```
+
+| Key | Effect |
+| --- | --- |
+| `title` / `text` | Keys for the title and body. Defaults: `title` then the attributesName, and `status` |
+| `progress` / `progressMax` | Key for 0 to `progressMax` (default 100). A missing value shows an indeterminate bar |
+| `points` | Milestone dots, in `progress` units |
+| `chipText` | Key for the chip text. It shows in full only under 7 characters |
+| `countdownTo` | Key for an epoch-ms time. The chip and notification count down to it |
+| `promoted` | Ask for the chip. Default `true` |
+
+`progressMax` must be a whole number on Android, so scale fractional progress (for example `progressMax: 100` with 0 to 100 values). Values in the `android` option of `start` and `update` win over the mapped keys, and work without any config:
+
+```ts
+await orderLive.update(id, { status: 'On the way' }, {
+  android: { progress: 60, chipText: '5 min', countdownTo: Date.now() + 5 * 60_000 },
+});
+
+import { canPostLiveUpdates, openLiveUpdateSettings } from 'expo-targets';
+if (!(await canPostLiveUpdates())) await openLiveUpdateSettings();
+```
+
+The library manifest declares `POST_PROMOTED_NOTIFICATIONS` (install-time). The channel is `IMPORTANCE_LOW`, which still promotes. Before Android 16 the same calls post a regular ongoing notification with a plain progress bar and the countdown, and `canPostLiveUpdates()` returns false. The user can turn Live Updates off per app, and OEMs may add their own rules. Use them for ongoing, user-started, time-sensitive work (rides, deliveries, timers), as Google's [guidelines](https://developer.android.com/develop/ui/views/notifications/live-update) say.
 
 ## Scaffolding
 
