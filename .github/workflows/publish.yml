@@ -61,6 +61,8 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUMP_TYPE: ${{ inputs.bump_type }}
           PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: scripts/release-version.sh
 
       # Build once, after the version bump, so the package reports its new version.
