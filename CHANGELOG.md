@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Publishing works again. The publish workflow ran unit tests on Node 22 latest, where a regression test that requires Node 22.13.0 under CI failed, so no release went out after PR 111.
 - iOS: an app-intent target with two or more App Shortcuts generated an `AppShortcutsProvider` that did not compile (entries were separated by commas).
 
 - A native widget target with two or more `ios.liveActivities` entries prebuilds again. The plugin passed the first entry as `liveActivity` next to the authored `ios.liveActivities` list, so the sealed WidgetBundle planner saw both forms and failed with "Use ios.liveActivities OR ios.liveActivity on a widget target, not both."
