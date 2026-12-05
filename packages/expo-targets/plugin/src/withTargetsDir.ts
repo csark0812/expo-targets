@@ -23,6 +23,7 @@ import {
   warnMissingMetroWrapper,
 } from './ensureHostAppGroups';
 import { ensureHostLiveActivities } from './ensureHostLiveActivities';
+import { mainAppSwiftFiles } from './ios/cng/intentsCodegen';
 import { withIOSTarget } from './ios/config-plugins/withIOSTarget';
 import {
   type IosKindSource,
@@ -323,21 +324,27 @@ function iosDisplayName(evaluatedConfig: EvaluatedTarget['config']) {
   return evaluatedConfig.ios?.displayName ?? evaluatedConfig.displayName;
 }
 
+/** Legacy SiriKit intents config, and host-only Swift for config App Intents. */
+function intentProps(evaluatedConfig: EvaluatedTarget['config']) {
+  const legacy = evaluatedConfig.ios?.intents;
+  return {
+    intents:
+      evaluatedConfig.type === 'intent' && legacy
+        ? {
+            intentsSupported: legacy.intentsSupported || [],
+            intentsRestrictedWhileLocked: legacy.intentsRestrictedWhileLocked,
+          }
+        : undefined,
+    mainAppOnlySwift: mainAppSwiftFiles(evaluatedConfig.intents),
+  };
+}
+
 const withTargetIos: ConfigPlugin<{
   context: TargetContext;
   runtimeConfigs: any[];
 }> = (config, { context, runtimeConfigs }) => {
   const { target, targetDirectory, targetName, logger } = context;
   const evaluatedConfig = target.config;
-
-  const intentsConfig =
-    evaluatedConfig.type === 'intent' && evaluatedConfig.ios?.intents
-      ? {
-          intentsSupported: evaluatedConfig.ios.intents.intentsSupported || [],
-          intentsRestrictedWhileLocked:
-            evaluatedConfig.ios.intents.intentsRestrictedWhileLocked,
-        }
-      : undefined;
 
   const { excludedPackages, linkerTokens } = nativeUnlinkProps(
     evaluatedConfig,
@@ -366,7 +373,7 @@ const withTargetIos: ConfigPlugin<{
     runtimeVersion: runtimeVersion || undefined,
     directory: targetDirectory,
     configPath: target.targetPath,
-    intents: intentsConfig,
+    ...intentProps(evaluatedConfig),
     logger,
   });
 

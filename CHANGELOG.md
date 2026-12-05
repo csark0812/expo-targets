@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- iOS: entities for App Intents. `entities` on an `app-intent` target plus `entity` parameters let Siri, Shortcuts and Spotlight (iOS 18+, `spotlight: true`) offer app data that JS supplies with `AppIntents.setEntities`.
+- iOS: `snippet` on a config intent shows a user-owned SwiftUI view with the result in Siri, Shortcuts and Spotlight. Its buttons can run other intents through `ExpoTargetsRunIntent`.
+- Android: launcher shortcuts for config App Intents. An `app-intent` target with `android` in `platforms` turns each intent with `shortcuts` into a static shortcut that runs the same `useAppIntent` handler and shows its dialog as a toast.
+- iOS: Focus filters. `focusFilter` on an `app-intent` target generates a `SetFocusFilterIntent`, and `useFocusFilter` / `AppIntents.getFocusFilter()` give JS the values the user set for the current Focus.
+
 ## [2.5.0] - 2026-12-05
 
 ### Added
