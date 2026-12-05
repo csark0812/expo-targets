@@ -93,7 +93,8 @@ function createBasePlist(): Record<string, any> {
 /**
  * SwiftUI clips and watch apps build with GENERATE_INFOPLIST_FILE=NO so the
  * CFBundleVersion EAS writes into the plist survives. Carry the keys Xcode
- * generation used to add. RN clips never used generation (AppDelegate lifecycle).
+ * generation used to add. RN clips never used generation; they declare their
+ * own scene manifest for the generated scene delegate.
  */
 function applyNonGeneratedAppKeys({
   basePlist,
@@ -107,6 +108,21 @@ function applyNonGeneratedAppKeys({
       UISceneConfigurations: {},
     };
     basePlist.UILaunchScreen = {};
+  }
+  if (type === 'clip' && options.entry) {
+    // iOS 27 SDK apps trap at launch without UIScene adoption. The generated
+    // ReactNativeClipApp.swift owns the window in ExpoTargetsClipSceneDelegate.
+    basePlist.UIApplicationSceneManifest = {
+      UIApplicationSupportsMultipleScenes: false,
+      UISceneConfigurations: {
+        UIWindowSceneSessionRoleApplication: [
+          {
+            UISceneConfigurationName: 'Default Configuration',
+            UISceneDelegateClassName: 'ExpoTargetsClipSceneDelegate',
+          },
+        ],
+      },
+    };
   }
   if (type === 'watch') {
     basePlist.WKApplication = true;
