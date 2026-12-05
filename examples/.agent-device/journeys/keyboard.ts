@@ -57,7 +57,32 @@ function isToggleOn(value: unknown): boolean {
  * Simulator often hides the software keyboard when hardware keyboard is
  * connected. Force ConnectHardwareKeyboard off + Cmd+K after field focus.
  */
-function ensureSimulatorSoftwareKeyboard(steps: string[]): void {
+function ensureSimulatorSoftwareKeyboard(steps: string[], udid?: string): void {
+  if (udid) {
+    // iOS 27 headless Simulator (no Simulator.app to send Cmd+K to) minimizes
+    // the software keyboard off-screen while its keys stay in the AX tree.
+    // Turning off automatic minimization keeps the keyboard on screen.
+    const minimized = spawnSync(
+      "xcrun",
+      [
+        "simctl",
+        "spawn",
+        udid,
+        "defaults",
+        "write",
+        "com.apple.keyboard.preferences",
+        "AutomaticMinimizationEnabled",
+        "-bool",
+        "NO",
+      ],
+      { encoding: "utf8" },
+    );
+    steps.push(
+      minimized.status === 0
+        ? "sim-keyboard-minimization-off"
+        : "sim-keyboard-minimization-skip",
+    );
+  }
   spawnSync(
     "defaults",
     [
@@ -175,6 +200,67 @@ async function openGeneralKeyboardSettings(
   steps.push("keyboard-settings-ok");
 }
 
+/**
+ * Add New Keyboard sheet: third-party keyboards sit below the long language
+ * list (ET Keyboard's cell starts around y≈1330 on iOS 27). Scroll the sheet
+ * until the cell is on screen and tap it, then confirm the Keyboards list
+ * shows it. A label-only tap is not enough: iOS 27 also exposes an off-cell
+ * "ET Keyboard" StaticText near the sheet header.
+ */
+async function selectKeyboardInAddSheet(
+  device: DeviceSession,
+  labels: string[],
+  steps: string[],
+): Promise<boolean> {
+  const wanted = labels.map((label) => label.trim().toLowerCase());
+  const { height } = await device.screenSize();
+  const isWanted = (label: string | undefined) =>
+    wanted.includes(String(label ?? "").trim().toLowerCase());
+  for (let swipe = 0; swipe < 10; swipe++) {
+    const cell = (await device.accessibilityTree()).find((n) => {
+      const f = n.frame;
+      return (
+        /cell/i.test(String(n.type ?? "")) &&
+        isWanted(n.label) &&
+        f !== undefined &&
+        f.height >= 8 &&
+        f.y >= 120 &&
+        f.y + f.height <= height - 120
+      );
+    });
+    if (cell?.frame) {
+      const f = cell.frame;
+      await device.tap({
+        x: Math.round(f.x + f.width / 2),
+        y: Math.round(f.y + f.height / 2),
+      });
+      steps.push(`keyboard-add-sheet-cell:${swipe}`);
+      await sleep(900);
+      const listed = (await device.accessibilityTree()).some((n) => {
+        const f2 = n.frame;
+        return (
+          isWanted(n.label) &&
+          f2 !== undefined &&
+          f2.y >= 100 &&
+          f2.y + f2.height <= height
+        );
+      });
+      return listed;
+    }
+    // Short, slow drags: a long or fast swipe flings this sheet past the
+    // third-party section (≈1,300 pt per swipe on iOS 27).
+    await device.swipe({
+      xStart: 200,
+      yStart: 600,
+      xEnd: 200,
+      yEnd: 450,
+      duration: 1.0,
+    });
+    await sleep(500);
+  }
+  return false;
+}
+
 /** System QWERTY exposes a `q` key; ET Keyboard's ET button is AX-opaque. */
 function isSystemQwertyVisible(
   tree: Awaited<ReturnType<DeviceSession["accessibilityTree"]>>,
@@ -200,12 +286,18 @@ function etKeyVisible(
 
 function softwareKeyboardVisible(
   tree: Awaited<ReturnType<DeviceSession["accessibilityTree"]>>,
+  screenHeight: number,
 ): boolean {
+  // A minimized keyboard keeps its keys in the AX tree below the screen edge.
+  const onScreen = tree.filter((n) => {
+    const f = n.frame;
+    return !f || f.y + f.height <= screenHeight + 1;
+  });
   return (
-    isSystemQwertyVisible(tree) ||
-    !!findNextKeyboardNode(tree) ||
-    etKeyVisible(tree) ||
-    tree.some((n) => /^(shift|delete|space|return|emoji)$/i.test((n.label ?? "").trim()))
+    isSystemQwertyVisible(onScreen) ||
+    !!findNextKeyboardNode(onScreen) ||
+    etKeyVisible(onScreen) ||
+    onScreen.some((n) => /^(shift|delete|space|return|emoji)$/i.test((n.label ?? "").trim()))
   );
 }
 
@@ -213,19 +305,20 @@ async function waitForSoftwareKeyboard(
   device: DeviceSession,
   steps: string[],
 ): Promise<boolean> {
+  const { height } = await device.screenSize();
   for (let attempt = 0; attempt < 5; attempt++) {
     const tree = await device.accessibilityTree();
-    if (softwareKeyboardVisible(tree)) {
+    if (softwareKeyboardVisible(tree, height)) {
       steps.push(`software-keyboard-visible:${attempt}`);
       return true;
     }
-    ensureSimulatorSoftwareKeyboard(steps);
+    ensureSimulatorSoftwareKeyboard(steps, device.deviceId);
     await sleep(700);
     // Re-tap field — Simulator sometimes eats the first focus after Cmd+K.
     await tapLabelInTree(device, ["Type into field", "input-type-field"]);
     await sleep(600);
   }
-  return softwareKeyboardVisible(await device.accessibilityTree());
+  return softwareKeyboardVisible(await device.accessibilityTree(), height);
 }
 
 /**
@@ -284,6 +377,33 @@ async function switchToEtKeyboard(
     return true;
   }
   return false;
+}
+
+/**
+ * Leave the system keyboard selected after the demo: iOS keeps the last-used
+ * keyboard, and later rows type through agent-device (Settings / Spotlight
+ * search), which expects the system QWERTY. Best effort; never changes status.
+ */
+async function restoreSystemKeyboard(
+  device: DeviceSession,
+  steps: string[],
+): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    const tree = await device.accessibilityTree();
+    if (isSystemQwertyVisible(tree)) {
+      steps.push("system-keyboard-restored");
+      return;
+    }
+    const next = findNextKeyboardNode(tree);
+    if (!next?.frame) break;
+    const f = next.frame;
+    await device.tap({
+      x: Math.round(f.x + f.width / 2),
+      y: Math.round(f.y + f.height / 2),
+    });
+    await sleep(600);
+  }
+  steps.push("system-keyboard-restore-skip");
 }
 
 /** Tap ET key — prefer AX id/label, else canvas above Next keyboard. */
@@ -451,7 +571,11 @@ export async function runKeyboardJourney(
         if (added) {
           steps.push("keyboard-add-new");
           await sleep(600);
-          listedViaSettings = await tapLabelInTree(device, appexLabels);
+          listedViaSettings = await selectKeyboardInAddSheet(
+            device,
+            appexLabels,
+            steps,
+          );
           if (listedViaSettings) {
             steps.push("keyboard-listed");
           }
@@ -518,7 +642,7 @@ export async function runKeyboardJourney(
     );
     await tapProbeHit(device, field);
     await sleep(900);
-    ensureSimulatorSoftwareKeyboard(steps);
+    ensureSimulatorSoftwareKeyboard(steps, device.deviceId);
     await sleep(700);
 
     if (!(await waitForSoftwareKeyboard(device, steps))) {
@@ -558,6 +682,7 @@ export async function runKeyboardJourney(
       );
     }
     steps.push("type-into-field:et-keyboard");
+    await restoreSystemKeyboard(device, steps);
 
     return {
       id: "keyboard",

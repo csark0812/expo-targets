@@ -360,4 +360,85 @@ describe("agent-device cutover acceptance", () => {
 
     expect(verifyCutoverAcceptance(input).ok).toBe(true);
   });
+
+  function insertBeforeShareEnd(input: ReturnType<typeof completeInput>, acts: Record<string, unknown>[]) {
+    const artifact = input.agentDevice.ios[0];
+    const screenshot = path.join(artifact, "point.png");
+    fs.writeFileSync(screenshot, "fixture");
+    const eventsPath = path.join(artifact, "events.jsonl");
+    const events = fs
+      .readFileSync(eventsPath, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const shareEnd = events.findIndex(
+      (event) => event.event === "row.end" && event.id === "share",
+    );
+    events.splice(
+      shareEnd,
+      0,
+      ...acts.map((act) => ({
+        v: 1,
+        event: "row.act",
+        id: "share",
+        at: "2026-09-27T00:00:00.000Z",
+        ...act,
+        ...(act.action === "point-evidence"
+          ? { detail: { ...(act.detail as object), screenshot } }
+          : {}),
+      })),
+    );
+    fs.writeFileSync(eventsPath, `${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
+  }
+
+  test("accepts observe point evidence without a press, as the harness records probes", () => {
+    const input = completeInput();
+    insertBeforeShareEnd(input, [
+      {
+        action: "point-evidence",
+        detail: { kind: "observe", point: { x: 10, y: 20 }, descriptor: { label: "Share" } },
+      },
+      { action: "screen-size", detail: { width: 402, height: 874 } },
+      {
+        action: "point-evidence",
+        detail: { kind: "press", point: { x: 30, y: 40 }, descriptor: { label: "Share" } },
+      },
+      { action: "press", detail: { x: 30, y: 40 } },
+    ]);
+    const report = verifyCutoverAcceptance(input);
+    expect(report.errors).toEqual([]);
+    expect(report.ok).toBe(true);
+  });
+
+  test("rejects press point evidence whose next act is not the matching press", () => {
+    const input = completeInput();
+    insertBeforeShareEnd(input, [
+      {
+        action: "point-evidence",
+        detail: { kind: "press", point: { x: 10, y: 20 }, descriptor: { label: "Share" } },
+      },
+      { action: "press", detail: { x: 11, y: 20 } },
+    ]);
+    const report = verifyCutoverAcceptance(input);
+    expect(report.ok).toBe(false);
+    expect(
+      report.errors.some((error) =>
+        error.includes("share point-evidence is not followed by a matching press"),
+      ),
+    ).toBe(true);
+  });
+
+  test("rejects malformed observe evidence and unknown kinds", () => {
+    const input = completeInput();
+    insertBeforeShareEnd(input, [
+      { action: "point-evidence", detail: { kind: "observe", point: { x: 10, y: 20 } } },
+      {
+        action: "point-evidence",
+        detail: { kind: "hover", point: { x: 10, y: 20 }, descriptor: { label: "Share" } },
+      },
+    ]);
+    const report = verifyCutoverAcceptance(input);
+    expect(report.errors.some((error) => error.includes("share point-evidence has no descriptor"))).toBe(true);
+    expect(report.errors.some((error) => error.includes("unknown kind hover"))).toBe(true);
+  });
 });
