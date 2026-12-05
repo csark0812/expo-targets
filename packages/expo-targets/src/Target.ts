@@ -1,3 +1,4 @@
+import type { EventSubscription } from 'expo';
 import { AppRegistry, Platform } from 'react-native';
 import type {
   ExtensionType,
@@ -39,6 +40,11 @@ import {
   openTab,
 } from './modules/safari/index';
 import { AppGroupStorage } from './modules/storage/index';
+import {
+  addWidgetPushTokenListener,
+  getWidgetPushInfo,
+  type WidgetPushInfo,
+} from './modules/widgetPush/index';
 import { listTargets } from './modules/targetsConfig';
 import {
   formatUnknownHostProductError,
@@ -81,6 +87,17 @@ export interface WidgetProductTarget extends BaseTarget {
   ) => LiveActivityHandle<LiveActivityAttributesName>;
   /** iOS 18 Control Center button from this target's `ios.controls`. */
   control: (controlName: string) => ControlTarget;
+  /**
+   * WidgetKit push token (hex) for `ios.widgetPush`, or null (Android, iOS
+   * before 26, not issued yet). Send it to your server.
+   */
+  getPushToken: () => string | null;
+  /** Token plus the installed widgets, or null. */
+  getPushInfo: () => WidgetPushInfo | null;
+  /** Fires with the current token, then on foreground when it changed. */
+  addPushTokenListener: (
+    listener: (info: WidgetPushInfo) => void
+  ) => EventSubscription;
 }
 
 /**
@@ -109,6 +126,14 @@ export interface WidgetFolderTarget {
   ) => LiveActivityHandle<LiveActivityAttributesName>;
   /** iOS 18 Control Center button from this folder's `ios.controls`. */
   control: (controlName: string) => ControlTarget;
+  /** WidgetKit push token (hex) for `ios.widgetPush`, or null. */
+  getPushToken: () => string | null;
+  /** Token plus the installed widgets, or null. */
+  getPushInfo: () => WidgetPushInfo | null;
+  /** Fires with the current token, then on foreground when it changed. */
+  addPushTokenListener: (
+    listener: (info: WidgetPushInfo) => void
+  ) => EventSubscription;
   /** Write the same payload to every gallery kind / provider in this folder. */
   setData: (data: Record<string, any>, options?: SetDataOptions) => void;
   /** Reload every gallery kind / provider in this folder. */
@@ -413,6 +438,15 @@ function controlHandleForConfig(
   };
 }
 
+function widgetPushMethods(config: TargetConfig) {
+  return {
+    getPushToken: () => getWidgetPushInfo(config)?.token ?? null,
+    getPushInfo: () => getWidgetPushInfo(config),
+    addPushTokenListener: (listener: (info: WidgetPushInfo) => void) =>
+      addWidgetPushTokenListener(config, listener),
+  };
+}
+
 function augmentOneToOneWidgetHandle(
   baseTarget: BaseTarget,
   config: TargetConfig
@@ -437,6 +471,7 @@ function augmentOneToOneWidgetHandle(
       liveActivityHandleForConfig(config, attributesName),
     control: (controlName: string) =>
       controlHandleForConfig(config, controlName),
+    ...widgetPushMethods(config),
   };
 }
 
@@ -502,6 +537,7 @@ function createWidgetFolderTarget(config: TargetConfig): WidgetFolderTarget {
       liveActivityHandleForConfig(config, attributesName),
     control: (controlName: string) =>
       controlHandleForConfig(config, controlName),
+    ...widgetPushMethods(config),
     setData(data: Record<string, any>, options?: SetDataOptions) {
       for (const product of galleryProductNames(config)) {
         createWidgetProductHandle({

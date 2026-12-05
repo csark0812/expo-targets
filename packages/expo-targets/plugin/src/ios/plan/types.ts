@@ -104,6 +104,7 @@ export type SwiftTemplatePlan =
         configurable?: boolean;
         widgets?: { name: string; configurable?: boolean }[];
         controls?: string[];
+        widgetPush?: boolean;
       };
     }
   | {
@@ -114,6 +115,7 @@ export type SwiftTemplatePlan =
         configurable?: boolean;
         widgets?: { name: string; configurable?: boolean }[];
         controls?: string[];
+        widgetPush?: boolean;
       };
     };
 

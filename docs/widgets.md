@@ -278,6 +278,38 @@ Use the same `appGroup` as `target.config.json`.
 - `createLiveActivityLayout(name, slots)` — multi-slot LA UI in the same entry as the home Layout; host code uses `createTarget('Folder').liveActivity('AttributesName')` to start/update/end.
 - `ios.liveActivity.pushType: "token"` — native CNG requests ActivityKit push tokens. Read them with the handle's `addPushTokenListener` / `getPushToken`, and push-to-start tokens with the handle's `addPushToStartTokenListener` (see [Push updates](#push-updates-alerts-and-dismissal)). The top-level `addPushToStartTokenListener` still covers expo-ui (expo-widgets) Live Activities. Simulator cannot prove APNs — agent-device CLAIMS for DI / push / StandBy.
 
+## Push reloads (iOS 26)
+
+Set `"widgetPush": true` under `ios` on a widget target to let your server reload its widgets over APNs. Prebuild adds `aps-environment` to the widget extension and generates `ExpoTargetsWidgetPushHandler` plus a hidden helper widget (`ExpoTargetsWidgetPushWidget`, no families, so it never shows in the gallery) that carries `.pushHandler`. Sealed bundles include the helper. With your own `*Bundle.swift`, add it yourself:
+
+```swift
+if #available(iOS 26.0, *) {
+  ExpoTargetsWidgetPushWidget()
+}
+```
+
+With an iOS 26 deployment target you can instead put `.pushHandler(ExpoTargetsWidgetPushHandler.self)` on your own widget configuration.
+
+WidgetKit gives the token to the widget extension, which stores it in the App Group. Read it from the widget handle:
+
+```ts
+const sub = helloWidget.addPushTokenListener(({ token, widgets }) => {
+  api.saveWidgetToken(token, widgets); // widgets: [{ kind, family }]
+});
+helloWidget.getPushToken(); // hex string or null
+```
+
+The listener fires with the stored token, then each time the app comes to the foreground with a new one. The token arrives after the extension runs with a widget installed, so it can be null on first launch. Send a reload with:
+
+```text
+apns-push-type: widgets
+apns-topic: <app bundle id>.push-type.widgets
+
+{ "aps": { "content-changed": true } }
+```
+
+WidgetKit reloads all of the extension's timelines, like `refresh()`. Pushes are budgeted like timeline reloads and can't use broadcast channels. On Android and before iOS 26, `getPushToken()` returns null and the listener never fires.
+
 ## Control Center controls
 
 iOS 18 controls (Control Center, Lock Screen, Action button) live in the widget `.appex` and are declared on `ios.controls`. Each row is a button that opens the host app, optionally at `url`, or a toggle (`"kind": "toggle"`).

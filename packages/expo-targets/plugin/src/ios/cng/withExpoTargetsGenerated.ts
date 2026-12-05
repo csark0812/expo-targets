@@ -61,6 +61,10 @@ import {
   validateIntents,
 } from './intentsCodegen';
 import {
+  generateWidgetPushSwift,
+  widgetPushEnabled,
+} from './widgetPushCodegen';
+import {
   generateLiveActivityAttributesSwift,
   generateLiveActivityBridgeSwift,
 } from './liveActivityCodegen';
@@ -147,6 +151,30 @@ export function pushControlPlans(
       targetNames: [widgetProductName(target)],
     });
   }
+}
+
+/** WidgetKit push handler + hidden helper widget, widget extension only. */
+export function pushWidgetPushPlans(
+  plans: GeneratedFilePlan[],
+  target: TargetConfig
+): void {
+  if (!widgetPushEnabled(target)) {
+    return;
+  }
+  if (!target.appGroup) {
+    throw new Error(
+      `[expo-targets] Target "${target.name}" sets ios.widgetPush but has no appGroup; the push token is stored there.`
+    );
+  }
+  const product = widgetProductName(target);
+  plans.push({
+    fileName: `${product}WidgetPush.swift`,
+    contents: generateWidgetPushSwift({
+      targetName: target.name,
+      appGroup: target.appGroup,
+    }),
+    targetNames: [product],
+  });
 }
 
 /** Validates intents and entities together, then plans entity files. */
@@ -349,6 +377,7 @@ export function collectPlans(targets: TargetConfig[]): GeneratedFilePlan[] {
   for (const target of targets) {
     pushLiveActivityPlans(plans, target);
     pushControlPlans(plans, target);
+    pushWidgetPushPlans(plans, target);
     pushAppIntentPlans(plans, target);
   }
   pushRunIntentPlans(plans, targets);

@@ -10,6 +10,7 @@ import type { ExtensionType } from './types';
 const ASSOCIATED_DOMAINS_KEY = 'com.apple.developer.associated-domains';
 const PAYMENT_PASS_KEY = 'com.apple.developer.payment-pass-provisioning';
 export const KEYCHAIN_GROUPS_KEY = 'keychain-access-groups';
+export const APS_ENVIRONMENT_KEY = 'aps-environment';
 
 /**
  * The one entitlements rule for an extension target. The Xcode
@@ -24,6 +25,8 @@ export const KEYCHAIN_GROUPS_KEY = 'keychain-access-groups';
  * - Wallet: payment pass provisioning (restricted, so never sent to EAS).
  * - Keychain sharing (`ios.keychainSharing`): the host's keychain access
  *   groups, else the host's own app id group, unless the target lists its own.
+ * - Widget push (`ios.widgetPush`): `aps-environment`, from the target's own
+ *   entitlements, else the host's, else `development`.
  */
 export function resolveTargetEntitlements({
   type,
@@ -32,6 +35,7 @@ export function resolveTargetEntitlements({
   mainBundleIdentifier,
   mainEntitlements,
   keychainSharing = false,
+  widgetPush = false,
   forEas = false,
 }: {
   type: ExtensionType;
@@ -40,6 +44,7 @@ export function resolveTargetEntitlements({
   mainBundleIdentifier?: string;
   mainEntitlements?: Record<string, any>;
   keychainSharing?: boolean;
+  widgetPush?: boolean;
   forEas?: boolean;
 }): Record<string, any> {
   const entitlements: Record<string, any> = { ...(configured || {}) };
@@ -57,6 +62,10 @@ export function resolveTargetEntitlements({
   }
   if (keychainSharing) {
     applyKeychainSharing(entitlements, mainBundleIdentifier, mainEntitlements);
+  }
+  if (widgetPush && type === 'widget' && !entitlements[APS_ENVIRONMENT_KEY]) {
+    entitlements[APS_ENVIRONMENT_KEY] =
+      mainEntitlements?.[APS_ENVIRONMENT_KEY] ?? 'development';
   }
   return omitEmptyApplicationGroups(entitlements);
 }

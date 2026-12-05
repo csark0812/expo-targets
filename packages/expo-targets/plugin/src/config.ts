@@ -379,6 +379,13 @@ interface BaseIosTargetConfig {
    * runtime from the App Group via `createTarget(...).control(name).setData()`.
    */
   controls?: IosControlConfig[];
+  /**
+   * Widget targets: let your server reload these widgets over APNs (iOS 26+).
+   * Adds `aps-environment` to the extension and a generated
+   * `ExpoTargetsWidgetPushHandler`; read the token with the widget handle's
+   * `getPushToken()` / `addPushTokenListener()`.
+   */
+  widgetPush?: boolean;
 }
 
 /**
