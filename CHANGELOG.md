@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.6] - 2026-12-05
+
 ### Added
 
 - iOS 26: widget push reloads. `ios.widgetPush: true` on a widget target adds `aps-environment` and a generated WidgetKit push handler; the widget handle's `getPushToken()`, `getPushInfo()` and `addPushTokenListener()` read the APNs token for your server.
