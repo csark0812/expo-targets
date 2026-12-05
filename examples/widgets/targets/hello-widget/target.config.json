@@ -6,6 +6,7 @@
   "ios": {
     "bundleIdentifier": "com.expotargets.example.widgets.hello",
     "synchronizedFolder": true,
+    "locales": { "ja": { "CFBundleDisplayName": "ハロー ウィジェット" } },
     "swiftPackages": [
       { "path": "../../packages/HelloKit", "products": ["HelloKit"] }
     ],

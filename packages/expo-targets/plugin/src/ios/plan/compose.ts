@@ -6,6 +6,7 @@ import { planBundleResources } from './bundleResources';
 import { planEmbed } from './embed';
 import { resolveIdentity } from './identity';
 import { planInfoPlist } from './infoPlist';
+import { planLocales } from './locales';
 import { planSafariResources } from './safari';
 import { planSafariWebBundle } from './safariWebBundle';
 import { planSwiftPackages } from './swiftPackages';
@@ -98,5 +99,6 @@ export function composeXcodeTargetPlan({
       paths,
       requiresCode: typeConfig.requiresCode,
     }),
+    locales: planLocales({ props, workspace, paths }),
   };
 }

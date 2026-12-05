@@ -167,6 +167,7 @@ Add iOS-specific options under the `ios` key:
 | `images`            | `{}`      | Named images for Assets.xcassets                                                                                                                                                                            |
 | `frameworks`        | _by type_ | Additional frameworks to link                                                                                                                                                                               |
 | `swiftPackages` | `[]` | Code targets only. Swift packages to link. See [Swift packages](#swift-packages-spm). |
+| `locales` | `{}` | Localized Info.plist strings per language. See [Localization](#localization). |
 | `nativeLink`        | `entry`   | RN `entry` targets only. `entry` strips unused autolinked packages from the provider and the `Pods-<Target>` linker. `host` keeps the old fat host copy. |
 | `synchronizedFolder` | `false` | Code targets only. Reference `targets/<name>/ios` as an Xcode 16 synchronized folder. See [Synchronized folder](#synchronized-folder-xcode-16). |
 | `keychainSharing` | `false` | Share the host app's keychain. Copies the host's `keychain-access-groups`, or joins the host's app id group (`$(AppIdentifierPrefix)<host bundle id>`) when it declares none. A `keychain-access-groups` entry in `entitlements` wins. Also sent to EAS credentials. |
@@ -195,6 +196,24 @@ Set `ios.synchronizedFolder: true` to add `targets/<name>/ios` to the Xcode proj
 - Generated files under `ios/<App>/ExpoTargetsGenerated/` keep explicit references.
 - The project's `objectVersion` rises to 77, so the project needs Xcode 16 or later.
 - Turning the option off removes the folder on the next prebuild and restores per-file references.
+
+### Localization
+
+Two pieces cover a target's text:
+
+- **Info.plist strings** (display name, usage descriptions): `ios.locales` maps a language code to the strings, inline or as a JSON file path relative to the target folder. The JSON has the same shape as Expo's `locales` files. Prebuild writes `<lang>.lproj/InfoPlist.strings` and adds the language to the project.
+- **UI text**: put a String Catalog (`Localizable.xcstrings`, or any `*.xcstrings`) at the root of `targets/<name>/ios/`. It is added to the target's resources, and SwiftUI `Text("Log water")` looks it up.
+
+```json
+{
+  "ios": {
+    "locales": {
+      "ja": { "CFBundleDisplayName": "ハロー ウィジェット" },
+      "de": "./locales/de.json"
+    }
+  }
+}
+```
 
 ### Swift packages (SPM)
 

@@ -129,14 +129,17 @@ function observeBundleResourceFiles(
   type: ExtensionType,
   targetDirectory: string
 ): string[] {
+  // String Catalogs at the folder root: Xcode compiles them into .strings.
+  const catalogs = globSync('*.xcstrings', { cwd: targetDirectory }).sort();
   if (type !== 'content-blocker') {
-    return [];
+    return catalogs;
   }
-  return globSync('*.json', {
+  const json = globSync('*.json', {
     cwd: targetDirectory,
     absolute: false,
     ignore: ['**/build/**'],
-  });
+  }).sort();
+  return [...json, ...catalogs];
 }
 
 function userAssetsCatalogPath(

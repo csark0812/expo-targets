@@ -261,6 +261,41 @@ function referenceBundleResources(
   }
 }
 
+/** Region names Xcode lists in the project; a new one must be added. */
+function addKnownRegion(project: XcodeProject, language: string): void {
+  const hash = (project as any).hash.project;
+  const pbxProject = hash.objects.PBXProject[hash.rootObject];
+  const regions: string[] = (pbxProject.knownRegions =
+    pbxProject.knownRegions ?? []);
+  const plain = (value: string) => value.replace(/^"(.*)"$/, '$1');
+  if (!regions.some((region) => plain(region) === language)) {
+    regions.push(/^[A-Za-z0-9_]+$/.test(language) ? language : `"${language}"`);
+  }
+}
+
+function referenceLocales(
+  project: XcodeProject,
+  plan: XcodeTargetPlan,
+  { target, groupUuid }: { target: XcodeTarget; groupUuid: string }
+): void {
+  for (const locale of plan.locales) {
+    const fileRefUuid = addExternalFileReference({
+      project,
+      groupUuid,
+      filePath: locale.referencePath,
+      fileName: locale.file,
+      fileType: 'text.plist.strings',
+    });
+    addFileToBuildPhase({
+      project,
+      targetUuid: target.uuid,
+      fileRefUuid,
+      phaseType: 'PBXResourcesBuildPhase',
+    });
+    addKnownRegion(project, locale.language);
+  }
+}
+
 function linkFrameworks(
   project: XcodeProject,
   plan: XcodeTargetPlan,
@@ -417,6 +452,7 @@ function referenceTargetArtifacts({
     referenceSafariResources(project, plan, { target, groupUuid });
   }
   referenceBundleResources(project, plan, { target, groupUuid });
+  referenceLocales(project, plan, { target, groupUuid });
   linkFrameworks(project, plan, target);
   if (plan.requiresCode) {
     applySwiftPackages({ project, target, packages: plan.swiftPackages });

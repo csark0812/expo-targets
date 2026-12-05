@@ -197,6 +197,19 @@ export interface SynchronizedFolderPlan {
   membershipExceptions: string[];
 }
 
+/** One `<lang>.lproj/InfoPlist.strings` the target ships. */
+export interface LocalePlan {
+  language: string;
+  /** Name in Xcode, `<lang>.lproj/InfoPlist.strings`. */
+  file: string;
+  /** Absolute path of the generated strings file. */
+  stringsPath: string;
+  /** Path stored in the PBX file reference, relative to `ios/`. */
+  referencePath: string;
+  /** JSON file to read (Expo `locales` shape), or the strings inline. */
+  source: { jsonPath: string } | { values: Record<string, string> };
+}
+
 /** One Swift package reference and the products the target links from it. */
 export type SwiftPackagePlan =
   | {
@@ -312,6 +325,8 @@ export interface XcodeTargetPlan {
   synchronizedFolder?: SynchronizedFolderPlan;
   /** `ios.swiftPackages`, linked through the Frameworks phase. */
   swiftPackages: SwiftPackagePlan[];
+  /** `ios.locales`: localized InfoPlist.strings. */
+  locales: LocalePlan[];
 }
 
 /** Inputs every planner shares. */

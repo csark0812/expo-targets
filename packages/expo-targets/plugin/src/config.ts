@@ -216,6 +216,14 @@ interface BaseIosTargetConfig {
    */
   swiftPackages?: SwiftPackageConfig[];
   /**
+   * Localized Info.plist strings, written to `<lang>.lproj/InfoPlist.strings`.
+   * Each value is a JSON file path (relative to the target folder, same shape
+   * as Expo's `locales`) or the strings inline.
+   * @example
+   * locales: { ja: { CFBundleDisplayName: 'ウィジェット' }, de: './locales/de.json' }
+   */
+  locales?: Record<string, string | Record<string, string>>;
+  /**
    * How the nested RN target links native host packages.
    * `entry` (default): invert unused autolinked packages off provider + linker.
    * `host`: copy the host fat link (old behavior).
