@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { AppGroupStorage } from 'expo-targets';
+import { AppGroupStorage, AppIntents, useAppIntent } from 'expo-targets';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Linking,
@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-const storage = new AppGroupStorage('group.com.expotargets.example.app-intent');
+const storage = new AppGroupStorage();
 
 async function openAppActionsSettings() {
   if (Platform.OS === 'android') {
@@ -108,6 +108,25 @@ export default function App() {
     } else {
       setPayload('none');
     }
+  }, []);
+
+  // Config-declared intents (target.config.json `intents`) land here.
+  useAppIntent('ETLogMood', ({ mood, note, intensity }) => {
+    storage.set('ai:result', JSON.stringify({ mood, note, intensity }));
+    refresh();
+    return { dialog: `Logged ${mood} at ${intensity}.`, value: String(mood) };
+  });
+  useAppIntent('ETOpenJournal', ({ day }) => {
+    storage.set('ai:result', JSON.stringify({ journal: day ?? 'today' }));
+    refresh();
+  });
+
+  useEffect(() => {
+    AppIntents.getPending().then((calls) => {
+      if (calls.length === 0) return;
+      storage.set('ai:result', JSON.stringify({ pending: calls.length }));
+      AppIntents.clearPending(calls.map((c) => c.id));
+    });
   }, []);
 
   useEffect(() => {

@@ -11,6 +11,7 @@ import type {
   AppShortcutConfig,
   TargetConfig,
 } from '../../config';
+import { DEFAULT_TARGETS_ROOT } from '../../targetsRoot';
 import { writeFileIfChanged } from '../../writeFileIfChanged';
 import {
   addExternalFileReference,
@@ -34,6 +35,12 @@ import {
   generateControlIntentSwift,
   generateControlWidgetSwift,
 } from './controlCodegen';
+import {
+  generateIntentSwift,
+  resolvePerform,
+  shortcutEntriesForIntents,
+  validateIntents,
+} from './intentsCodegen';
 import {
   generateLiveActivityAttributesSwift,
   generateLiveActivityBridgeSwift,
@@ -121,7 +128,22 @@ function pushAppIntentPlans(
 ): void {
   if (target.type !== 'app-intent') return;
   const intents = (target.ios?.appIntents ?? []) as AppIntentHostConfig[];
-  const shortcuts = (target.ios?.appShortcuts ?? []) as AppShortcutConfig[];
+  const declared = target.intents ?? [];
+  const legacyShortcuts = (target.ios?.appShortcuts ??
+    []) as AppShortcutConfig[];
+  validateIntents(declared, `Target "${target.name}"`, legacyShortcuts.length);
+  const shortcuts: AppShortcutConfig[] = [
+    ...legacyShortcuts,
+    ...shortcutEntriesForIntents(declared),
+  ];
+
+  for (const intent of declared) {
+    plans.push({
+      fileName: `${intent.name}.generated.swift`,
+      contents: generateIntentSwift(intent),
+      targetNames: ['MAIN'],
+    });
+  }
 
   for (const intent of intents) {
     plans.push({
@@ -343,6 +365,7 @@ function wirePerformHooksToMainApp(options: {
   projectRoot: string;
   platformRoot: string;
   targets: TargetConfig[];
+  targetsRoot: string;
   groupForFiles: string | null;
   mainTargetUuid: string;
 }): void {
@@ -356,14 +379,20 @@ function wirePerformHooksToMainApp(options: {
   } = options;
   if (!groupForFiles) return;
 
-  const targetsRoot = path.join(projectRoot, 'targets');
+  const targetsRoot = path.resolve(projectRoot, options.targetsRoot);
   if (!fs.existsSync(targetsRoot)) return;
 
   const appIntentTargets = targets.filter((t) => t.type === 'app-intent');
   for (const target of appIntentTargets) {
     const intents = (target.ios?.appIntents ?? []) as AppIntentHostConfig[];
-    for (const intent of intents) {
-      const hookFile = `${intent.performHook}.swift`;
+    const hooks = [
+      ...intents.map((i) => i.performHook),
+      ...(target.intents ?? [])
+        .map((i) => resolvePerform(i).hook)
+        .filter((h): h is string => Boolean(h)),
+    ];
+    for (const hook of hooks) {
+      const hookFile = `${hook}.swift`;
       for (const absolute of findPerformHookPaths(targetsRoot, hookFile)) {
         addHookFileToMainApp({
           project,
@@ -421,7 +450,8 @@ function withGeneratedSwiftOnDisk(
 
 function withGeneratedSwiftInXcode(
   config: Parameters<ConfigPlugin>[0],
-  written: WrittenGeneratedFile[]
+  written: WrittenGeneratedFile[],
+  targetsRoot: string
 ) {
   return withXcodeProject(config, (cfg) => {
     const targets = targetsFromConfig(cfg);
@@ -449,6 +479,7 @@ function withGeneratedSwiftInXcode(
         projectRoot,
         platformRoot,
         targets,
+        targetsRoot,
         groupForFiles,
         mainTargetUuid: mainTarget.uuid,
       });
@@ -464,9 +495,15 @@ function withGeneratedSwiftInXcode(
  * innermost and runs *after* extension targets exist (Expo mods are LIFO).
  * Plans are collected at mod time from config.extra.targets.
  */
-export const withExpoTargetsGenerated: ConfigPlugin = (config) => {
+export const withExpoTargetsGenerated: ConfigPlugin<
+  { targetsRoot?: string } | undefined
+> = (config, options) => {
   const written: WrittenGeneratedFile[] = [];
   config = withGeneratedSwiftOnDisk(config, written);
-  config = withGeneratedSwiftInXcode(config, written);
+  config = withGeneratedSwiftInXcode(
+    config,
+    written,
+    options?.targetsRoot ?? DEFAULT_TARGETS_ROOT
+  );
   return config;
 };

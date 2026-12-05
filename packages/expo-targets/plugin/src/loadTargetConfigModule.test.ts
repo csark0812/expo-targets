@@ -33,7 +33,11 @@ export default function target(config: HostConfig) {
 
 function makeRoot(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'target-config-load-'));
-  for (const [rel, content] of Object.entries(files)) {
+  const all = {
+    'package.json': JSON.stringify({ name: 'fixture', version: '1.0.0' }),
+    ...files,
+  };
+  for (const [rel, content] of Object.entries(all)) {
     const full = path.join(root, rel);
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, content);

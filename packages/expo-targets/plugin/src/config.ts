@@ -1,4 +1,5 @@
 import type { ExpoConfig } from '@expo/config-types';
+import type { ReactNativeNativeType } from './domain/typeSets';
 
 export type ExtensionType =
   | 'widget'
@@ -164,56 +165,6 @@ export const TYPE_MINIMUM_DEPLOYMENT_TARGETS: Record<ExtensionType, string> = {
   'watch-widget': '10.0',
 };
 
-export const TYPE_BUNDLE_IDENTIFIER_SUFFIXES: Record<ExtensionType, string> = {
-  widget: 'widget',
-  clip: 'clip',
-  stickers: 'stickers',
-  messages: 'messages',
-  share: 'share',
-  action: 'action',
-  wallet: 'wallet',
-  'wallet-ui': 'wallet-ui',
-  safari: 'safari',
-  'notification-content': 'notification-content',
-  'notification-service': 'notification-service',
-  intent: 'intent',
-  'intent-ui': 'intent-ui',
-  spotlight: 'spotlight',
-  'bg-download': 'bg-download',
-  'quicklook-thumbnail': 'quicklook-thumbnail',
-  'location-push': 'location-push',
-  'credentials-provider': 'credentials-provider',
-  'account-auth': 'account-auth',
-  'app-intent': 'app-intent',
-  'device-activity-monitor': 'device-activity-monitor',
-  matter: 'matter',
-  watch: 'watch',
-  'content-blocker': 'content-blocker',
-  keyboard: 'keyboard',
-  'photo-editing': 'photo-editing',
-  'file-provider': 'file-provider',
-  'file-provider-ui': 'file-provider-ui',
-  'broadcast-upload': 'broadcast-upload',
-  'broadcast-setup-ui': 'broadcast-setup-ui',
-  'call-directory': 'call-directory',
-  'message-filter': 'message-filter',
-  'unwanted-communication': 'unwanted-communication',
-  'network-packet-tunnel': 'network-packet-tunnel',
-  'network-app-proxy': 'network-app-proxy',
-  'network-dns-proxy': 'network-dns-proxy',
-  'network-filter-data': 'network-filter-data',
-  'shield-action': 'shield-action',
-  'shield-config': 'shield-config',
-  'classkit-context': 'classkit-context',
-  'authentication-services': 'authentication-services',
-  'spotlight-delegate': 'spotlight-delegate',
-  'quicklook-preview': 'quicklook-preview',
-  'print-service': 'print-service',
-  'smart-card': 'smart-card',
-  'virtual-conference': 'virtual-conference',
-  'watch-widget': 'watch-widget',
-};
-
 // Base configuration shared by all iOS targets
 export type NativeLinkMode = 'entry' | 'host';
 
@@ -221,6 +172,7 @@ interface BaseIosTargetConfig {
   icon?: string;
   deploymentTarget?: string;
   bundleIdentifier?: string;
+  /** iOS-only display name; defaults to the target's `displayName`. */
   displayName?: string;
   colors?: Record<string, string | Color>;
   images?: Record<string, string>;
@@ -509,13 +461,77 @@ export interface AppShortcutConfig {
   systemImageName?: string;
 }
 
-// Types that support React Native rendering
-export type ReactNativeCompatibleType =
-  | 'share'
-  | 'action'
-  | 'clip'
-  | 'messages'
-  | 'notification-content';
+/** Parameter value types for config-declared intents (`intents[].parameters`). */
+export type IntentParameterType =
+  | 'string'
+  | 'int'
+  | 'double'
+  | 'bool'
+  | 'date'
+  | 'url'
+  | 'enum';
+
+export interface IntentParameterConfig {
+  /** Swift property name and the key JS handlers receive. */
+  name: string;
+  type: IntentParameterType;
+  /** Label Siri and Shortcuts show. Defaults to `name`. */
+  title?: string;
+  description?: string;
+  /** When true the parameter may be left empty (Swift optional). */
+  optional?: boolean;
+  /** Default value (`string`, `int`, `double`, `bool`, `enum` only). */
+  default?: string | number | boolean;
+  /** Choices for `type: "enum"`. `value` reaches JS; `title` is shown. */
+  options?: { value: string; title: string }[];
+}
+
+export interface IntentShortcutConfig {
+  /**
+   * Siri phrases. Use `${applicationName}` (required in every phrase) and
+   * `${param}` for an `enum` parameter.
+   */
+  phrases: string[];
+  /** Shortcuts tile title. Defaults to the intent title. */
+  shortTitle?: string;
+  /** SF Symbol name. Defaults to `app`. */
+  symbol?: string;
+}
+
+/**
+ * A config-declared App Intent (`type: "app-intent"` targets, top-level
+ * `intents`). Generated into the main app; handled in JS with
+ * `useAppIntent` / `AppIntents.setHandler`.
+ */
+export interface IntentConfig {
+  /** Swift type name and the key JS handlers register under. */
+  name: string;
+  title: string;
+  description?: string;
+  parameters?: IntentParameterConfig[];
+  /**
+   * - `"js"` (default): await a JS handler and return its dialog and value.
+   * - `"open"`: open the app first, then hand the call to JS.
+   * - `{ swift: "Hook" }`: call `Hook.perform(_ params: [String: Any]) async throws -> String?`
+   *   from a user-owned file under `targets/<name>/ios/`.
+   */
+  perform?: 'js' | 'open' | { swift: string };
+  /**
+   * `perform: "js"` only. When JS is not running: on iOS 26+ the app opens and
+   * the call continues there; on older iOS the call is queued for
+   * `AppIntents.getPending()` and `dialog` is spoken. Default `true`.
+   */
+  background?: boolean;
+  /** Spoken/shown when the handler returns no dialog. `${param}` is filled in. */
+  dialog?: string;
+  /** How long to wait for the JS handler, in ms. Default 10000. */
+  timeoutMs?: number;
+  shortcuts?: IntentShortcutConfig[];
+}
+
+// Types that render real React Native (safari uses RN Web and is typed with
+// the native-only configs; see RN_COMPATIBLE_TYPES for every `entry` type).
+export type ReactNativeCompatibleType = ReactNativeNativeType;
 
 // Types that do NOT support React Native (use native rendering)
 export type NativeOnlyType = Exclude<ExtensionType, ReactNativeCompatibleType>;
@@ -666,6 +682,12 @@ interface BaseTargetConfig {
    * entry does not import them.
    */
   linkedPackages?: string[];
+  /**
+   * Config-declared App Intents (`type: "app-intent"` only). Siri, Shortcuts
+   * and (later) widgets, controls and Android route them to JS handlers.
+   * See docs/app-intents.md.
+   */
+  intents?: IntentConfig[];
 }
 
 // Target config for React Native compatible types
@@ -688,7 +710,3 @@ export type TargetConfig =
 export type TargetConfigFunction = (config: ExpoConfig) => TargetConfig;
 
 export const getAppGroup = (identifier: string) => `group.${identifier}`;
-export const getTargetBundleIdentifier = (
-  appBundleId: string,
-  targetName: string
-) => `${appBundleId}.${targetName}`;

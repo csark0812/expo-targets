@@ -25,6 +25,7 @@ export interface TargetConfig {
     intents?: { ui?: boolean | { name?: string } };
     wallet?: { ui?: boolean | { name?: string } };
     nativeLink?: 'entry' | 'host';
+    bundleIdentifier?: string;
   };
 }
 
@@ -36,6 +37,8 @@ export interface DiscoveredTarget {
 
 export interface ProjectContext {
   projectRoot: string;
+  /** Resolved targets folder (flag, then plugin option, then ./targets). */
+  targetsRoot: string;
   expo: Record<string, unknown>;
   plugins: unknown[];
   hostAppGroups: string[];

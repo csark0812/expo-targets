@@ -1,30 +1,34 @@
 import type { ExtensionType } from '../../domain';
 import {
   APP_GROUP_ENTITLEMENT_KEY,
-  omitEmptyApplicationGroups,
+  resolveTargetEntitlements,
   shouldUseAppGroups,
   TYPE_CHARACTERISTICS,
 } from '../../domain';
 import * as Paths from '../utils/paths';
-import * as Plist from '../utils/plist';
 import type { EntitlementsPlan } from './types';
 
 /**
- * Plan the target's `generated.entitlements` contents.
+ * Plan the target's `generated.entitlements` contents (see
+ * `domain/entitlements.ts` for the rules, shared with EAS credentials).
  *
  * Asset-only targets get `required: false` and are skipped by the applier.
  */
 export function planEntitlements({
   type,
   entitlements: configured,
+  appGroup,
   mainBundleIdentifier,
   mainAppGroups,
+  mainEntitlements,
   paths,
 }: {
   type: ExtensionType;
   entitlements?: Record<string, any>;
+  appGroup?: string;
   mainBundleIdentifier?: string;
   mainAppGroups?: string[];
+  mainEntitlements?: Record<string, any>;
   paths: {
     platformProjectRoot: string;
     projectName: string;
@@ -43,41 +47,28 @@ export function planEntitlements({
     };
   }
 
-  let entitlements: Record<string, any> = { ...(configured || {}) };
+  const host = {
+    ...(mainEntitlements || {}),
+    ...(mainAppGroups ? { [APP_GROUP_ENTITLEMENT_KEY]: mainAppGroups } : {}),
+  };
+  const entitlements = resolveTargetEntitlements({
+    type,
+    configured,
+    appGroup,
+    mainBundleIdentifier,
+    mainEntitlements: host,
+  });
 
-  if (type === 'clip' && mainBundleIdentifier) {
-    entitlements = Plist.mergeAppClipEntitlements(
-      entitlements,
-      mainBundleIdentifier
-    );
-  }
-
-  // Payment pass provisioning is a restricted capability; it is written to the
-  // entitlements file but never sent to EAS credentials.
-  if (type === 'wallet' || type === 'wallet-ui') {
-    entitlements['com.apple.developer.payment-pass-provisioning'] = true;
-  }
-
-  const syncsAppGroups =
-    shouldUseAppGroups(type) &&
-    Array.isArray(mainAppGroups) &&
-    mainAppGroups.length > 0;
-
-  if (shouldUseAppGroups(type)) {
-    entitlements = Plist.syncAppGroups({
-      targetEntitlements: entitlements,
-      mainAppGroups,
-    });
-  }
-
-  entitlements = omitEmptyApplicationGroups(entitlements);
-
+  const hostGroups = host[APP_GROUP_ENTITLEMENT_KEY];
   return {
     required,
     path: entitlementsPath,
     entitlements,
     syncedAppGroups: Boolean(
-      syncsAppGroups && entitlements[APP_GROUP_ENTITLEMENT_KEY]
+      shouldUseAppGroups(type) &&
+        Array.isArray(hostGroups) &&
+        hostGroups.length > 0 &&
+        entitlements[APP_GROUP_ENTITLEMENT_KEY]
     ),
   };
 }

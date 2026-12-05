@@ -29,6 +29,7 @@ export function planSafariWebBundle(
   });
 
   return {
+    targetName: props.name,
     entryFile,
     popupJsPath,
     popupJsReferencePath: path.relative(paths.platformProjectRoot, popupJsPath),

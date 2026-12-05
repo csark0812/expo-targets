@@ -35,7 +35,7 @@ Phase 2 (same suite): keyboard / live-activity / stickers / watch(+widget) also 
 | ---- | ---- |
 | `examples/share/.agent-device/journey.ts` | Per-example entry |
 | `examples/.agent-device/` | Shared suite (claims, touchpoints, matrix CLI) |
-| `examples:agent-device:share` | npm script → matrix `--ids=share` |
+| `bun run agent-device <cmd>` | Root alias for `bun examples/.agent-device/cli.ts <cmd>` (any `--ids=`) |
 
 ## Dependency
 
@@ -63,14 +63,14 @@ Live matrix:
 
 ```bash
 # iOS
-bun run examples:agent-device:share
+bun run agent-device matrix --ids=share
 
 # Android — host Share sheet required (chooser → Save → host marker)
-bun run examples:agent-device:share:android
+bun run agent-device matrix --ids=share --platform=android --device=emulator-5554 --live-through=1
 # Android — launcher widget tile must show seeded marker
-bun run examples:agent-device:widgets:android
+bun run agent-device matrix --ids=widgets --platform=android --device=emulator-5554 --live-through=3
 # Android — DocumentsUI lists Expo Targets root + host android-docs marker
-bun run examples:agent-device:file-provider:android
+bun run agent-device matrix --ids=file-provider --platform=android --device=emulator-5554 --live-through=5
 # Android closed matrix (REQUIRED_ANDROID, live-through=5)
 bun run examples:agent-device:android:matrix
 # iOS closed matrix (REQUIRED_V2, live-through=5)
@@ -123,7 +123,7 @@ bun examples/.agent-device/cli.ts matrix --stubs-only
 bun examples/.agent-device/cli.ts matrix --live-through=1
 ```
 
-Or root scripts: `bun run examples:agent-device:dry-preflight`, `examples:agent-device:matrix`, and related scripts.
+Or root scripts: `bun run agent-device <cmd> [flags]`, plus the aggregate `examples:agent-device:{dry-preflight,matrix,matrix:live,matrix:ensure,ios:matrix,android:matrix}`.
 
 ## Artifacts
 

@@ -1,28 +1,16 @@
 import { afterEach, expect, test } from 'bun:test';
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
 import { loadProject } from '../project';
+import {
+  cleanupFixtureProjects,
+  makeFixtureProject,
+} from '../testing/fixtureProject';
 import { nativeUnlinkSummaries } from './heavyExclusions';
 
-const roots: string[] = [];
-
 function makeProject(files: Record<string, string>): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-targets-heavy-'));
-  roots.push(root);
-  for (const [rel, content] of Object.entries(files)) {
-    const full = path.join(root, rel);
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content);
-  }
-  return root;
+  return makeFixtureProject(files, 'expo-targets-heavy-');
 }
 
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
+afterEach(cleanupFixtureProjects);
 
 test('nativeUnlinkSummaries reports unlink count for RN entry targets', () => {
   const root = makeProject({

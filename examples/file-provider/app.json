@@ -10,11 +10,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.file-provider",
       "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.file-provider"
-        ]
-      },
       "infoPlist": {
         "CFBundleDisplayName": "ET FileProv"
       }

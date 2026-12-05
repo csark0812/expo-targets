@@ -9,10 +9,18 @@ import android.widget.RemoteViews
 /**
  * Base provider for RemoteViews widgets.
  * Automatically reads from SharedPreferences and calls updateWidget().
+ *
+ * @param explicitPrefsName App Group / SharedPreferences name. Omit it to use
+ *   the app's group from the targets config (what JS `AppGroupStorage()` uses).
  */
 abstract class ExpoTargetsRemoteViewsProvider(
-    private val prefsName: String
+    private val explicitPrefsName: String? = null
 ) : AppWidgetProvider() {
+
+    private fun resolvePrefsName(context: Context): String =
+        explicitPrefsName
+            ?: ExpoTargetsConfig.defaultAppGroup(context)
+            ?: "${context.packageName}_preferences"
 
     companion object {
         private const val TAG = "RemoteViewsProvider"
@@ -23,6 +31,7 @@ abstract class ExpoTargetsRemoteViewsProvider(
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         ExpoTargetsLogger.init(context)
+        val prefsName = resolvePrefsName(context)
         ExpoTargetsLogger.d(TAG, "onUpdate called: prefsName=$prefsName, widgetIds=${appWidgetIds.toList()}")
 
         val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)

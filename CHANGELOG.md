@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- iOS: App Intents declared in config and handled in JS. `intents` on an `app-intent` target generates typed `AppIntent` structs (string, int, double, bool, date, url and enum parameters), Siri phrases and dialogs. `useAppIntent` / `AppIntents.setHandler` answer them, and `AppIntents.getPending()` returns calls made while JS was not running. On iOS 26+ an intent continues in the foreground when JS is not running.
+
 ### Fixed
+
+- iOS: an app-intent target with two or more App Shortcuts generated an `AppShortcutsProvider` that did not compile (entries were separated by commas).
 
 - A native widget target with two or more `ios.liveActivities` entries prebuilds again. The plugin passed the first entry as `liveActivity` next to the authored `ios.liveActivities` list, so the sealed WidgetBundle planner saw both forms and failed with "Use ios.liveActivities OR ios.liveActivity on a widget target, not both."
 - `npx expo-targets doctor` reads the app config through `@expo/config` (`getConfig`), like Expo CLI. An ESM `app.config.js` (`export default`) no longer reports a missing plugin or App Groups. A config that fails to evaluate is reported as an error instead of being read as empty.

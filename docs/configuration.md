@@ -118,7 +118,7 @@ When you omit `appGroup` in your target config, it inherits automatically from y
 }
 ```
 
-The first App Group in the array is used. When no App Group is configured in `app.json`, you **must** specify `appGroup` in each target that needs one.
+The first App Group in the array is used. When no App Group is configured anywhere, prebuild adds `group.<ios.bundleIdentifier>` to the app, and every target that needs one inherits it, so most apps need neither the entitlement nor `appGroup`. At runtime, `new AppGroupStorage()` and `clearSharedData()` default to the same group.
 
 **App Clips** do not inherit host App Groups. If the Clip does not share data, omit `appGroup` and do not set `com.apple.security.application-groups`. An empty list also omits the key, so AdHoc codesign can match a Clip profile that has no App Groups capability. Set `appGroup` or a non-empty group list only when the Clip shares data with the host.
 
@@ -161,7 +161,8 @@ Add iOS-specific options under the `ios` key:
 | Option              | Default   | Description                                                                                                                                                                                                 |
 | ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deploymentTarget`  | type min  | Minimum iOS version. Defaults to type minimum (widget: 14.0, share: 8.0, etc.) or inherits from main app if higher                                                                                          |
-| `bundleIdentifier`  | auto      | Bundle ID. Use `.widget` suffix for relative to main app (e.g., `.widget` becomes `com.yourapp.widget`)                                                                                                     |
+| `bundleIdentifier`  | auto      | Bundle ID. Defaults to `<app>.<type>` (e.g. `com.yourapp.widget`). Two targets of the same type must not both rely on the default: prebuild fails and suggests an explicit id for the newer one. A leading dot is relative to the app (`.weather` → `com.yourapp.weather`). Duplicate IDs fail prebuild. |
+| `displayName`       | `displayName` | iOS-only display name, when it should differ from the top-level `displayName`.                                                  |
 | `colors`            | `{}`      | Named colors for Assets.xcassets                                                                                                                                                                            |
 | `images`            | `{}`      | Named images for Assets.xcassets                                                                                                                                                                            |
 | `frameworks`        | _by type_ | Additional frameworks to link                                                                                                                                                                               |
@@ -194,16 +195,59 @@ Set `ios.synchronizedFolder: true` to add `targets/<name>/ios` to the Xcode proj
 
 ### Default Frameworks by Type
 
-| Type             | Default Frameworks                          |
-| ---------------- | ------------------------------------------- |
-| `widget`         | WidgetKit, SwiftUI, ActivityKit, AppIntents |
-| `clip`           | SwiftUI, AppClip                            |
-| `stickers`       | Messages                                    |
-| `messages`       | Messages                                    |
-| `share`          | Social, MobileCoreServices                  |
-| `action`         | MobileCoreServices                          |
-| `safari`         | SafariServices, WebKit                      |
-| `notification-*` | UserNotifications, UserNotificationsUI      |
+<!-- frameworks-table:start (generated: bun scripts/gen-frameworks-table.ts) -->
+
+| Type | Default Frameworks |
+| --- | --- |
+| `account-auth` | AuthenticationServices |
+| `action` | — |
+| `app-intent` | AppIntents |
+| `authentication-services` | AuthenticationServices |
+| `bg-download` | — |
+| `broadcast-setup-ui` | ReplayKit |
+| `broadcast-upload` | ReplayKit |
+| `call-directory` | CallKit |
+| `classkit-context` | ClassKit |
+| `clip` | — |
+| `content-blocker` | — |
+| `credentials-provider` | AuthenticationServices |
+| `device-activity-monitor` | DeviceActivity |
+| `file-provider` | FileProvider, UniformTypeIdentifiers |
+| `file-provider-ui` | FileProviderUI |
+| `intent` | Intents |
+| `intent-ui` | IntentsUI |
+| `keyboard` | — |
+| `location-push` | — |
+| `matter` | — |
+| `message-filter` | IdentityLookup |
+| `messages` | Messages |
+| `network-app-proxy` | NetworkExtension |
+| `network-dns-proxy` | NetworkExtension |
+| `network-filter-data` | NetworkExtension |
+| `network-packet-tunnel` | NetworkExtension |
+| `notification-content` | UserNotifications, UserNotificationsUI |
+| `notification-service` | UserNotifications |
+| `photo-editing` | Photos, PhotosUI |
+| `print-service` | — |
+| `quicklook-preview` | QuickLook |
+| `quicklook-thumbnail` | QuickLookThumbnailing |
+| `safari` | — |
+| `share` | Social, MobileCoreServices |
+| `shield-action` | ManagedSettings, ManagedSettingsUI |
+| `shield-config` | ManagedSettings, ManagedSettingsUI |
+| `smart-card` | CryptoTokenKit |
+| `spotlight` | — |
+| `spotlight-delegate` | CoreSpotlight |
+| `stickers` | — |
+| `unwanted-communication` | IdentityLookup, IdentityLookupUI |
+| `virtual-conference` | — |
+| `wallet` | PassKit |
+| `wallet-ui` | PassKit |
+| `watch` | SwiftUI, WatchKit |
+| `watch-widget` | WidgetKit, SwiftUI |
+| `widget` | WidgetKit, SwiftUI, ActivityKit, AppIntents |
+
+<!-- frameworks-table:end -->
 
 ### CocoaPods Dependencies (pods.rb)
 
@@ -1586,6 +1630,53 @@ import AppIntents
 @main
 struct MyAppIntentExtension: AppIntentsExtension {}
 ```
+
+### Intents in config, handled in JS
+
+List `intents` at the top level of an `app-intent` target to declare App Intents with typed parameters, Siri phrases and a JS handler. You don't write any Swift. Prebuild generates one `AppIntent` struct per entry in the main app, plus the `AppShortcutsProvider`. The legacy `ios.appIntents` / `ios.appShortcuts` keys still work, and both forms can appear in the same target.
+
+```json
+{
+  "type": "app-intent",
+  "name": "Mood",
+  "platforms": ["ios"],
+  "intents": [
+    {
+      "name": "LogMood",
+      "title": "Log Mood",
+      "parameters": [
+        {
+          "name": "mood",
+          "type": "enum",
+          "options": [
+            { "value": "great", "title": "Great" },
+            { "value": "low", "title": "Low" }
+          ],
+          "default": "great"
+        },
+        { "name": "note", "type": "string", "optional": true }
+      ],
+      "dialog": "Logged ${mood}.",
+      "shortcuts": [
+        { "phrases": ["Log ${mood} mood in ${applicationName}"], "symbol": "face.smiling" }
+      ]
+    }
+  ]
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `name` | Swift type name, and the name JS handlers register under. |
+| `parameters[].type` | `string`, `int`, `double`, `bool`, `date` (ISO string in JS), `url` (string in JS) or `enum` (with `options`; JS gets `value`). |
+| `parameters[].optional` / `default` | An optional parameter can be left empty. A `default` is not allowed for `date` or `url`. |
+| `perform` | `"js"` (default) awaits the JS handler. `"open"` opens the app first. `{ "swift": "Hook" }` calls `Hook.perform(_ params: [String: Any]) async throws -> String?` in a user-owned file under `targets/<name>/ios/`. |
+| `background` | `"js"` only, default `true`. When JS is not running, iOS 26+ continues the intent in the foreground so the app starts. Older iOS queues the call for `AppIntents.getPending()` and speaks `dialog`. |
+| `dialog` | Spoken or shown when the handler returns none. `${param}` is filled in. Default `Done`. |
+| `timeoutMs` | How long to wait for the handler. Default `10000`. |
+| `shortcuts[].phrases` | Each phrase must contain `${applicationName}` and at most one `${param}`, and that parameter must be an `enum`. Apple allows at most 10 App Shortcuts per app, legacy entries included. |
+
+Handle the intent in JS with `useAppIntent` or `AppIntents.setHandler` (see [api.md](./api.md#app-intents)).
 
 **Filesystem zones:** host shells and provider go flat under `ios/*/ExpoTargetsGenerated/` (gitignored). Per-target sealed build goes under `ExpoTargetsGenerated/<Product>/`. Perform hooks and empty `@main` extension go under `targets/*/ios/` (committed). See [widgets.md](./widgets.md) for the same zone rule on Live Activities.
 

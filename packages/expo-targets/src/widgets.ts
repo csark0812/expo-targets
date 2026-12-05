@@ -6,8 +6,8 @@
  * Android Glance / RemoteViews Bump taps emit via ExpoTargetsStorage
  * `onUserInteraction` (same event shape as expo-widgets on iOS).
  */
-import type { EventSubscription } from 'expo-modules-core';
-import { Platform, requireNativeModule } from 'expo-modules-core';
+import type { EventSubscription } from 'expo';
+import { Platform, requireNativeModule } from 'expo';
 
 type ExpoWidgetsModule = {
   addUserInteractionListener: (

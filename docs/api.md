@@ -135,7 +135,8 @@ import { refreshAllTargets, clearSharedData } from "expo-targets";
 // Refresh all widgets and controls (useful after bulk updates)
 refreshAllTargets();
 
-// Clear all data for a specific App Group
+// Clear all data in the app's App Group (or pass a group explicitly)
+clearSharedData();
 clearSharedData("group.com.yourapp");
 ```
 
@@ -404,7 +405,13 @@ Low-level storage access for advanced use cases:
 ```typescript
 import { AppGroupStorage } from "expo-targets";
 
-const storage = new AppGroupStorage("group.com.yourapp");
+// The app's App Group (what prebuild gives every target by default)
+const storage = new AppGroupStorage();
+
+// Or name a group, and optionally a target namespace (`<Target>:<key>`,
+// the same keys `createTarget("Share").storage` uses)
+const other = new AppGroupStorage("group.com.yourapp.other");
+const shareKeys = new AppGroupStorage(undefined, "Share");
 
 // Individual key operations
 storage.set("key", "value");
@@ -507,6 +514,32 @@ if (await areLiveActivitiesEnabled()) {
 ```
 
 See [widgets.md](./widgets.md).
+
+## App Intents
+
+These functions handle intents declared under `intents` on an `app-intent` target (see [configuration.md](./configuration.md#intents-in-config-handled-in-js)). They are iOS only. On other platforms they do nothing, and `AppIntents.isAvailable()` returns `false`.
+
+```ts
+import { AppIntents, useAppIntent } from 'expo-targets';
+
+useAppIntent('LogMood', async ({ mood, note }) => {
+  await saveMood(mood, note);
+  return { dialog: `Logged ${mood}.`, value: String(mood) };
+});
+
+const missed = await AppIntents.getPending(); // calls made while JS was not running
+await AppIntents.clearPending(missed.map((c) => c.id));
+```
+
+| API | Notes |
+| --- | --- |
+| `useAppIntent(name, handler)` | Registers the handler while the component is mounted. It always calls the latest `handler`. |
+| `AppIntents.setHandler(name, handler)` | Same, outside React. Returns an unsubscribe function. |
+| handler return | `{ dialog?, value? }`. `dialog` is spoken or shown, and `value` feeds the next Shortcuts action. A thrown error fails the intent with its message. |
+| `AppIntents.getPending()` | `{ id, name, params, at }[]`, up to the newest 100 calls. |
+| `AppIntents.clearPending(ids?)` | Drops the given calls, or all calls when `ids` is omitted. |
+
+If no handler is registered when Siri runs the intent, the intent waits up to 2 seconds for JS to start. On iOS 26 and later it then continues in the foreground. On older iOS it queues the call.
 
 ## Control
 

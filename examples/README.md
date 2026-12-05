@@ -20,7 +20,7 @@ npx expo run:ios
 From the repo root (after a Release install on a booted sim):
 
 ```bash
-bun run examples:agent-device:share
+bun run agent-device matrix --ids=share
 # or full operator matrix:
 bun run examples:agent-device:ios:matrix -- --device=<udid> --release-manifest=/absolute/path/ios-release-builds.json
 ```

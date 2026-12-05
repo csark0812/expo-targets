@@ -3,15 +3,8 @@
   "name": "NetworkPacketTunnel",
   "displayName": "ET NETunnel Target",
   "platforms": ["ios", "android"],
-  "appGroup": "group.com.expotargets.example.network-packet-tunnel",
   "ios": {
-    "bundleIdentifier": "com.expotargets.example.network-packet-tunnel.network-packet-tunnel",
-    "displayName": "ET NETunnel Target",
-    "infoPlist": {
-      "NSExtension": {
-        "NSExtensionPrincipalClass": "PacketTunnelProvider"
-      }
-    }
+    "bundleIdentifier": "com.expotargets.example.network-packet-tunnel.network-packet-tunnel"
   },
   "android": {
     "vpnDisplayName": "ET NETunnel Target"

@@ -8,7 +8,8 @@
       "ExpoTargetsMessagesModule",
       "ExpoTargetsFileProviderModule",
       "ExpoTargetsContentBlockerModule",
-      "ExpoTargetsLiveActivityModule"
+      "ExpoTargetsLiveActivityModule",
+      "ExpoTargetsAppIntentsModule"
     ]
   },
   "android": {

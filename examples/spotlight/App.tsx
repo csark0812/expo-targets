@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-const storage = new AppGroupStorage('group.com.expotargets.example.spotlight');
+const storage = new AppGroupStorage();
 
 function seedAppSearch(setPayload: (v: string) => void) {
   // Index request only — real AppSearch hit must populate spotlight:marker.

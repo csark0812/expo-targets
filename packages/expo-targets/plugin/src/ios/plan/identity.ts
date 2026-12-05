@@ -1,7 +1,7 @@
 import {
   getFrameworksForType,
   productTypeForType,
-  TYPE_BUNDLE_IDENTIFIER_SUFFIXES,
+  resolveTargetBundleIdentifier,
   TYPE_CHARACTERISTICS,
 } from '../../domain';
 import * as Paths from '../utils/paths';
@@ -26,11 +26,6 @@ export function resolveIdentity({
   const typeConfig = TYPE_CHARACTERISTICS[props.type];
   const targetName = props.name;
 
-  // Use type-specific suffix, falling back to sanitized target name if not in map
-  const bundleIdentifierSuffix =
-    TYPE_BUNDLE_IDENTIFIER_SUFFIXES[props.type] ||
-    Paths.sanitizeTargetName(props.name);
-
   return {
     type: props.type,
     name: props.name,
@@ -38,9 +33,12 @@ export function resolveIdentity({
     targetName,
     targetProductName: Paths.sanitizeTargetName(targetName),
     mainBundleIdentifier,
-    bundleIdentifier:
-      props.bundleIdentifier ||
-      `${mainBundleIdentifier}.${bundleIdentifierSuffix}`,
+    // withTargetsDir already rejected same-type siblings sharing the default.
+    bundleIdentifier: resolveTargetBundleIdentifier({
+      mainBundleIdentifier,
+      type: props.type,
+      bundleIdentifier: props.bundleIdentifier,
+    }),
     deploymentTarget: props.deploymentTarget || DEFAULT_DEPLOYMENT_TARGET,
     productType: productTypeForType(props.type),
     targetType: typeConfig.targetType,
