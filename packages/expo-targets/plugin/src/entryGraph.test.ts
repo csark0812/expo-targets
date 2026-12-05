@@ -96,7 +96,9 @@ describe('entry import scan', () => {
     ).toEqual(['expo-camera']);
     fs.rmSync(root, { recursive: true, force: true });
   });
+});
 
+describe('runtime and platform imports', () => {
   test('keeps expo-asset and its native deps, which expo loads at runtime', () => {
     const { root, entry } = makeEntry(
       "import { View } from 'react-native';\nexport default function App() { return null; }\n"
@@ -105,7 +107,10 @@ describe('entry import scan', () => {
     fs.mkdirSync(assetDir, { recursive: true });
     fs.writeFileSync(
       path.join(assetDir, 'package.json'),
-      JSON.stringify({ name: 'expo-asset', dependencies: { 'expo-constants': '*' } })
+      JSON.stringify({
+        name: 'expo-asset',
+        dependencies: { 'expo-constants': '*' },
+      })
     );
     expect(
       unusedAutolinkedPackages({

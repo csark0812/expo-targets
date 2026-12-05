@@ -25,8 +25,8 @@ export const EXPO_RUNTIME_PACKAGES = ['expo-asset'] as const;
  * Metro resolves platform files first, so `./Foo` may exist only as
  * `Foo.ios.tsx`. Scanning every platform variant can only over-keep.
  */
-const SOURCE_SUFFIXES = ['', '.ios', '.android', '.native'].flatMap((platform) =>
-  ['.ts', '.tsx', '.js', '.jsx'].map((ext) => `${platform}${ext}`)
+const SOURCE_SUFFIXES = ['', '.ios', '.android', '.native'].flatMap(
+  (platform) => ['.ts', '.tsx', '.js', '.jsx'].map((ext) => `${platform}${ext}`)
 );
 
 /**
