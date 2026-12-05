@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-const storage = new AppGroupStorage('group.com.expotargets.example.app-intent');
+const storage = new AppGroupStorage();
 
 async function openAppActionsSettings() {
   if (Platform.OS === 'android') {

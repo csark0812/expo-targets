@@ -303,6 +303,20 @@ function applyPrincipalClass(context: PlistContext): void {
 }
 
 /**
+ * A target that sets `NSExtensionMainStoryboard` (and no principal class)
+ * means the storyboard, not the type's default principal class.
+ */
+function dropDefaultPrincipalForStoryboard(
+  merged: Record<string, any>,
+  customProperties: Record<string, any>
+): void {
+  const custom = customProperties.NSExtension;
+  if (custom?.NSExtensionMainStoryboard && !custom.NSExtensionPrincipalClass) {
+    delete merged.NSExtension.NSExtensionPrincipalClass;
+  }
+}
+
+/**
  * iOS only finds a Swift principal class when it is module-qualified.
  */
 function qualifyPrincipalClass(basePlist: Record<string, any>): void {
@@ -363,6 +377,7 @@ function applyCustomProperties({
   }
 
   const merged = deepMerge(basePlist, customProperties);
+  dropDefaultPrincipalForStoryboard(merged, customProperties);
   qualifyPrincipalClass(merged);
 
   if (characteristics.activationRulesLocation === 'direct') {

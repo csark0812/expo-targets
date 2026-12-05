@@ -12,9 +12,6 @@
       "bundleIdentifier": "com.expotargets.example.kitchensink",
       "deploymentTarget": "16.4",
       "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.kitchensink"
-        ],
         "com.apple.developer.associated-domains": [
           "appclips:kitchensink.example.expotargets.dev"
         ]

@@ -11,6 +11,7 @@ import type {
   AppShortcutConfig,
   TargetConfig,
 } from '../../config';
+import { DEFAULT_TARGETS_ROOT } from '../../targetsRoot';
 import { writeFileIfChanged } from '../../writeFileIfChanged';
 import {
   addExternalFileReference,
@@ -364,6 +365,7 @@ function wirePerformHooksToMainApp(options: {
   projectRoot: string;
   platformRoot: string;
   targets: TargetConfig[];
+  targetsRoot: string;
   groupForFiles: string | null;
   mainTargetUuid: string;
 }): void {
@@ -377,7 +379,7 @@ function wirePerformHooksToMainApp(options: {
   } = options;
   if (!groupForFiles) return;
 
-  const targetsRoot = path.join(projectRoot, 'targets');
+  const targetsRoot = path.resolve(projectRoot, options.targetsRoot);
   if (!fs.existsSync(targetsRoot)) return;
 
   const appIntentTargets = targets.filter((t) => t.type === 'app-intent');
@@ -448,7 +450,8 @@ function withGeneratedSwiftOnDisk(
 
 function withGeneratedSwiftInXcode(
   config: Parameters<ConfigPlugin>[0],
-  written: WrittenGeneratedFile[]
+  written: WrittenGeneratedFile[],
+  targetsRoot: string
 ) {
   return withXcodeProject(config, (cfg) => {
     const targets = targetsFromConfig(cfg);
@@ -476,6 +479,7 @@ function withGeneratedSwiftInXcode(
         projectRoot,
         platformRoot,
         targets,
+        targetsRoot,
         groupForFiles,
         mainTargetUuid: mainTarget.uuid,
       });
@@ -491,9 +495,15 @@ function withGeneratedSwiftInXcode(
  * innermost and runs *after* extension targets exist (Expo mods are LIFO).
  * Plans are collected at mod time from config.extra.targets.
  */
-export const withExpoTargetsGenerated: ConfigPlugin = (config) => {
+export const withExpoTargetsGenerated: ConfigPlugin<
+  { targetsRoot?: string } | undefined
+> = (config, options) => {
   const written: WrittenGeneratedFile[] = [];
   config = withGeneratedSwiftOnDisk(config, written);
-  config = withGeneratedSwiftInXcode(config, written);
+  config = withGeneratedSwiftInXcode(
+    config,
+    written,
+    options?.targetsRoot ?? DEFAULT_TARGETS_ROOT
+  );
   return config;
 };

@@ -1,4 +1,4 @@
-import { isLegacyTargetConfigPath } from '../targetConfigFile';
+import { isLegacyTargetConfigPath } from '../../../plugin/build/targetConfigFile';
 import type { CheckResult, ProjectContext } from '../types';
 
 export function warnLegacyConfigName(ctx: ProjectContext): CheckResult[] {

@@ -118,7 +118,7 @@ When you omit `appGroup` in your target config, it inherits automatically from y
 }
 ```
 
-The first App Group in the array is used. When no App Group is configured in `app.json`, you **must** specify `appGroup` in each target that needs one.
+The first App Group in the array is used. When no App Group is configured anywhere, prebuild adds `group.<ios.bundleIdentifier>` to the app, and every target that needs one inherits it, so most apps need neither the entitlement nor `appGroup`. At runtime, `new AppGroupStorage()` and `clearSharedData()` default to the same group.
 
 **App Clips** do not inherit host App Groups. If the Clip does not share data, omit `appGroup` and do not set `com.apple.security.application-groups`. An empty list also omits the key, so AdHoc codesign can match a Clip profile that has no App Groups capability. Set `appGroup` or a non-empty group list only when the Clip shares data with the host.
 
@@ -161,7 +161,8 @@ Add iOS-specific options under the `ios` key:
 | Option              | Default   | Description                                                                                                                                                                                                 |
 | ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deploymentTarget`  | type min  | Minimum iOS version. Defaults to type minimum (widget: 14.0, share: 8.0, etc.) or inherits from main app if higher                                                                                          |
-| `bundleIdentifier`  | auto      | Bundle ID. Use `.widget` suffix for relative to main app (e.g., `.widget` becomes `com.yourapp.widget`)                                                                                                     |
+| `bundleIdentifier`  | auto      | Bundle ID. Defaults to `<app>.<type>` (e.g. `com.yourapp.widget`). Two targets of the same type must not both rely on the default: prebuild fails and suggests an explicit id for the newer one. A leading dot is relative to the app (`.weather` → `com.yourapp.weather`). Duplicate IDs fail prebuild. |
+| `displayName`       | `displayName` | iOS-only display name, when it should differ from the top-level `displayName`.                                                  |
 | `colors`            | `{}`      | Named colors for Assets.xcassets                                                                                                                                                                            |
 | `images`            | `{}`      | Named images for Assets.xcassets                                                                                                                                                                            |
 | `frameworks`        | _by type_ | Additional frameworks to link                                                                                                                                                                               |
@@ -194,16 +195,59 @@ Set `ios.synchronizedFolder: true` to add `targets/<name>/ios` to the Xcode proj
 
 ### Default Frameworks by Type
 
-| Type             | Default Frameworks                          |
-| ---------------- | ------------------------------------------- |
-| `widget`         | WidgetKit, SwiftUI, ActivityKit, AppIntents |
-| `clip`           | SwiftUI, AppClip                            |
-| `stickers`       | Messages                                    |
-| `messages`       | Messages                                    |
-| `share`          | Social, MobileCoreServices                  |
-| `action`         | MobileCoreServices                          |
-| `safari`         | SafariServices, WebKit                      |
-| `notification-*` | UserNotifications, UserNotificationsUI      |
+<!-- frameworks-table:start (generated: bun scripts/gen-frameworks-table.ts) -->
+
+| Type | Default Frameworks |
+| --- | --- |
+| `account-auth` | AuthenticationServices |
+| `action` | — |
+| `app-intent` | AppIntents |
+| `authentication-services` | AuthenticationServices |
+| `bg-download` | — |
+| `broadcast-setup-ui` | ReplayKit |
+| `broadcast-upload` | ReplayKit |
+| `call-directory` | CallKit |
+| `classkit-context` | ClassKit |
+| `clip` | — |
+| `content-blocker` | — |
+| `credentials-provider` | AuthenticationServices |
+| `device-activity-monitor` | DeviceActivity |
+| `file-provider` | FileProvider, UniformTypeIdentifiers |
+| `file-provider-ui` | FileProviderUI |
+| `intent` | Intents |
+| `intent-ui` | IntentsUI |
+| `keyboard` | — |
+| `location-push` | — |
+| `matter` | — |
+| `message-filter` | IdentityLookup |
+| `messages` | Messages |
+| `network-app-proxy` | NetworkExtension |
+| `network-dns-proxy` | NetworkExtension |
+| `network-filter-data` | NetworkExtension |
+| `network-packet-tunnel` | NetworkExtension |
+| `notification-content` | UserNotifications, UserNotificationsUI |
+| `notification-service` | UserNotifications |
+| `photo-editing` | Photos, PhotosUI |
+| `print-service` | — |
+| `quicklook-preview` | QuickLook |
+| `quicklook-thumbnail` | QuickLookThumbnailing |
+| `safari` | — |
+| `share` | Social, MobileCoreServices |
+| `shield-action` | ManagedSettings, ManagedSettingsUI |
+| `shield-config` | ManagedSettings, ManagedSettingsUI |
+| `smart-card` | CryptoTokenKit |
+| `spotlight` | — |
+| `spotlight-delegate` | CoreSpotlight |
+| `stickers` | — |
+| `unwanted-communication` | IdentityLookup, IdentityLookupUI |
+| `virtual-conference` | — |
+| `wallet` | PassKit |
+| `wallet-ui` | PassKit |
+| `watch` | SwiftUI, WatchKit |
+| `watch-widget` | WidgetKit, SwiftUI |
+| `widget` | WidgetKit, SwiftUI, ActivityKit, AppIntents |
+
+<!-- frameworks-table:end -->
 
 ### CocoaPods Dependencies (pods.rb)
 

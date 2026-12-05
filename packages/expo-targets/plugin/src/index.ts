@@ -2,6 +2,7 @@ import type { ConfigPlugin } from '@expo/config-plugins';
 
 import { withAndroidAppBuildGradle } from './android/withAndroidAppBuildGradle';
 import { withExpoTargetsGenerated } from './ios/cng/withExpoTargetsGenerated';
+import { resolveTargetsRoot } from './targetsRoot';
 import { withTargetsDir } from './withTargetsDir';
 
 export type { ExpoConfig } from '@expo/config-types';
@@ -24,8 +25,9 @@ const withExpoTargets: ConfigPlugin<{
   // Register CNG xcodeproj wiring *before* withTargetsDir so it runs *after*
   // extension targets exist (Expo mod interception is LIFO). Plans read
   // config.extra.targets at mod time (populated by withTargetsDir at compose).
-  config = withExpoTargetsGenerated(config);
-  config = withTargetsDir(config, options || {});
+  const targetsRoot = resolveTargetsRoot(options?.targetsRoot);
+  config = withExpoTargetsGenerated(config, { targetsRoot });
+  config = withTargetsDir(config, { ...options, targetsRoot });
   config = withAndroidAppBuildGradle(config);
   return config;
 };

@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 /**
  * Host/extension contracts for REQUIRED_V1 journeys.
  * Bundle IDs / markers mirror ios-harness matrix defaults.
@@ -12,6 +15,7 @@ export type TargetCatalogEntry = {
    * (hyphens are valid in Apple bundle IDs, not in Android packages).
    */
   androidPackage?: string;
+  /** Host app name; read from the example's `app.json` (`expo.name`). */
   hostDisplayName: string;
   extensionName: string;
   extensionAliases: string[];
@@ -39,12 +43,11 @@ const SHARE_TEST_IDS = {
   lastPayload: "text-last-payload",
 } as const;
 
-export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
+const CATALOG_ROWS: Record<string, Omit<TargetCatalogEntry, "hostDisplayName">> = {
   share: {
     id: "share",
     path: "examples/share",
     hostBundleId: "com.expotargets.example.share",
-    hostDisplayName: "ET Share",
     extensionName: "ET Share",
     extensionAliases: ["ExampleShareTarget", "Example Share", "Share"],
     payloadMarker: "expo-targets uitest share payload",
@@ -56,7 +59,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "action",
     path: "examples/action",
     hostBundleId: "com.expotargets.example.action",
-    hostDisplayName: "ET Action",
     extensionName: "Example Action",
     extensionAliases: ["ExampleActionTarget", "ET Action"],
     payloadMarker: "grayscale",
@@ -70,7 +72,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/native/share",
     hostBundleId: "com.expotargets.example.native.share",
     androidPackage: "com.expotargets.example.nativeshare",
-    hostDisplayName: "ET N Share",
     extensionName: "ET N Share",
     extensionAliases: ["NativeShareTarget", "Native Share"],
     payloadMarker: "expo-targets uitest share payload",
@@ -83,7 +84,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/native/action",
     hostBundleId: "com.expotargets.example.native.action",
     androidPackage: "com.expotargets.example.nativeaction",
-    hostDisplayName: "ET N Action",
     extensionName: "Native Action",
     extensionAliases: ["NativeActionTarget", "ET N Action"],
     payloadMarker: "Original",
@@ -96,7 +96,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "messages",
     path: "examples/messages",
     hostBundleId: "com.expotargets.example.messages",
-    hostDisplayName: "ET Messages",
     extensionName: "Example Messages",
     extensionAliases: ["ExampleMessagesTarget", "ET Messages"],
     payloadMarker: "Hello from expo-targets",
@@ -112,7 +111,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "stickers",
     path: "examples/stickers",
     hostBundleId: "com.expotargets.example.stickers",
-    hostDisplayName: "ET Stickers",
     extensionName: "Fun Stickers",
     extensionAliases: ["FunStickersTarget", "Fun Stickers"],
     /** Honest pack catalog marker (asset-only packs cannot App-Group on selection). */
@@ -130,7 +128,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "clip",
     path: "examples/clip",
     hostBundleId: "com.expotargets.example.clip",
-    hostDisplayName: "ET Clip",
     extensionName: "Clip",
     extensionAliases: [],
     payloadMarker: "itemName",
@@ -145,7 +142,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "widgets",
     path: "examples/widgets",
     hostBundleId: "com.expotargets.example.widgets",
-    hostDisplayName: "ET Widgets",
     extensionName: "Hello Widget",
     extensionAliases: [],
     payloadMarker: "Hello from host · family:systemSmall",
@@ -160,7 +156,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "widgets-expo-ui",
     path: "examples/widgets",
     hostBundleId: "com.expotargets.example.widgets",
-    hostDisplayName: "ET Widgets",
     extensionName: "Hello Expo UI",
     extensionAliases: ["HelloExpoUi", "Hello Expo UI"],
     payloadMarker: "Hello from host · expo-ui",
@@ -175,7 +170,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "widgets-remoteviews",
     path: "examples/widgets",
     hostBundleId: "com.expotargets.example.widgets",
-    hostDisplayName: "ET Widgets",
     extensionName: "Hello RemoteViews",
     extensionAliases: ["HelloRemoteViews", "Hello RemoteViews"],
     payloadMarker: "Hello from host · remoteviews",
@@ -190,7 +184,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "live-activity",
     path: "examples/trick",
     hostBundleId: "com.expotargets.example.trick",
-    hostDisplayName: "ET Trick",
     extensionName: "ET Trick Widget",
     extensionAliases: ["ET Trick Widget", "TrickWidget"],
     payloadMarker: "ready",
@@ -207,7 +200,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/notification-service",
     hostBundleId: "com.expotargets.example.notification-service",
     androidPackage: "com.expotargets.example.notificationservice",
-    hostDisplayName: "ET NSE",
     extensionName: "ET NSE Target",
     extensionAliases: ["ET NSE Target", "notification-service"],
     payloadMarker: "ready",
@@ -223,7 +215,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/notification-content",
     hostBundleId: "com.expotargets.example.notification-content",
     androidPackage: "com.expotargets.example.notificationcontent",
-    hostDisplayName: "ET NCE",
     extensionName: "ET NCE Target",
     extensionAliases: ["ET NCE Target", "notification-content"],
     payloadMarker: "ready",
@@ -239,7 +230,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/native/notification-content",
     hostBundleId: "com.expotargets.example.native.notification-content",
     androidPackage: "com.expotargets.example.nativenotificationcontent",
-    hostDisplayName: "ET NCE N",
     extensionName: "ET NCE Target",
     extensionAliases: ["ET NCE Target", "native-notification-content"],
     payloadMarker: "ready",
@@ -254,7 +244,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "wallet",
     path: "examples/wallet",
     hostBundleId: "com.expotargets.example.wallet",
-    hostDisplayName: "ET wallet",
     extensionName: "ET wallet",
     extensionAliases: ["wallet"],
     payloadMarker: "ready",
@@ -269,7 +258,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "wallet-ui",
     path: "examples/wallet",
     hostBundleId: "com.expotargets.example.wallet",
-    hostDisplayName: "ET wallet",
     extensionName: "ET Wallet Auth",
     extensionAliases: ["wallet-ui", "Wallet Auth"],
     payloadMarker: "ready",
@@ -284,7 +272,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "native-clip",
     path: "examples/native/clip",
     hostBundleId: "com.expotargets.example.native.clip",
-    hostDisplayName: "ET N Clip",
     extensionName: "Native Clip",
     extensionAliases: ["Native Clip", "native-clip"],
     payloadMarker: "itemName",
@@ -299,7 +286,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "safari",
     path: "examples/safari",
     hostBundleId: "com.expotargets.example.safari",
-    hostDisplayName: "ET Safari",
     extensionName: "ET Safari Target",
     extensionAliases: ["ET Safari Target", "Safari", "safari"],
     payloadMarker: "ready",
@@ -314,7 +300,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "native-safari",
     path: "examples/native/safari",
     hostBundleId: "com.expotargets.example.native.safari",
-    hostDisplayName: "ET Safari N",
     extensionName: "ET Safari Target",
     extensionAliases: ["ET Safari Target", "NativeSafari", "native-safari"],
     payloadMarker: "ready",
@@ -329,7 +314,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "content-blocker",
     path: "examples/content-blocker",
     hostBundleId: "com.expotargets.example.content-blocker",
-    hostDisplayName: "ET Blocker",
     extensionName: "ET Blocker Target",
     extensionAliases: ["ET Blocker Target", "content-blocker"],
     payloadMarker: "ready",
@@ -345,7 +329,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/app-intent",
     hostBundleId: "com.expotargets.example.app-intent",
     androidPackage: "com.expotargets.example.appintent",
-    hostDisplayName: "ET AppIntent",
     extensionName: "ET AppIntent Target",
     extensionAliases: ["ET AppIntent Target", "app-intent"],
     payloadMarker: "ready",
@@ -360,7 +343,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "intent",
     path: "examples/intent",
     hostBundleId: "com.expotargets.example.intent",
-    hostDisplayName: "ET Intent",
     extensionName: "ET Intent Target",
     extensionAliases: ["ET Intent Target", "intent"],
     payloadMarker: "ready",
@@ -375,7 +357,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "intent-ui",
     path: "examples/intent",
     hostBundleId: "com.expotargets.example.intent",
-    hostDisplayName: "ET Intent",
     extensionName: "ET Intent UI",
     extensionAliases: ["intent-ui", "Intent UI"],
     payloadMarker: "ready",
@@ -391,7 +372,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/credentials-provider",
     hostBundleId: "com.expotargets.example.credentials-provider",
     androidPackage: "com.expotargets.example.credentialsprovider",
-    hostDisplayName: "ET Creds",
     extensionName: "ET Creds Target",
     extensionAliases: ["ET Creds Target", "ET Creds", "credentials-provider"],
     payloadMarker: "ready",
@@ -406,7 +386,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "account-auth",
     path: "examples/account-auth",
     hostBundleId: "com.expotargets.example.account-auth",
-    hostDisplayName: "ET account-auth",
     extensionName: "ET account-auth",
     extensionAliases: ["account-auth"],
     payloadMarker: "ready",
@@ -421,7 +400,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "authentication-services",
     path: "examples/authentication-services",
     hostBundleId: "com.expotargets.example.authentication-services",
-    hostDisplayName: "ET authentication-services",
     extensionName: "ET authentication-services",
     extensionAliases: ["authentication-services"],
     payloadMarker: "ready",
@@ -437,7 +415,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/photo-editing",
     hostBundleId: "com.expotargets.example.photo-editing",
     androidPackage: "com.expotargets.example.photoediting",
-    hostDisplayName: "ET PhotoEdit",
     extensionName: "ET PhotoEdit Target",
     extensionAliases: ["ET PhotoEdit Target", "photo-editing"],
     payloadMarker: "ready",
@@ -453,7 +430,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/file-provider",
     hostBundleId: "com.expotargets.example.file-provider",
     androidPackage: "com.expotargets.example.fileprovider",
-    hostDisplayName: "ET FileProv",
     extensionName: "ET FileProv Target",
     extensionAliases: ["ET FileProv Target", "file-provider"],
     payloadMarker: "ready",
@@ -470,7 +446,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/file-provider-ui",
     hostBundleId: "com.expotargets.example.file-provider-ui",
     androidPackage: "com.expotargets.example.fileproviderui",
-    hostDisplayName: "ET FileProvUI",
     extensionName: "ET FileProvUI Target",
     extensionAliases: ["ET FileProvUI Target", "file-provider-ui"],
     payloadMarker: "ready",
@@ -485,7 +460,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "quicklook-thumbnail",
     path: "examples/quicklook-thumbnail",
     hostBundleId: "com.expotargets.example.quicklook-thumbnail",
-    hostDisplayName: "ET QLThumb",
     extensionName: "ET QLThumb Target",
     extensionAliases: ["ET QLThumb Target", "quicklook-thumbnail"],
     payloadMarker: "ready",
@@ -500,7 +474,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "quicklook-preview",
     path: "examples/quicklook-preview",
     hostBundleId: "com.expotargets.example.quicklook-preview",
-    hostDisplayName: "ET QLPreview",
     extensionName: "ET QLPreview Target",
     extensionAliases: ["ET QLPreview Target", "quicklook-preview"],
     payloadMarker: "ready",
@@ -516,7 +489,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/call-directory",
     hostBundleId: "com.expotargets.example.call-directory",
     androidPackage: "com.expotargets.example.calldirectory",
-    hostDisplayName: "ET CallDir",
     extensionName: "ET CallDir Target",
     extensionAliases: ["ET CallDir Target", "ET CallDir", "call-directory"],
     payloadMarker: "ready",
@@ -532,7 +504,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/message-filter",
     hostBundleId: "com.expotargets.example.message-filter",
     androidPackage: "com.expotargets.example.messagefilter",
-    hostDisplayName: "ET MsgFilter",
     extensionName: "ET MsgFilter Target",
     extensionAliases: ["ET MsgFilter Target", "message-filter"],
     payloadMarker: "ready",
@@ -548,7 +519,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/unwanted-communication",
     hostBundleId: "com.expotargets.example.unwanted-communication",
     androidPackage: "com.expotargets.example.unwantedcommunication",
-    hostDisplayName: "ET Unwanted",
     extensionName: "ET Unwanted Target",
     extensionAliases: ["ET Unwanted Target", "unwanted-communication"],
     payloadMarker: "ready",
@@ -563,7 +533,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "keyboard",
     path: "examples/keyboard",
     hostBundleId: "com.expotargets.example.keyboard",
-    hostDisplayName: "ET Keyboard",
     extensionName: "ET Keyboard Target",
     extensionAliases: ["ET Keyboard Target", "keyboard"],
     payloadMarker: "ready",
@@ -578,7 +547,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "broadcast-upload",
     path: "examples/broadcast-upload",
     hostBundleId: "com.expotargets.example.broadcast-upload",
-    hostDisplayName: "ET Broadcast",
     extensionName: "ET Broadcast Target",
     extensionAliases: ["ET Broadcast Target", "broadcast-upload"],
     payloadMarker: "ready",
@@ -593,7 +561,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "broadcast-setup-ui",
     path: "examples/broadcast-setup-ui",
     hostBundleId: "com.expotargets.example.broadcast-setup-ui",
-    hostDisplayName: "ET BroadcastUI",
     extensionName: "ET BroadcastUI Target",
     extensionAliases: ["ET BroadcastUI Target", "broadcast-setup-ui"],
     payloadMarker: "ready",
@@ -608,7 +575,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "device-activity-monitor",
     path: "examples/device-activity-monitor",
     hostBundleId: "com.expotargets.example.device-activity-monitor",
-    hostDisplayName: "ET device-activity-monitor",
     extensionName: "ET device-activity-monitor",
     extensionAliases: ["device-activity-monitor"],
     payloadMarker: "ready",
@@ -623,7 +589,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "shield-action",
     path: "examples/shield-action",
     hostBundleId: "com.expotargets.example.shield-action",
-    hostDisplayName: "ET shield-action",
     extensionName: "ET shield-action",
     extensionAliases: ["shield-action"],
     payloadMarker: "ready",
@@ -638,7 +603,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "shield-config",
     path: "examples/shield-config",
     hostBundleId: "com.expotargets.example.shield-config",
-    hostDisplayName: "ET shield-config",
     extensionName: "ET shield-config",
     extensionAliases: ["shield-config"],
     payloadMarker: "ready",
@@ -654,7 +618,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/network-packet-tunnel",
     hostBundleId: "com.expotargets.example.network-packet-tunnel",
     androidPackage: "com.expotargets.example.networkpackettunnel",
-    hostDisplayName: "ET NETunnel",
     extensionName: "ET NETunnel Target",
     extensionAliases: ["ET NETunnel Target", "ET NETunnel", "network-packet-tunnel"],
     payloadMarker: "ready",
@@ -669,7 +632,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "network-app-proxy",
     path: "examples/network-app-proxy",
     hostBundleId: "com.expotargets.example.network-app-proxy",
-    hostDisplayName: "ET network-app-proxy",
     extensionName: "ET network-app-proxy",
     extensionAliases: ["network-app-proxy"],
     payloadMarker: "ready",
@@ -684,7 +646,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "network-dns-proxy",
     path: "examples/network-dns-proxy",
     hostBundleId: "com.expotargets.example.network-dns-proxy",
-    hostDisplayName: "ET network-dns-proxy",
     extensionName: "ET network-dns-proxy",
     extensionAliases: ["network-dns-proxy"],
     payloadMarker: "ready",
@@ -699,7 +660,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "network-filter-data",
     path: "examples/network-filter-data",
     hostBundleId: "com.expotargets.example.network-filter-data",
-    hostDisplayName: "ET network-filter-data",
     extensionName: "ET network-filter-data",
     extensionAliases: ["network-filter-data"],
     payloadMarker: "ready",
@@ -714,7 +674,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "spotlight",
     path: "examples/spotlight",
     hostBundleId: "com.expotargets.example.spotlight",
-    hostDisplayName: "ET Spotlight",
     extensionName: "ET Spotlight Target",
     extensionAliases: ["ET Spotlight Target", "spotlight"],
     payloadMarker: "ready",
@@ -730,7 +689,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/spotlight-delegate",
     hostBundleId: "com.expotargets.example.spotlight-delegate",
     androidPackage: "com.expotargets.example.spotlightdelegate",
-    hostDisplayName: "ET SpotDel",
     extensionName: "ET SpotDel Target",
     extensionAliases: ["ET SpotDel Target", "spotlight-delegate"],
     payloadMarker: "ready",
@@ -746,7 +704,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/bg-download",
     hostBundleId: "com.expotargets.example.bg-download",
     androidPackage: "com.expotargets.example.bgdownload",
-    hostDisplayName: "ET BgDL",
     extensionName: "ET BgDL Target",
     extensionAliases: ["ET BgDL Target", "bg-download"],
     payloadMarker: "ready",
@@ -761,7 +718,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "location-push",
     path: "examples/location-push",
     hostBundleId: "com.expotargets.example.location-push",
-    hostDisplayName: "ET location-push",
     extensionName: "ET location-push",
     extensionAliases: ["location-push"],
     payloadMarker: "ready",
@@ -776,7 +732,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "matter",
     path: "examples/matter",
     hostBundleId: "com.expotargets.example.matter",
-    hostDisplayName: "ET Matter",
     extensionName: "ET Matter Target",
     extensionAliases: ["ET Matter Target", "matter"],
     payloadMarker: "ready",
@@ -791,7 +746,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "classkit-context",
     path: "examples/classkit-context",
     hostBundleId: "com.expotargets.example.classkit-context",
-    hostDisplayName: "ET ClassKit",
     extensionName: "ET ClassKit Target",
     extensionAliases: ["ET ClassKit Target", "classkit-context"],
     payloadMarker: "ready",
@@ -807,7 +761,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/print-service",
     hostBundleId: "com.expotargets.example.print-service",
     androidPackage: "com.expotargets.example.printservice",
-    hostDisplayName: "ET Print",
     extensionName: "ET Print Target",
     extensionAliases: ["ET Print Target", "print-service"],
     payloadMarker: "ready",
@@ -822,7 +775,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "smart-card",
     path: "examples/smart-card",
     hostBundleId: "com.expotargets.example.smart-card",
-    hostDisplayName: "ET SmartCard",
     extensionName: "ET SmartCard Target",
     extensionAliases: ["ET SmartCard Target", "smart-card"],
     payloadMarker: "ready",
@@ -837,7 +789,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "virtual-conference",
     path: "examples/virtual-conference",
     hostBundleId: "com.expotargets.example.virtual-conference",
-    hostDisplayName: "ET VirtConf",
     extensionName: "ET VirtConf Target",
     extensionAliases: ["ET VirtConf Target", "virtual-conference"],
     payloadMarker: "ready",
@@ -852,7 +803,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     id: "watch",
     path: "examples/watch",
     hostBundleId: "com.expotargets.example.watch",
-    hostDisplayName: "ET watch",
     extensionName: "ET watch",
     extensionAliases: ["watch"],
     payloadMarker: "ready",
@@ -868,7 +818,6 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
     path: "examples/watch-widget",
     hostBundleId: "com.expotargets.example.watch-widget",
     androidPackage: "com.expotargets.example.watchwidget",
-    hostDisplayName: "ET watch-widget",
     extensionName: "ET watch-widget",
     extensionAliases: ["watch-widget"],
     payloadMarker: "ready",
@@ -882,6 +831,30 @@ export const TARGET_CATALOG: Record<string, TargetCatalogEntry> = {
 };
 
 /** Launch id for agent-device — Android may diverge when iOS IDs contain hyphens. */
+
+const REPO_ROOT = path.resolve(import.meta.dir, "../..");
+
+/** The host name the launcher and Settings show: the example's `expo.name`. */
+export function readHostDisplayName(examplePath: string): string {
+  const appJson = path.join(REPO_ROOT, examplePath, "app.json");
+  const parsed = JSON.parse(fs.readFileSync(appJson, "utf8")) as {
+    expo?: { name?: string };
+  };
+  const name = parsed.expo?.name;
+  if (!name) {
+    throw new Error(`${appJson} has no expo.name`);
+  }
+  return name;
+}
+
+export const TARGET_CATALOG: Record<string, TargetCatalogEntry> =
+  Object.fromEntries(
+    Object.entries(CATALOG_ROWS).map(([id, row]) => [
+      id,
+      { ...row, hostDisplayName: readHostDisplayName(row.path) },
+    ]),
+  );
+
 export function hostLaunchId(
   entry: TargetCatalogEntry,
   platform: "ios" | "android",

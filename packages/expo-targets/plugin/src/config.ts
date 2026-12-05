@@ -1,4 +1,5 @@
 import type { ExpoConfig } from '@expo/config-types';
+import type { ReactNativeNativeType } from './domain/typeSets';
 
 export type ExtensionType =
   | 'widget'
@@ -164,56 +165,6 @@ export const TYPE_MINIMUM_DEPLOYMENT_TARGETS: Record<ExtensionType, string> = {
   'watch-widget': '10.0',
 };
 
-export const TYPE_BUNDLE_IDENTIFIER_SUFFIXES: Record<ExtensionType, string> = {
-  widget: 'widget',
-  clip: 'clip',
-  stickers: 'stickers',
-  messages: 'messages',
-  share: 'share',
-  action: 'action',
-  wallet: 'wallet',
-  'wallet-ui': 'wallet-ui',
-  safari: 'safari',
-  'notification-content': 'notification-content',
-  'notification-service': 'notification-service',
-  intent: 'intent',
-  'intent-ui': 'intent-ui',
-  spotlight: 'spotlight',
-  'bg-download': 'bg-download',
-  'quicklook-thumbnail': 'quicklook-thumbnail',
-  'location-push': 'location-push',
-  'credentials-provider': 'credentials-provider',
-  'account-auth': 'account-auth',
-  'app-intent': 'app-intent',
-  'device-activity-monitor': 'device-activity-monitor',
-  matter: 'matter',
-  watch: 'watch',
-  'content-blocker': 'content-blocker',
-  keyboard: 'keyboard',
-  'photo-editing': 'photo-editing',
-  'file-provider': 'file-provider',
-  'file-provider-ui': 'file-provider-ui',
-  'broadcast-upload': 'broadcast-upload',
-  'broadcast-setup-ui': 'broadcast-setup-ui',
-  'call-directory': 'call-directory',
-  'message-filter': 'message-filter',
-  'unwanted-communication': 'unwanted-communication',
-  'network-packet-tunnel': 'network-packet-tunnel',
-  'network-app-proxy': 'network-app-proxy',
-  'network-dns-proxy': 'network-dns-proxy',
-  'network-filter-data': 'network-filter-data',
-  'shield-action': 'shield-action',
-  'shield-config': 'shield-config',
-  'classkit-context': 'classkit-context',
-  'authentication-services': 'authentication-services',
-  'spotlight-delegate': 'spotlight-delegate',
-  'quicklook-preview': 'quicklook-preview',
-  'print-service': 'print-service',
-  'smart-card': 'smart-card',
-  'virtual-conference': 'virtual-conference',
-  'watch-widget': 'watch-widget',
-};
-
 // Base configuration shared by all iOS targets
 export type NativeLinkMode = 'entry' | 'host';
 
@@ -221,6 +172,7 @@ interface BaseIosTargetConfig {
   icon?: string;
   deploymentTarget?: string;
   bundleIdentifier?: string;
+  /** iOS-only display name; defaults to the target's `displayName`. */
   displayName?: string;
   colors?: Record<string, string | Color>;
   images?: Record<string, string>;
@@ -577,13 +529,9 @@ export interface IntentConfig {
   shortcuts?: IntentShortcutConfig[];
 }
 
-// Types that support React Native rendering
-export type ReactNativeCompatibleType =
-  | 'share'
-  | 'action'
-  | 'clip'
-  | 'messages'
-  | 'notification-content';
+// Types that render real React Native (safari uses RN Web and is typed with
+// the native-only configs; see RN_COMPATIBLE_TYPES for every `entry` type).
+export type ReactNativeCompatibleType = ReactNativeNativeType;
 
 // Types that do NOT support React Native (use native rendering)
 export type NativeOnlyType = Exclude<ExtensionType, ReactNativeCompatibleType>;
@@ -762,7 +710,3 @@ export type TargetConfig =
 export type TargetConfigFunction = (config: ExpoConfig) => TargetConfig;
 
 export const getAppGroup = (identifier: string) => `group.${identifier}`;
-export const getTargetBundleIdentifier = (
-  appBundleId: string,
-  targetName: string
-) => `${appBundleId}.${targetName}`;

@@ -3,19 +3,12 @@
  * App Group whenever the app starts (and after Updates fetch via the returned API).
  */
 
+import { isReactNativeNativeType } from '../../../plugin/src/domain/typeSets';
 import {
   createExtensionUpdates,
   type ExtensionUpdatesOptions,
   type ExtensionUpdatesSyncTarget,
 } from './ExtensionUpdates';
-
-const RN_NATIVE = new Set([
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-]);
 
 export type EnableExtensionUpdatesOptions = {
   appGroup?: string;
@@ -46,7 +39,7 @@ function rnNativeSyncTargets(): {
       }>;
     };
     const listed = listTargets().filter(
-      (t) => t.type && RN_NATIVE.has(t.type) && t.entry && t.name
+      (t) => isReactNativeNativeType(t.type) && t.entry && t.name
     );
     return {
       targets: listed.map((t) => ({

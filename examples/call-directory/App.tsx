@@ -10,8 +10,7 @@ import {
   View,
 } from 'react-native';
 
-const APP_GROUP = 'group.com.expotargets.example.call-directory';
-const storage = new AppGroupStorage(APP_GROUP);
+const storage = new AppGroupStorage();
 
 export default function App() {
   const [payload, setPayload] = useState(

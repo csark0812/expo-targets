@@ -43,7 +43,7 @@ mock.module('react-native', () => ({
   AppRegistry: { registerComponent: mock() },
 }));
 
-mock.module('expo-modules-core', () => ({
+mock.module('expo', () => ({
   requireNativeModule: () => ({
     start: nativeStart,
     update: nativeUpdate,

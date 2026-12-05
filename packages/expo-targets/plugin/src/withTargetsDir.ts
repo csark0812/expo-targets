@@ -13,6 +13,11 @@ import {
 import { widgetKindNamesForCodegen } from './codegen/widgetKindNames';
 import type { LiveActivityConfig } from './config';
 import {
+  isReactNativeNativeType,
+  resolveTargetAppGroup,
+  resolveTargetBundleIdentifiers,
+} from './domain';
+import {
   ensureHostAppGroups,
   warnMissingMetroWrapper,
 } from './ensureHostAppGroups';
@@ -27,6 +32,7 @@ import { evaluateTargetConfigModule } from './loadTargetConfigModule';
 import { Logger } from './logger';
 import { resolveNativeUnlink } from './resolveExcludedPackages';
 import { discoverTargetConfigFiles } from './targetConfigFile';
+import { DEFAULT_TARGETS_ROOT } from './targetsRoot';
 
 /**
  * Normalize Live Activity props for `withIOSTarget`. `ios.*` is spread into the
@@ -131,6 +137,35 @@ function validateWatchWidgetCompanion(targets: EvaluatedTarget[]): void {
   }
 }
 
+/**
+ * Resolve every iOS target's bundle id up front so same-type siblings don't
+ * collide on `<app>.<type>`, and fail early on any duplicate. Writes the
+ * resolved id back into `ios.bundleIdentifier`, so every later step (Xcode, EAS credentials, runtime config) agrees.
+ */
+function assignBundleIdentifiers(
+  targets: EvaluatedTarget[],
+  mainBundleIdentifier: string | undefined
+): void {
+  if (!mainBundleIdentifier) {
+    return;
+  }
+  const iosTargets = targets.filter(
+    ({ config }) => config.platforms?.includes('ios') && config.type
+  );
+  const ids = resolveTargetBundleIdentifiers(
+    mainBundleIdentifier,
+    iosTargets.map(({ config, targetPath, targetDirName }) => ({
+      type: config.type,
+      name: config.name || targetDirName,
+      bundleIdentifier: config.ios?.bundleIdentifier,
+      source: path.relative(process.cwd(), targetPath) || targetPath,
+    }))
+  );
+  iosTargets.forEach(({ config }, index) => {
+    config.ios = { ...(config.ios || {}), bundleIdentifier: ids[index] };
+  });
+}
+
 /** Ensure watch companions are applied before nested watch-widget extensions.
  * Expo `withXcodeProject` mods are LIFO (last registered runs first), so we
  * register watch-widget before watch.
@@ -148,24 +183,6 @@ function sortTargetsForApply(targets: EvaluatedTarget[]): EvaluatedTarget[] {
     }
     return a.targetDirName.localeCompare(b.targetDirName);
   });
-}
-
-/**
- * App Groups are inherited from the main app when a target does not name one.
- */
-function resolveAppGroup(
-  evaluatedConfig: any,
-  expoConfig: any
-): string | undefined {
-  if (evaluatedConfig.appGroup) {
-    return evaluatedConfig.appGroup;
-  }
-
-  const mainAppGroups =
-    expoConfig.ios?.entitlements?.['com.apple.security.application-groups'];
-  return Array.isArray(mainAppGroups) && mainAppGroups.length > 0
-    ? mainAppGroups[0]
-    : undefined;
 }
 
 interface TargetContext {
@@ -229,18 +246,11 @@ const withCompanionUiTarget: ConfigPlugin<{
     displayName,
     platforms: ['ios'],
     appGroup,
+    hostAppGroup: resolveTargetAppGroup(undefined, config.ios?.entitlements),
   });
 
   return next;
 };
-
-const RN_SIDeload_TYPES = [
-  'share',
-  'action',
-  'clip',
-  'messages',
-  'notification-content',
-] as const;
 
 function warnMissingRuntimeForSideload(opts: {
   evaluatedConfig: any;
@@ -251,7 +261,7 @@ function warnMissingRuntimeForSideload(opts: {
   if (
     opts.evaluatedConfig.entry &&
     !opts.runtimeVersion &&
-    RN_SIDeload_TYPES.includes(opts.evaluatedConfig.type)
+    isReactNativeNativeType(opts.evaluatedConfig.type)
   ) {
     opts.logger.warn(
       `expo.runtimeVersion is missing — App Group sideload for "${opts.targetName}" will never load (falls back to embedded). Set a string runtimeVersion in app.json.`
@@ -301,6 +311,11 @@ function nativeUnlinkProps(
   };
 }
 
+/** `ios.displayName` lets the iOS name differ from Android's. */
+function iosDisplayName(evaluatedConfig: EvaluatedTarget['config']) {
+  return evaluatedConfig.ios?.displayName ?? evaluatedConfig.displayName;
+}
+
 const withTargetIos: ConfigPlugin<{
   context: TargetContext;
   runtimeConfigs: any[];
@@ -334,7 +349,7 @@ const withTargetIos: ConfigPlugin<{
     ...(evaluatedConfig.ios || {}),
     type: evaluatedConfig.type,
     name: targetName,
-    displayName: evaluatedConfig.displayName,
+    displayName: iosDisplayName(evaluatedConfig),
     appGroup: evaluatedConfig.appGroup,
     entry: evaluatedConfig.entry,
     ui: evaluatedConfig.ui,
@@ -382,7 +397,10 @@ const withTarget: ConfigPlugin<{
   );
 
   const targetDirectory = path.relative(projectRoot, path.dirname(targetPath));
-  const appGroup = resolveAppGroup(evaluatedConfig, config);
+  const appGroup = resolveTargetAppGroup(
+    evaluatedConfig.appGroup,
+    config.ios?.entitlements
+  );
   const context: TargetContext = {
     target,
     targetDirectory,
@@ -409,6 +427,9 @@ const withTarget: ConfigPlugin<{
   runtimeConfigs.push({
     ...evaluatedConfig,
     appGroup,
+    // The app's own group, so `new AppGroupStorage()` means the host group
+    // even when a target uses a different one.
+    hostAppGroup: resolveTargetAppGroup(undefined, config.ios?.entitlements),
     liveActivity: resolveLiveActivityConfig(evaluatedConfig),
   });
 
@@ -492,7 +513,7 @@ export const withTargetsDir: ConfigPlugin<{
   targetsRoot?: string;
   debug?: boolean;
 }> = (config, options) => {
-  const targetsRoot = options?.targetsRoot || './targets';
+  const targetsRoot = options?.targetsRoot || DEFAULT_TARGETS_ROOT;
   const logger = new Logger(options?.debug ?? false);
   const projectRoot = config._internal?.projectRoot;
 
@@ -510,6 +531,7 @@ export const withTargetsDir: ConfigPlugin<{
   );
   validateMessagePayloadProviders(targets);
   validateWatchWidgetCompanion(targets);
+  assignBundleIdentifiers(targets, config.ios?.bundleIdentifier);
 
   let next = ensureHostAppGroups(config, targets, logger);
   next = ensureHostLiveActivities(next, targets, logger);

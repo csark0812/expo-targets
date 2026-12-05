@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import process from 'node:process';
 import type { MetroConfig } from 'metro-config';
 
+import { readTargetsRoot } from '../../plugin/build/targetsRoot';
 import { parseScriptTargetConfig } from './parseScriptConfig';
 
 export interface TargetConfig {
@@ -97,8 +98,11 @@ function registerTargetEntry(opts: {
  * Scan each target's target.config.json / .ts / .js for RN entry fields.
  * Exported for tests and tooling.
  */
-export function scanTargetsDirectory(projectRoot: string): ScanResult {
-  const targetsDir = path.join(projectRoot, 'targets');
+export function scanTargetsDirectory(
+  projectRoot: string,
+  targetsRoot: string = readTargetsRoot(projectRoot)
+): ScanResult {
+  const targetsDir = path.resolve(projectRoot, targetsRoot);
   const entryMap = new Map<string, string>();
   const warnings: string[] = [];
 
@@ -202,10 +206,15 @@ function createTargetsResolveRequest(
 
 export function withTargets(
   metroConfig: MetroConfig,
-  options?: { projectRoot?: string; silent?: boolean }
+  options?: { projectRoot?: string; targetsRoot?: string; silent?: boolean }
 ): MetroConfig {
-  const projectRoot = options?.projectRoot || process.cwd();
-  const { entryMap, warnings } = scanTargetsDirectory(projectRoot);
+  // getDefaultConfig(__dirname) sets projectRoot, so most apps pass nothing.
+  const projectRoot =
+    options?.projectRoot || metroConfig.projectRoot || process.cwd();
+  const { entryMap, warnings } = scanTargetsDirectory(
+    projectRoot,
+    options?.targetsRoot
+  );
 
   if (!options?.silent) {
     logScanSummary(entryMap, warnings);

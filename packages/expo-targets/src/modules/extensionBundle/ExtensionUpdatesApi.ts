@@ -69,7 +69,7 @@ export function autoEnableExtensionUpdates(): void {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { requireNativeModule, requireOptionalNativeModule } =
-      require('expo-modules-core') as {
+      require('expo') as {
         requireNativeModule: (name: string) => unknown;
         requireOptionalNativeModule: (name: string) => unknown;
       };

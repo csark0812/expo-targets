@@ -17,12 +17,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.expotargets.example.extensionupdates",
-      "deploymentTarget": "16.4",
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.expotargets.example.extensionupdates"
-        ]
-      }
+      "deploymentTarget": "16.4"
     },
     "plugins": [
       [

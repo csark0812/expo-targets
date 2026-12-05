@@ -5,7 +5,6 @@ import {
   resolveApplicationGroups,
   shouldUseAppGroups,
 } from './appGroups';
-import { TYPE_BUNDLE_IDENTIFIER_SUFFIXES } from './bundleIds';
 import {
   EXTENSION_POINT_IDENTIFIERS,
   EXTENSION_TYPES,
@@ -36,9 +35,6 @@ describe('TYPE_CHARACTERISTICS config maps', () => {
   test('declares an entry for every ExtensionType', () => {
     expect(sorted(EXTENSION_TYPES)).toEqual(
       sorted(Object.keys(TYPE_MINIMUM_DEPLOYMENT_TARGETS))
-    );
-    expect(sorted(EXTENSION_TYPES)).toEqual(
-      sorted(Object.keys(TYPE_BUNDLE_IDENTIFIER_SUFFIXES))
     );
   });
 });
