@@ -23,6 +23,19 @@ describe('buildExtensionBundleShellScript', () => {
     expect(script).toContain('react-native-xcode.sh');
     expect(script).not.toContain("require('expo/scripts/resolveAppEntry')");
   });
+
+  test('bundles into a per-target staging dir, not the shared build dir', () => {
+    const script = buildExtensionBundleShellScript('targets/share/index.tsx');
+    expect(script).toContain('ET_RN_STAGE="$TARGET_TEMP_DIR/expo-targets-rn"');
+    expect(script).toContain(
+      'CONFIGURATION_BUILD_DIR="$ET_RN_STAGE" "$ET_RN_XCODE_SH" || exit $?'
+    );
+    // Never copy the shared $CONFIGURATION_BUILD_DIR/main.jsbundle, which
+    // another RN target or the host may have written.
+    expect(script).not.toContain('"$CONFIGURATION_BUILD_DIR/main.jsbundle"');
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell variables
+    expect(script).toContain('"${ET_RN_OUT}/${PRODUCT_NAME}-main.jsbundle"');
+  });
 });
 
 describe('ensureBundleReactNativePhase', () => {
