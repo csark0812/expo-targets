@@ -937,7 +937,8 @@ class FilterDataProvider: NEFilterDataProvider {
   },
   'shield-action': {
     fileName: 'ShieldActionExtension.swift',
-    source: (_appGroup) => `import ManagedSettings
+    source: (_appGroup) => `import Foundation
+import ManagedSettings
 
 /// Shield action extension — responds to shield button taps.
 @objc(ShieldActionExtension)

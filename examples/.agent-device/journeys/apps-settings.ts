@@ -37,7 +37,8 @@ export async function runAppsSettingsJourney(
     await openSettingsApps(device, steps);
     await searchAppsAndOpen(device, entry.hostDisplayName, hostLabels, steps);
 
-    const claim = claimForId(id);
+    // Platform-scoped: an Android-only claim must not turn an iOS row os-limit.
+    const claim = claimForId(id, device.platform);
     if (claim) {
       return {
         id,

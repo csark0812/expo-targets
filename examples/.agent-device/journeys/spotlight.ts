@@ -20,6 +20,7 @@ import {
   dismissSystemAlerts,
   findNamedViaPointProbe,
   flattenLabels,
+  focusSpringBoard,
   sleep,
   tapProbeHit,
   waitForNamed,
@@ -69,6 +70,9 @@ function writeFixtureToDocuments(
   steps.push(`fixture-written:${FIXTURE_NAME}`);
 }
 
+// The Browse root shows a "Locations" section. "On My iPhone" / "iCloud
+// Drive" also appear in a folder's breadcrumb, so they do not mean root:
+// Files reopens in the last folder (e.g. the previous row's host folder).
 async function openFilesBrowse(device: DeviceSession, steps: string[]): Promise<void> {
   await device.launchApp(FILES_BUNDLE, { terminateRunning: true });
   await sleep(1_400);
@@ -76,8 +80,7 @@ async function openFilesBrowse(device: DeviceSession, steps: string[]): Promise<
   for (let i = 0; i < 4; i++) {
     const labs = flattenLabels(await device.accessibilityTree());
     if (
-      labs.some((l) => /^Locations$/i.test(l.trim())) ||
-      labs.some((l) => /On My iPhone|iCloud Drive/i.test(l))
+      labs.some((l) => /^Locations$/i.test(l.trim()))
     ) {
       steps.push("files-browse-surface");
       return;
@@ -173,8 +176,10 @@ async function trySpotlightSearch(
   device: DeviceSession,
   steps: string[],
 ): Promise<boolean> {
-  // SpringBoard Spotlight: HOME then swipe down from mid-screen.
-  await device.pressButton({ button: "HOME" }).catch(() => undefined);
+  // SpringBoard Spotlight: home screen, then swipe down from mid-screen.
+  // iOS 27: after HOME the session keeps the host app's viewport and rejects
+  // the swipe, so focus SpringBoard first (it presses HOME itself).
+  await focusSpringBoard(device);
   await sleep(700);
   try {
     await device.swipe({
@@ -203,7 +208,15 @@ async function trySpotlightSearch(
     await sleep(400);
   }
 
-  await device.type("ET Spotlight Import");
+  try {
+    await device.type("ET Spotlight Import");
+  } catch (e) {
+    // iOS 27 Spotlight runs in its own process, so its search field is not a
+    // focused input for the session. Search is corroboration only; the App
+    // Group marker decides the row.
+    steps.push(`spotlight-search-unavailable:${String(e).slice(0, 80)}`);
+    return false;
+  }
   await sleep(2_000);
   steps.push("spotlight-typed");
 

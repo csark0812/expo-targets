@@ -67,6 +67,9 @@ function labelsListSeed(labels: string[]): boolean {
   );
 }
 
+// The Browse root shows a "Locations" section. "On My iPhone" / "iCloud
+// Drive" also appear in a folder's breadcrumb, so they do not mean root:
+// Files reopens in the last folder (e.g. the previous row's host folder).
 async function openFilesBrowse(device: DeviceSession, steps: string[]): Promise<void> {
   await device.launchApp(FILES_BUNDLE, { terminateRunning: true });
   await sleep(1_400);
@@ -75,8 +78,7 @@ async function openFilesBrowse(device: DeviceSession, steps: string[]): Promise<
   for (let i = 0; i < 4; i++) {
     const labels = flattenLabels(await device.accessibilityTree());
     const onBrowse =
-      labels.some((l) => /^Locations$/i.test(l.trim())) ||
-      labels.some((l) => /On My iPhone|iCloud Drive|Shared/i.test(l));
+      labels.some((l) => /^Locations$/i.test(l.trim()));
     if (onBrowse) {
       steps.push("files-browse-surface");
       return;

@@ -6,7 +6,7 @@
  * journeys share one implementation. safari.ts is intentionally left as-is
  * (hardened separately) — it may migrate onto these helpers later.
  */
-import type { DeviceSession } from "../driver";
+import type { AccessibilityNode, DeviceSession } from "../driver";
 import { flattenLabels, sleep, waitForNamed } from "./helpers";
 
 const SETTINGS_BUNDLE = "com.apple.Preferences";
@@ -205,6 +205,50 @@ export async function openSystemSafariSettings(
       "Tabs",
     ],
   });
+}
+
+function safariMenuExtensionRows(
+  tree: AccessibilityNode[],
+  want: string[],
+): AccessibilityNode[] {
+  return tree.filter((n) => {
+    const label = (n.label ?? "").trim().toLowerCase();
+    if (!label || !n.frame || n.frame.width < 8) return false;
+    return want.some((w) => label === w || label.includes(w));
+  });
+}
+
+// The Page Menu sits in the lower part of the screen and clips rows at its own
+// top and bottom edges, so "on screen" means well inside that band.
+function isOnScreen(node: AccessibilityNode, screen: { height: number }): boolean {
+  const f = node.frame!;
+  const y = f.y + f.height / 2;
+  return y > screen.height * 0.42 && y < screen.height - 70;
+}
+
+/** Page Menu extension rows, scrolling the menu until they are on screen. */
+async function revealSafariMenuRows(
+  device: DeviceSession,
+  want: string[],
+  screen: { width: number; height: number },
+): Promise<AccessibilityNode[]> {
+  for (let i = 0; i < 6; i++) {
+    const rows = safariMenuExtensionRows(await device.accessibilityTree(), want);
+    const visible = rows.filter((row) => isOnScreen(row, screen));
+    if (rows.length && visible.length === rows.length) return visible;
+    // Short drags: a long one overshoots and clips the rows at the menu top.
+    const x = Math.round(screen.width / 2);
+    await device.swipe({
+      xStart: x,
+      yStart: Math.round(screen.height * 0.85),
+      xEnd: x,
+      yEnd: Math.round(screen.height * 0.72),
+      duration: 0.5,
+    });
+    await sleep(800);
+  }
+  const rows = safariMenuExtensionRows(await device.accessibilityTree(), want);
+  return rows.filter((row) => isOnScreen(row, screen));
 }
 
 /**
@@ -706,12 +750,9 @@ export async function openSafariExtensionPopup(
     ...appexLabels.map((l) => l.replace(/ Target$/i, "")),
   ].filter(Boolean);
   const want = names.map((n) => n.toLowerCase());
+  const screen = await device.screenSize();
   const menuTree = await device.accessibilityTree();
-  const rows = menuTree.filter((n) => {
-    const label = (n.label ?? "").trim().toLowerCase();
-    if (!label || !n.frame || n.frame.width < 8) return false;
-    return want.some((w) => label === w || label.includes(w));
-  });
+  const rows = safariMenuExtensionRows(menuTree, want);
   if (!rows.length) {
     throw new Error(
       `Safari Page Menu: extension row missing ${JSON.stringify(names)}; labels=${flattenLabels(menuTree).slice(0, 50).join("|")}`,
@@ -720,7 +761,13 @@ export async function openSafariExtensionPopup(
 
   let popupOk = false;
   for (let r = 0; r < rows.length; r++) {
-    const row = rows[r]!;
+    // Extra Page Menu items (e.g. "Turn Off Content Blockers" once a blocker
+    // is on) push extension rows below the screen: scroll the menu first.
+    const row = (await revealSafariMenuRows(device, want, screen))[r];
+    if (!row) {
+      steps.push(`safari-extension-row-offscreen:${r}`);
+      continue;
+    }
     const f = row.frame!;
     const rowPoint = {
       x: Math.round(f.x + f.width / 2),

@@ -31,7 +31,8 @@ export async function runHostContractJourney(
     await waitForNamed(device, ["ready"], 15_000);
     steps.push("ready");
 
-    const claim = claimForId(id);
+    // Platform-scoped: an Android-only claim must not turn an iOS row os-limit.
+    const claim = claimForId(id, device.platform);
     if (claim) {
       return {
         id,
