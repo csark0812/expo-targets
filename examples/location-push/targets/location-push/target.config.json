@@ -1,6 +1,7 @@
 {
   "type": "location-push",
   "name": "LocationPush",
+  "appGroup": "group.com.expotargets.example.location-push",
   "displayName": "ET LocPush Target",
   "platforms": ["ios"],
   "ios": {

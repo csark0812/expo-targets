@@ -1,6 +1,7 @@
 {
   "type": "classkit-context",
   "name": "ClasskitContext",
+  "appGroup": "group.com.expotargets.example.classkit-context",
   "displayName": "ET ClassKit Target",
   "platforms": ["ios"],
   "ios": {

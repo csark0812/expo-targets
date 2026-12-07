@@ -1,6 +1,7 @@
 {
   "type": "print-service",
   "name": "PrintService",
+  "appGroup": "group.com.expotargets.example.print-service",
   "displayName": "ET Print Target",
   "platforms": ["ios", "android"],
   "ios": {

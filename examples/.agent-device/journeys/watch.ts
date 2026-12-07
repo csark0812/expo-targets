@@ -179,13 +179,14 @@ function ensureWatchCompanionOnWatch(
   return isBundleOnSim(watchUdid, companionBundleId);
 }
 
-async function openWatchPairSession(phoneUdid: string): Promise<{
+async function openWatchPairSession(phone: DeviceSession): Promise<{
   watch: DeviceSession;
   watchUdid: string;
   status: string;
 }> {
   const pair = await ios.ensureWatchPhonePair({
-    phoneId: phoneUdid,
+    phoneId: phone.deviceId,
+    session: phone.sessionName,
     watch: "Apple Watch",
     activate: false,
     boot: true,
@@ -228,7 +229,7 @@ export async function runWatchJourney(
     let watchUdid = "";
     let pairStatus = "paired";
     try {
-      const session = await openWatchPairSession(device.deviceId);
+      const session = await openWatchPairSession(device);
       watch = session.watch;
       watchUdid = session.watchUdid;
       pairStatus = session.status;

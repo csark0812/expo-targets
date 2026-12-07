@@ -1,6 +1,7 @@
 {
   "type": "notification-content",
   "name": "NotificationContent",
+  "appGroup": "group.com.expotargets.example.notification-content",
   "displayName": "ET NCE Target",
   "platforms": ["ios", "android"],
   "entry": "./targets/notification-content/index.tsx",

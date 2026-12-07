@@ -1,6 +1,7 @@
 {
   "type": "photo-editing",
   "name": "PhotoEditing",
+  "appGroup": "group.com.expotargets.example.photo-editing",
   "displayName": "ET PhotoEdit Target",
   "platforms": ["ios"],
   "ios": {

@@ -1,6 +1,7 @@
 {
   "type": "wallet",
   "name": "Wallet",
+  "appGroup": "group.com.expotargets.example.wallet",
   "displayName": "ET Wallet Target",
   "platforms": ["ios"],
   "ios": {

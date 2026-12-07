@@ -1,6 +1,7 @@
 {
   "type": "network-app-proxy",
   "name": "NetworkAppProxy",
+  "appGroup": "group.com.expotargets.example.network-app-proxy",
   "displayName": "ET NEProxy Target",
   "platforms": ["ios"],
   "ios": {

@@ -1,6 +1,7 @@
 {
   "type": "watch",
   "name": "Watch",
+  "appGroup": "group.com.expotargets.example.watch-widget",
   "displayName": "ET Watch Target",
   "platforms": ["ios"],
   "ios": {

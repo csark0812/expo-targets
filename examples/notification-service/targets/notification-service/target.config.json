@@ -1,6 +1,7 @@
 {
   "type": "notification-service",
   "name": "NotificationService",
+  "appGroup": "group.com.expotargets.example.notification-service",
   "displayName": "ET NSE Target",
   "platforms": ["ios", "android"],
   "ios": {

@@ -1,6 +1,7 @@
 {
   "type": "account-auth",
   "name": "AccountAuth",
+  "appGroup": "group.com.expotargets.example.account-auth",
   "displayName": "ET AcctAuth Target",
   "platforms": ["ios"],
   "ios": {

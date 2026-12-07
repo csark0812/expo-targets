@@ -1,6 +1,7 @@
 {
   "type": "network-packet-tunnel",
   "name": "NetworkPacketTunnel",
+  "appGroup": "group.com.expotargets.example.network-packet-tunnel",
   "displayName": "ET NETunnel Target",
   "platforms": ["ios", "android"],
   "ios": {

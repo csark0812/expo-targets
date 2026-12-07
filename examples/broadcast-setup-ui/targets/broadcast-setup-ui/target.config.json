@@ -1,6 +1,7 @@
 {
   "type": "broadcast-setup-ui",
   "name": "BroadcastSetupUi",
+  "appGroup": "group.com.expotargets.example.broadcast-setup-ui",
   "displayName": "ET BroadcastUI Target",
   "platforms": ["ios"],
   "ios": {

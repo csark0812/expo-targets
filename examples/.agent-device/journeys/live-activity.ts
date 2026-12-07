@@ -81,13 +81,14 @@ function watchSimulatorAvailable(): boolean {
 }
 
 /** Pair phone and watch through agent-device, then open a watch session. */
-async function openWatchPairSession(phoneUdid: string): Promise<{
+async function openWatchPairSession(phone: DeviceSession): Promise<{
   watch: DeviceSession;
   watchUdid: string;
   status: string;
 }> {
   const pair = await ios.ensureWatchPhonePair({
-    phoneId: phoneUdid,
+    phoneId: phone.deviceId,
+    session: phone.sessionName,
     watch: "Apple Watch",
     activate: false,
     boot: true,
@@ -414,7 +415,7 @@ export async function runLiveActivityJourney(
       await sleep(800);
       let watchSession: DeviceSession | undefined;
       try {
-        const opened = await openWatchPairSession(device.deviceId);
+        const opened = await openWatchPairSession(device);
         watchSession = opened.watch;
         steps.push(`watch-pair-booted:${opened.watchUdid.slice(0, 8)}`);
 

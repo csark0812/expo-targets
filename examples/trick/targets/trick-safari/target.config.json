@@ -1,6 +1,7 @@
 {
   "type": "safari",
   "name": "TrickSafari",
+  "appGroup": "group.com.expotargets.example.trick",
   "displayName": "ET Trick Safari",
   "platforms": ["ios"],
   "entry": "./targets/trick-safari/index.tsx",

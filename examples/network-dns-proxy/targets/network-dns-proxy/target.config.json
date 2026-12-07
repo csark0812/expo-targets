@@ -1,6 +1,7 @@
 {
   "type": "network-dns-proxy",
   "name": "NetworkDnsProxy",
+  "appGroup": "group.com.expotargets.example.network-dns-proxy",
   "displayName": "ET NEDNS Target",
   "platforms": ["ios"],
   "ios": {

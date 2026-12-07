@@ -212,6 +212,16 @@ export class DeviceSession {
     if (app) await this.launchApp(app, { terminateRunning: false });
   }
 
+  /** True once an app (or URL) has been opened in this agent-device session. */
+  /** agent-device session that holds this device's lease. */
+  get sessionName(): string {
+    return this.session;
+  }
+
+  get hasOpenSession(): boolean {
+    return this.opened;
+  }
+
   async accessibilityTree(): Promise<AccessibilityNode[]> {
     if (!this.opened) {
       throw new AgentDeviceCapabilityError(
@@ -451,9 +461,13 @@ export class DeviceSession {
   }
 
   async openUrl(url: string): Promise<void> {
+    // A URL-only open is a new-session open; once a journey has launched an
+    // app, agent-device refuses it ("Session already active"). Open the URL in
+    // the current app's session instead (`open <app> <url>`).
     await this.client.apps.open({
       ...this.selection(),
       session: this.session,
+      ...(this.opened && this.currentApp ? { app: this.currentApp } : {}),
       url,
     });
     this.opened = true;
@@ -927,20 +941,56 @@ function listSimulators(options: { family?: string } = {}): SimDevice[] {
   return family ? all.filter((device) => device.name.toLowerCase().includes(family)) : all;
 }
 
+/**
+ * The watch simulator to pair with `phoneId`. agent-device matches a
+ * wearable name exactly, and the journeys ask for the family ("Apple Watch"),
+ * so resolve a concrete UDID: the watch already paired with this phone, else
+ * an available watch that is in no pair and whose name starts with `name`.
+ */
+function resolveWatchSimulator(phoneId: string, name: string): string | undefined {
+  const pairs = jsonOutput("xcrun", ["simctl", "list", "pairs", "--json"]) as {
+    pairs?: Record<string, { watch?: { udid?: string }; phone?: { udid?: string } }>;
+  };
+  const allPairs = Object.values(pairs.pairs ?? {});
+  const paired = allPairs.find((pair) => pair.phone?.udid === phoneId)?.watch?.udid;
+  if (paired) return paired;
+  const inPair = new Set(allPairs.map((pair) => pair.watch?.udid).filter(Boolean));
+  const data = jsonOutput("xcrun", ["simctl", "list", "devices", "--json"]) as {
+    devices?: Record<string, Array<{ name: string; udid: string; isAvailable?: boolean }>>;
+  };
+  return Object.entries(data.devices ?? {})
+    .filter(([runtime]) => runtime.toLowerCase().includes("watchos"))
+    .flatMap(([, list]) => list)
+    .filter((d) => d.isAvailable !== false && d.name.startsWith(name) && !inPair.has(d.udid))
+    .sort((a, b) => a.name.localeCompare(b.name))[0]?.udid;
+}
+
+function wearableSelector(phoneId: string, watch: string | undefined) {
+  if (!watch) return undefined;
+  const deviceId = resolveWatchSimulator(phoneId, watch);
+  return deviceId ? { deviceId } : { name: watch };
+}
+
 async function ensureWatchPhonePair(options: {
   phoneId: string;
   watch?: string;
   activate?: boolean;
   boot?: boolean;
+  /**
+   * Session that already holds the phone's lease (the row's own session).
+   * A fresh session is refused while the row owns the phone.
+   */
+  session?: string;
 }) {
   const client = createAgentDeviceClient({
-    session: `expo-targets-pair-ios-${process.pid}-${Date.now()}`,
+    session:
+      options.session ?? `expo-targets-pair-ios-${process.pid}-${Date.now()}`,
     cwd: process.cwd(),
     responseLevel: "full",
   });
   const result = await client.devices.pairWearable({
     phone: { platform: "ios", deviceId: options.phoneId },
-    wearable: options.watch ? { name: options.watch } : undefined,
+    wearable: wearableSelector(options.phoneId, options.watch),
     boot: options.boot === true,
   });
   return {

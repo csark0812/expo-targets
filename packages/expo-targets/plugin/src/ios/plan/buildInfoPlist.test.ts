@@ -111,11 +111,21 @@ describe('getTargetInfoPlistForType without Xcode plist generation', () => {
     expect(parsed.UILaunchScreen).toEqual({});
   });
 
-  test('React Native clip keeps its AppDelegate lifecycle (no scene manifest)', () => {
+  test('React Native clip adopts the scene lifecycle (iOS 27 SDK requirement)', () => {
     const parsed = plist.parse(
       getTargetInfoPlistForType('clip', { entry: './targets/clip/index.tsx' })
     ) as Record<string, unknown>;
-    expect(parsed.UIApplicationSceneManifest).toBeUndefined();
+    expect(parsed.UIApplicationSceneManifest).toEqual({
+      UIApplicationSupportsMultipleScenes: false,
+      UISceneConfigurations: {
+        UIWindowSceneSessionRoleApplication: [
+          {
+            UISceneConfigurationName: 'Default Configuration',
+            UISceneDelegateClassName: 'ExpoTargetsClipSceneDelegate',
+          },
+        ],
+      },
+    });
     expect(parsed.LSRequiresIPhoneOS).toBeUndefined();
   });
 
