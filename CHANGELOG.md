@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.15] - 2026-12-07
+
+### Changed
+
+- IOS 27 matrix: Files browse root, content blocker under Safari Extensions ([#143](https://github.com/csark0812/expo-targets/pull/143))
+
 ## [2.6.14] - 2026-12-07
 
 ### Changed
