@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.14] - 2026-12-07
+
+### Changed
+
+- IOS 27 matrix: restore example App Groups, fix Safari, notification and standalone rows ([#142](https://github.com/csark0812/expo-targets/pull/142))
+
 ## [2.6.13] - 2026-12-05
 
 ### Changed
