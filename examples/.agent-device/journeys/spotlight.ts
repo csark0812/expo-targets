@@ -20,6 +20,7 @@ import {
   dismissSystemAlerts,
   findNamedViaPointProbe,
   flattenLabels,
+  focusSpringBoard,
   sleep,
   tapProbeHit,
   waitForNamed,
@@ -175,8 +176,10 @@ async function trySpotlightSearch(
   device: DeviceSession,
   steps: string[],
 ): Promise<boolean> {
-  // SpringBoard Spotlight: HOME then swipe down from mid-screen.
-  await device.pressButton({ button: "HOME" }).catch(() => undefined);
+  // SpringBoard Spotlight: home screen, then swipe down from mid-screen.
+  // iOS 27: after HOME the session keeps the host app's viewport and rejects
+  // the swipe, so focus SpringBoard first (it presses HOME itself).
+  await focusSpringBoard(device);
   await sleep(700);
   try {
     await device.swipe({
@@ -205,7 +208,15 @@ async function trySpotlightSearch(
     await sleep(400);
   }
 
-  await device.type("ET Spotlight Import");
+  try {
+    await device.type("ET Spotlight Import");
+  } catch (e) {
+    // iOS 27 Spotlight runs in its own process, so its search field is not a
+    // focused input for the session. Search is corroboration only; the App
+    // Group marker decides the row.
+    steps.push(`spotlight-search-unavailable:${String(e).slice(0, 80)}`);
+    return false;
+  }
   await sleep(2_000);
   steps.push("spotlight-typed");
 
