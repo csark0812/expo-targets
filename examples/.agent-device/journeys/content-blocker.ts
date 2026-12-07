@@ -1,7 +1,7 @@
 /**
  * Content Blocker deep journey.
  *
- * Apple capability path (iOS 26):
+ * Apple capability path (iOS 26; iOS 27 has no Content Blockers page):
  * Settings → Apps → Safari → Content Blockers (All Websites master On)
  * → Extensions (individual blockers list here) → ET Blocker Allow On
  * → Safari local fixture proves css-display-none (not DNS-ambiguous URL nav).
@@ -73,6 +73,40 @@ async function ensureAllWebsitesBlockersOn(
     );
   }
   steps.push("content-blockers-all-websites-on");
+}
+
+/**
+ * Which Safari settings layout lists content blockers: iOS 26 has a
+ * Content Blockers page; iOS 27 has only Extensions (WEB_EXTENSIONS).
+ * Anything else is a failure, not a layout.
+ */
+async function safariSettingsBlockerLayout(
+  device: DeviceSession,
+): Promise<"content-blockers-page" | "extensions-only"> {
+  let sawExtensions = false;
+  for (let i = 0; i < 18; i++) {
+    const tree = await device.accessibilityTree();
+    if (flattenLabels(tree).some((l) => l.trim() === "Content Blockers")) {
+      return "content-blockers-page";
+    }
+    if (tree.some((n) => String(n.identifier ?? "") === "WEB_EXTENSIONS")) {
+      sawExtensions = true;
+    }
+    await device.swipe({ xStart: 210, yStart: 750, xEnd: 210, yEnd: 200, duration: 0.4 });
+    await sleep(450);
+  }
+  if (sawExtensions) return "extensions-only";
+  const tree = await device.accessibilityTree();
+  throw new Error(
+    `Safari settings: neither Content Blockers nor Extensions found; labels=${flattenLabels(tree).slice(0, 50).join("|")}`,
+  );
+}
+
+async function scrollToTop(device: DeviceSession): Promise<void> {
+  for (let i = 0; i < 8; i++) {
+    await device.swipe({ xStart: 210, yStart: 250, xEnd: 210, yEnd: 800, duration: 0.3 });
+    await sleep(300);
+  }
 }
 
 async function backToSafariSettings(
@@ -191,10 +225,18 @@ export async function runContentBlockerJourney(
     steps.push("host-reload-control");
 
     await openSystemSafariSettings(device, steps);
-    // iOS 26: Content Blockers page is master toggle only; appex rows live under Extensions.
-    await openSafariExtensionsOrBlockers(device, steps, "blockers");
-    await ensureAllWebsitesBlockersOn(device, steps);
-    await backToSafariSettings(device, steps);
+    const layout = await safariSettingsBlockerLayout(device);
+    if (layout === "content-blockers-page") {
+      // iOS 26: Content Blockers page is master toggle only; appex rows live under Extensions.
+      await openSafariExtensionsOrBlockers(device, steps, "blockers");
+      await ensureAllWebsitesBlockersOn(device, steps);
+      await backToSafariSettings(device, steps);
+    } else {
+      // iOS 27 removed the Content Blockers page and its All Websites master
+      // toggle; each blocker is listed and allowed under Extensions.
+      steps.push("content-blockers-page-absent:extensions-only");
+      await scrollToTop(device);
+    }
     await openSafariExtensionsOrBlockers(device, steps, "extensions");
 
     const appexIds = [
