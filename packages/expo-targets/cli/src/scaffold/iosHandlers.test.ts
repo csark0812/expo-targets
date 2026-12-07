@@ -42,7 +42,7 @@ test('handler templates match current Apple protocol signatures', () => {
   expect(src('authentication-services')).toContain('func beginAuthorization(');
   expect(src('authentication-services')).not.toContain('completeRequest');
   expect(src('location-push')).toContain('_ payload: [String: Any]');
-  expect(src('shield-action')).toContain('import ManagedSettings\n');
+  expect(src('shield-action')).toContain('import Foundation\nimport ManagedSettings\n');
   expect(src('shield-action')).toContain('override func handle(');
   expect(src('bg-download')).toContain(': BADownloaderExtension');
 });

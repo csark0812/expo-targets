@@ -1,3 +1,4 @@
+import Foundation
 import ManagedSettings
 
 /// Shield action extension — responds to shield button taps.
